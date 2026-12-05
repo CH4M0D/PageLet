@@ -91,7 +91,8 @@ export function pagesRoutes(deps: {
       }
       const id = pages.create(user, { spaceId, ...parsed.data });
       setFlash(reply, 'pages.created');
-      return reply.redirect(`/admin/pages/${id}`, 303);
+      // Straight into the editor: a new page is created in order to write it.
+      return reply.redirect(`/admin/pages/${id}/edit`, 303);
     });
 
     app.get('/pages/:id', async (request, reply) =>

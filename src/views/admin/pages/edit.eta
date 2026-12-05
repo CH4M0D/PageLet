@@ -1,0 +1,41 @@
+<%
+  /* The block editor. editor.js builds the editor inside [data-editor-surface]
+     from the data-* attributes below (JSON, escaped like any attribute). */
+  layout('/layouts/admin', { title: it.page.title || it.t('editor.titlePlaceholder'), scripts: ['editor.js'], wide: true });
+%>
+<div class="editor" data-editor
+  data-page-id="<%= it.page.id %>"
+  data-version="<%= it.page.draftUpdatedAt %>"
+  data-state="<%= it.state %>"
+  data-public-path="<%= it.publicPath %>"
+  data-csrf="<%= it.csrfToken %>"
+  data-doc="<%= it.doc %>"
+  data-labels="<%= it.labels %>"
+  data-state-labels="<%= it.stateLabels %>"
+  data-languages="<%= it.languages %>">
+
+  <div class="editor-bar">
+    <p class="crumbs editor-bar__crumbs"><a href="/admin/spaces"><%= it.t('spaces.title') %></a> / <a href="/admin/spaces/<%= it.space.id %>/pages"><%= it.space.title %></a></p>
+    <span class="status status--<%= it.state %>" data-state-label><%= it.t('pages.status.' + it.state) %></span>
+    <span class="editor-bar__save" role="status" aria-live="polite" data-save-status></span>
+    <span class="editor-bar__actions">
+      <a class="button button--small" href="/admin/pages/<%= it.page.id %>"><%= it.t('editor.settings') %></a>
+      <a class="button button--small" href="<%= it.publicPath %>" data-view<% if (it.page.status !== 'published') { %> hidden<% } %>><%= it.t('editor.view') %></a>
+      <button class="button button--small" type="button" data-unpublish<% if (it.page.status !== 'published') { %> hidden<% } %>><%= it.t('editor.unpublish') %></button>
+      <button class="button button--small button--primary" type="button" data-publish><%= it.state === 'draft' ? it.t('editor.publish') : it.t('editor.publishChanges') %></button>
+    </span>
+    <div class="editor__blockbar" role="toolbar" aria-label="<%= it.t('editor.block.label') %>" data-block-bar hidden></div>
+  </div>
+
+  <noscript><p class="alert alert--danger"><%= it.t('editor.noScript') %> <a href="/admin/pages/<%= it.page.id %>"><%= it.t('editor.settings') %></a></p></noscript>
+
+  <p class="editor__message" role="alert" data-message hidden></p>
+
+  <label class="visually-hidden" for="editor-title"><%= it.t('editor.titleLabel') %></label>
+  <textarea class="editor__title" id="editor-title" rows="1" maxlength="150" placeholder="<%= it.t('editor.titlePlaceholder') %>" data-title><%= it.page.title %></textarea>
+  <label class="visually-hidden" for="editor-description"><%= it.t('editor.descriptionLabel') %></label>
+  <textarea class="editor__description" id="editor-description" rows="1" maxlength="300" placeholder="<%= it.t('editor.descriptionPlaceholder') %>" data-description><%= it.page.description %></textarea>
+
+  <div class="editor__surface content" data-editor-surface></div>
+  <p class="muted editor__help"><%= it.t('editor.shortcuts') %></p>
+</div>

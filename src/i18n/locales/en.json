@@ -231,7 +231,7 @@
       "indent": "Move into the page above",
       "outdent": "Move out one level"
     },
-    "details": "Page details",
+    "details": "Page settings",
     "fields": {
       "title": "Title",
       "slug": "Web address",
@@ -248,7 +248,6 @@
     "view": "View on site",
     "preview": "Draft preview",
     "previewHint": "This is how the page will look when you publish it.",
-    "editorSoon": "The page editor arrives in the next update.",
     "deleted": "Page deleted",
     "delete": {
       "button": "Delete page",
@@ -260,11 +259,91 @@
       },
       "confirm": "Delete page"
     },
+    "edit": "Edit content",
     "errors": {
+      "changedElsewhere": "This page was changed in another tab or by someone else. Copy any text you need, then reload the page.",
+      "titleRequired": "Give the page a title before publishing it.",
       "slugTaken": "Another page at this level already uses this web address.",
       "badParent": "That parent page isn't in this space.",
       "moveIntoItself": "A page can't go inside itself or one of its own pages."
     }
+  },
+  "editor": {
+    "titleLabel": "Title",
+    "titlePlaceholder": "Page title",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "Add a one-sentence description (optional)",
+    "contentLabel": "Page content",
+    "noScript": "The editor needs JavaScript. Without it you can still change the title, address and description:",
+    "placeholder": "Write something, or type / to add a block",
+    "settings": "Page settings",
+    "view": "View on site",
+    "publish": "Publish",
+    "publishChanges": "Publish changes",
+    "unpublish": "Unpublish",
+    "publishedNow": "Published",
+    "unpublishedNow": "Unpublished. Readers can't see this page now.",
+    "status": {
+      "saved": "Saved",
+      "saving": "Saving…",
+      "unsaved": "Unsaved changes",
+      "failed": "Couldn't save. Trying again…",
+      "conflict": "This page was changed somewhere else. Copy any text you need, then reload."
+    },
+    "toolbar": {
+      "label": "Text formatting",
+      "bold": "Bold",
+      "italic": "Italic",
+      "strike": "Strikethrough",
+      "code": "Inline code",
+      "highlight": "Highlight",
+      "link": "Link",
+      "linkPlaceholder": "Paste a link, or type /path",
+      "linkApply": "Apply",
+      "linkRemove": "Remove link",
+      "linkInvalid": "Use a link that starts with https://, mailto: or /"
+    },
+    "insert": "Add block",
+    "noResults": "No matching blocks",
+    "blocks": {
+      "paragraph": "Text",
+      "heading2": "Heading",
+      "heading3": "Subheading",
+      "heading4": "Small heading",
+      "bulletList": "Bulleted list",
+      "orderedList": "Numbered list",
+      "taskList": "Task list",
+      "blockquote": "Quote",
+      "horizontalRule": "Divider",
+      "codeBlock": "Code",
+      "calloutInfo": "Note",
+      "calloutTip": "Tip",
+      "calloutWarning": "Warning",
+      "calloutDanger": "Danger",
+      "details": "Expandable section",
+      "table": "Table"
+    },
+    "spoilerSummary": "Click to show",
+    "block": {
+      "label": "Block options",
+      "language": "Language",
+      "filename": "File name",
+      "kind": "Callout type",
+      "moveUp": "Move block up",
+      "moveDown": "Move block down",
+      "delete": "Delete block",
+      "addRow": "Add row",
+      "addColumn": "Add column",
+      "deleteRow": "Delete row",
+      "deleteColumn": "Delete column",
+      "alt": "Alt text",
+      "caption": "Caption",
+      "width": "Width",
+      "widthNormal": "Normal",
+      "widthWide": "Wide",
+      "widthFull": "Full"
+    },
+    "shortcuts": "Tip: select text to format it. Alt+Shift+↑ and Alt+Shift+↓ move the current block. Ctrl+S saves now."
   },
   "content": {
     "anchor": "Link to this section",

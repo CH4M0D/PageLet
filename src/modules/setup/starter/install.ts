@@ -30,9 +30,11 @@ export function createStarterContentInstaller(deps: {
   ): void => {
     for (const page of list) {
       const id = deps.pages.create(actor, { spaceId, parentId, title: page.title });
-      const { slug } = deps.pages.get(id);
-      deps.pages.updateMeta(actor, id, { title: page.title, slug, description: page.description });
-      deps.pages.saveDraft(actor, id, { type: 'doc', content: page.content });
+      deps.pages.saveDraft(actor, id, {
+        title: page.title,
+        description: page.description,
+        doc: { type: 'doc', content: page.content },
+      });
       if (!page.draft) deps.pages.publish(actor, id);
       addPages(actor, spaceId, id, page.children ?? []);
     }

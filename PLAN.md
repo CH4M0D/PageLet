@@ -17,6 +17,15 @@ Changes made while building (Phase 3):
 - Redirects are recorded by comparing every published page's path before and after a change, so renaming a parent or a space also covers all the pages under it.
 - A space's own page (`/<space>`) lists its top-level pages, rather than opening the first page.
 
+Changes made while building (Phase 4):
+- `/admin/pages/:id` stays as the page settings screen (address, parent, delete, preview). The editor at `/admin/pages/:id/edit` is where writing happens, and a new page opens straight in it.
+- No Tiptap drag-handle extension. It requires the collaboration (Yjs) packages. Blocks move with the ↑/↓ buttons in the block bar or with Alt+Shift+↑/↓, and ProseMirror's own block dragging still works.
+- Inserting images waits for the media library (Phase 6). The CSP allows images only from this site, so the image block needs uploads to be useful. Images already in a page stay editable (alt text, caption, width).
+- A draft may have an empty title while you write. Publishing requires one.
+- Autosave sends the version it started from. If the page was saved from another tab or by another person since then, the save is refused (409). The tab then stops saving and asks you to copy your text and reload, so nobody's work is overwritten. Opening a page never saves anything by itself.
+- Tiptap's injected `<style>` is turned off (the CSP blocks it); its few rules live in `editor.css`.
+- Browser tests (Playwright, Chromium) cover writing, the "/" menu, the block bar, formatting, autosave, publishing and the two-tab conflict. They run in CI as a separate job.
+
 `docsite` is still a placeholder for the project name, CLI command and image name.
 
 ---

@@ -34,7 +34,7 @@
         </details>
       </div>
     </header>
-    <main class="admin-main" id="main">
+    <main class="admin-main<%= it.wide ? ' admin-main--wide' : '' %>" id="main">
       <% if (it.flash) { %><p class="flash" role="status"><%= it.flash %></p><% } %>
       <%~ it.body %>
     </main>

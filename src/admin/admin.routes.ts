@@ -9,6 +9,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { AuthService } from '../modules/auth/auth.service.js';
 import { requireUser } from '../modules/auth/session.js';
+import { editorRoutes } from '../modules/pages/editor.routes.js';
 import { pagesRoutes } from '../modules/pages/pages.routes.js';
 import type { PagesService } from '../modules/pages/pages.service.js';
 import { spacesRoutes } from '../modules/spaces/spaces.routes.js';
@@ -51,5 +52,6 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
     await app.register(accountRoutes(deps));
     await app.register(spacesRoutes(deps));
     await app.register(pagesRoutes(deps));
+    await app.register(editorRoutes(deps));
   };
 }

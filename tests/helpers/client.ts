@@ -30,7 +30,9 @@ export class TestClient {
       if (expired) this.cookies.delete(cookie.name);
       else this.cookies.set(cookie.name, cookie.value);
     }
-    const token = /name="_csrf" value="([^"]+)"/.exec(response.body)?.[1];
+    const token =
+      /name="_csrf" value="([^"]+)"/.exec(response.body)?.[1] ??
+      /data-csrf="([^"]+)"/.exec(response.body)?.[1];
     if (token) this.csrf = token;
     return response;
   }
@@ -74,7 +76,7 @@ export class TestClient {
   async postJson(
     url: string,
     body: unknown,
-    options: { csrf?: string | null } = {},
+    options: { csrf?: string | null; method?: 'POST' | 'PUT' } = {},
   ): Promise<LightMyRequestResponse> {
     const token = options.csrf === undefined ? this.csrf : options.csrf;
     const headers: Record<string, string> = {
@@ -85,7 +87,7 @@ export class TestClient {
     };
     if (token) headers['x-csrf-token'] = token;
     const response = await this.app.inject({
-      method: 'POST',
+      method: options.method ?? 'POST',
       url,
       headers,
       payload: JSON.stringify(body),

@@ -23,14 +23,19 @@ import type { RedirectsService } from '../redirects/redirects.service.js';
 import type { RevisionsRepository } from '../revisions/revisions.repository.js';
 import type { SpacesRepository } from '../spaces/spaces.repository.js';
 import type { Page, PageSummary, PagesRepository } from './pages.repository.js';
-import type { MoveInput, Nudge, PageMetaInput } from './pages.schemas.js';
+import type { DraftInput, MoveInput, Nudge, PageMetaInput } from './pages.schemas.js';
 
 export interface PagesService {
   get(id: number): Page;
   tree(spaceId: number): TreeNode<PageSummary>[];
   create(actor: Actor, input: { spaceId: number; parentId: number | null; title: string }): number;
   updateMeta(actor: Actor, id: number, input: PageMetaInput): void;
-  saveDraft(actor: Actor, id: number, doc: unknown): void;
+  /**
+   * Saves the editor's title, description and content. Pass `baseVersion`
+   * (the draftUpdatedAt the editor loaded) to refuse overwriting changes
+   * made elsewhere since then. Returns the new version.
+   */
+  saveDraft(actor: Actor, id: number, input: DraftInput): number;
   /** Renders the draft without publishing it, for the admin preview. */
   renderDraft(id: number): ReturnType<typeof renderDocument>;
   publish(actor: Actor, id: number): void;
@@ -140,10 +145,22 @@ export function createPagesService(deps: PagesServiceDeps): PagesService {
       })();
     },
 
-    saveDraft(actor, id, doc) {
+    saveDraft(actor, id, input) {
       assertCan(actor, 'content.edit');
-      get(id);
-      pages.updateDraft(id, JSON.stringify(parseDocument(doc)), actor.id, deps.clock());
+      const page = get(id);
+      if (input.baseVersion !== undefined && input.baseVersion !== page.draftUpdatedAt) {
+        throw conflict('pages.errors.changedElsewhere');
+      }
+      // Versions must always move forward, even for two saves in the same millisecond.
+      const version = Math.max(deps.clock(), page.draftUpdatedAt + 1);
+      const json = JSON.stringify(parseDocument(input.doc));
+      pages.saveDraft(
+        id,
+        { title: input.title, description: input.description, json },
+        actor.id,
+        version,
+      );
+      return version;
     },
 
     renderDraft(id) {
@@ -153,10 +170,13 @@ export function createPagesService(deps: PagesServiceDeps): PagesService {
     publish(actor, id) {
       assertCan(actor, 'content.edit');
       const page = get(id);
+      // Drafts may have an empty title while someone is typing; readers may not.
+      if (page.title.trim() === '') throw badRequest('pages.errors.titleRequired');
       const doc: DocNode = parseDocument(page.draftJson);
       const rendered = renderDocument(doc, { labels: deps.renderLabels() });
       const json = JSON.stringify(doc);
-      const now = deps.clock();
+      // Not before the draft's version, so the page doesn't look "changed since publishing".
+      const now = Math.max(deps.clock(), page.draftUpdatedAt);
       db.transaction(() => {
         pages.publish(
           id,
