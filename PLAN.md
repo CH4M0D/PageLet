@@ -11,6 +11,12 @@ Changes made while building (Phase 2):
 - Colour tokens use CSS `light-dark()`, so each colour is declared once for both themes.
 - The password strength checker (zxcvbn, about 470 KB gzipped) is downloaded only when someone starts typing a password.
 
+Changes made while building (Phase 3):
+- Until the editor arrives (Phase 4), `/admin/pages/:id` is a page details screen: title, address, description, publish/unpublish, delete, and a preview of the rendered draft. The editor will live at `/admin/pages/:id/edit`.
+- Only owners and admins can delete a space, because that deletes every page in it. Editors can still create and edit spaces.
+- Redirects are recorded by comparing every published page's path before and after a change, so renaming a parent or a space also covers all the pages under it.
+- A space's own page (`/<space>`) lists its top-level pages, rather than opening the first page.
+
 `docsite` is still a placeholder for the project name, CLI command and image name.
 
 ---

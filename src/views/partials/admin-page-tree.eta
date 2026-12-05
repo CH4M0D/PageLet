@@ -1,0 +1,30 @@
+<%
+  /* One level of the admin page tree. Every row has plain forms for moving
+     (they work without JavaScript); page-tree.js adds drag and drop and
+     Alt+arrow shortcuts on top, which press the same buttons.
+     Args: nodes, parentId, t, csrfField, csrfToken */
+  const t = it.t;
+  const nudge = function (node, direction, symbol) {
+    return include('/partials/nudge', { id: node.id, direction: direction, symbol: symbol, label: t('pages.nudge.' + direction), csrfField: it.csrfField, csrfToken: it.csrfToken });
+  };
+%>
+<ul class="page-tree__list" data-parent-id="<%= it.parentId === null ? '' : it.parentId %>">
+  <% it.nodes.forEach(function (node, index) { %>
+  <li class="page-tree__item" id="page-<%= node.id %>" data-page-id="<%= node.id %>">
+    <div class="page-tree__row" draggable="true">
+      <span class="page-tree__handle" aria-hidden="true">⠿</span>
+      <a class="page-tree__title" href="/admin/pages/<%= node.id %>"><%= node.title %></a>
+      <span class="status status--<%= node.state %>"><%= t('pages.status.' + node.state) %></span>
+      <span class="page-tree__actions">
+        <% if (index > 0) { %><%~ nudge(node, 'up', '↑') %><% } %>
+        <% if (index < it.nodes.length - 1) { %><%~ nudge(node, 'down', '↓') %><% } %>
+        <% if (index > 0) { %><%~ nudge(node, 'indent', '→') %><% } %>
+        <% if (it.parentId !== null) { %><%~ nudge(node, 'outdent', '←') %><% } %>
+      </span>
+    </div>
+    <% if (node.children.length) { %>
+    <%~ include('/partials/admin-page-tree', { nodes: node.children, parentId: node.id, t: it.t, csrfField: it.csrfField, csrfToken: it.csrfToken }) %>
+    <% } %>
+  </li>
+  <% }) %>
+</ul>

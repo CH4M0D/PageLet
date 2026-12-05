@@ -25,8 +25,18 @@ export function createDashboardService(deps: {
     checklist() {
       const counts = deps.repository.counts();
       return [
-        { id: 'space', label: 'admin.dashboard.steps.space', done: counts.spaces > 0 },
-        { id: 'page', label: 'admin.dashboard.steps.page', done: counts.publishedPages > 0 },
+        {
+          id: 'space',
+          label: 'admin.dashboard.steps.space',
+          done: counts.spaces > 0,
+          href: '/admin/spaces/new',
+        },
+        {
+          id: 'page',
+          label: 'admin.dashboard.steps.page',
+          done: counts.publishedPages > 0,
+          href: '/admin/spaces',
+        },
         { id: 'logo', label: 'admin.dashboard.steps.logo', done: deps.hasLogo() },
         { id: 'invite', label: 'admin.dashboard.steps.invite', done: counts.users > 1 },
         {

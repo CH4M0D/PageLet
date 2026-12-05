@@ -1,0 +1,19 @@
+<% layout('/layouts/public', { title: it.space.title, description: it.space.description, currentId: null }) %>
+<article class="article">
+  <header class="article__header">
+    <h1><% if (it.space.icon) { %><span aria-hidden="true"><%= it.space.icon %></span> <% } %><%= it.space.title %></h1>
+    <% if (it.space.description) { %><p class="article__lead"><%= it.space.description %></p><% } %>
+  </header>
+  <% if (it.tree.length === 0) { %>
+  <p class="muted"><%= it.t('public.emptySpace') %></p>
+  <% } else { %>
+  <ul class="link-list">
+    <% it.tree.forEach(function (node) { %>
+    <li>
+      <a class="link-list__title" href="<%= it.href(node) %>"><%= node.title %></a>
+      <% if (node.description) { %><p class="link-list__text"><%= node.description %></p><% } %>
+    </li>
+    <% }) %>
+  </ul>
+  <% } %>
+</article>

@@ -86,3 +86,20 @@
   min-block-size: 2rem;
   padding: var(--sp-1) var(--sp-3);
 }
+
+/* Square, for a single symbol like ↑; always paired with an aria-label. */
+.button--icon {
+  min-inline-size: 2rem;
+  padding-inline: var(--sp-2);
+}
+
+.button--danger {
+  background: var(--c-danger);
+  border-color: var(--c-danger);
+  color: light-dark(#ffffff, #1a0907);
+}
+
+.button--danger:hover {
+  border-color: var(--c-danger);
+  filter: brightness(1.08);
+}

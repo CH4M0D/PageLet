@@ -15,6 +15,14 @@ const FLASH_KEYS = [
   'account.password.changed',
   'account.sessions.revoked',
   'account.sessions.revokedOthers',
+  'spaces.created',
+  'spaces.saved',
+  'spaces.deleted',
+  'pages.created',
+  'pages.saved',
+  'pages.published',
+  'pages.unpublished',
+  'pages.deleted',
 ] as const satisfies readonly MessageKey[];
 
 export type FlashKey = (typeof FLASH_KEYS)[number];

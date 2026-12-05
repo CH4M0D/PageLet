@@ -27,16 +27,14 @@ async function openWizard(): Promise<void> {
   expect(response.headers.location).toBe('/setup/welcome');
 }
 
-async function runWizard(): Promise<void> {
+async function runWizard(starter = 'empty'): Promise<void> {
   await openWizard();
   await browser.get('/setup/welcome');
   expect((await browser.post('/setup/welcome', welcome)).headers.location).toBe('/setup/account');
   await browser.get('/setup/account');
   expect((await browser.post('/setup/account', account)).headers.location).toBe('/setup/content');
   await browser.get('/setup/content');
-  expect((await browser.post('/setup/content', { starter: 'empty' })).headers.location).toBe(
-    '/setup/look',
-  );
+  expect((await browser.post('/setup/content', { starter })).headers.location).toBe('/setup/look');
   await browser.get('/setup/look');
   const done = await browser.post('/setup/look', {
     accent: 'custom',
@@ -143,6 +141,39 @@ describe('finishing setup', () => {
     expect(css).toMatch(/--c-accent: light-dark\(#[0-9a-f]{6}, #[0-9a-f]{6}\)/);
     expect(css).not.toContain('#ffd400,');
     expect(t.db.prepare("SELECT 1 FROM settings WHERE key = 'setup.draft'").get()).toBeUndefined();
+  });
+
+  it('creates no content for an empty site', async () => {
+    await runWizard('empty');
+    expect(t.db.prepare('SELECT COUNT(*) AS n FROM spaces').get()).toEqual({ n: 0 });
+  });
+
+  it('installs the example documentation, published and readable', async () => {
+    await runWizard('docs');
+    const anonymous = new TestClient(t.app);
+    const page = await anonymous.get('/guides/configuration/advanced-options');
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Advanced options');
+    expect(page.body).toContain('callout--danger');
+    const tour = await anonymous.get('/guides/writing-pages');
+    for (const block of [
+      '<ul class="tasks">',
+      '<details class="spoiler">',
+      '<table>',
+      '<blockquote>',
+    ]) {
+      expect(tour.body).toContain(block);
+    }
+  });
+
+  it('installs the example tutorials and CTF writeup', async () => {
+    await runWizard('tutorials');
+    const anonymous = new TestClient(t.app);
+    expect((await anonymous.get('/tutorials/linux-basics/file-permissions')).statusCode).toBe(200);
+    const writeup = await anonymous.get('/ctf/warmup-hidden-in-plain-sight');
+    expect(writeup.statusCode).toBe(200);
+    // The flag is in a closed <details>, never visible without a click.
+    expect(writeup.body).toMatch(/<details class="spoiler"><summary>Show the flag<\/summary>/);
   });
 
   it('turns the wizard off for good', async () => {

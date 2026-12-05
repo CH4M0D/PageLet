@@ -7,10 +7,14 @@
  * render it. Feature modules plug their own pages in here.
  */
 import type { FastifyPluginAsync } from 'fastify';
-import type { AccountService } from '../modules/users/account.service.js';
-import { accountRoutes } from '../modules/users/account.routes.js';
 import type { AuthService } from '../modules/auth/auth.service.js';
 import { requireUser } from '../modules/auth/session.js';
+import { pagesRoutes } from '../modules/pages/pages.routes.js';
+import type { PagesService } from '../modules/pages/pages.service.js';
+import { spacesRoutes } from '../modules/spaces/spaces.routes.js';
+import type { SpacesService } from '../modules/spaces/spaces.service.js';
+import { accountRoutes } from '../modules/users/account.routes.js';
+import type { AccountService } from '../modules/users/account.service.js';
 import type { Clock } from '../shared/time.js';
 import type { DashboardService } from './dashboard.service.js';
 
@@ -18,6 +22,8 @@ export interface AdminDeps {
   auth: AuthService;
   account: AccountService;
   dashboard: DashboardService;
+  spaces: SpacesService;
+  pages: PagesService;
   clock: Clock;
 }
 
@@ -43,5 +49,7 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
     );
 
     await app.register(accountRoutes(deps));
+    await app.register(spacesRoutes(deps));
+    await app.register(pagesRoutes(deps));
   };
 }

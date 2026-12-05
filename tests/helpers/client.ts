@@ -70,6 +70,29 @@ export class TestClient {
     return this.remember(response);
   }
 
+  /** Sends JSON like the admin's scripts do: CSRF token in a header. */
+  async postJson(
+    url: string,
+    body: unknown,
+    options: { csrf?: string | null } = {},
+  ): Promise<LightMyRequestResponse> {
+    const token = options.csrf === undefined ? this.csrf : options.csrf;
+    const headers: Record<string, string> = {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      cookie: this.cookieHeader(),
+      origin: TEST_ORIGIN,
+    };
+    if (token) headers['x-csrf-token'] = token;
+    const response = await this.app.inject({
+      method: 'POST',
+      url,
+      headers,
+      payload: JSON.stringify(body),
+    });
+    return this.remember(response);
+  }
+
   /** Signs in through the real login form. */
   async login(email: string, password: string): Promise<LightMyRequestResponse> {
     await this.get('/admin/login');

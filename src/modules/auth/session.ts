@@ -77,6 +77,12 @@ export function safeNextPath(value: unknown): string {
   return typeof value === 'string' && /^\/admin(\/|$|\?)/.test(value) ? value : '/admin';
 }
 
+/** The signed-in user, for routes behind `requireUser`. */
+export function currentUser(request: FastifyRequest): AuthContext['user'] {
+  if (!request.auth) throw new AppError('UNAUTHORIZED', 'errors.unauthorized.message');
+  return request.auth.user;
+}
+
 /** preHandler for pages that need a signed-in user. */
 export async function requireUser(request: FastifyRequest, reply: FastifyReply): Promise<void> {
   if (request.auth) return;

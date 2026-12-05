@@ -1,0 +1,38 @@
+<% layout('/layouts/admin', { title: it.space.title, scripts: ['page-tree.js'] }) %>
+<p class="crumbs"><a href="/admin/spaces"><%= it.t('spaces.title') %></a></p>
+<div class="page-header">
+  <h1><% if (it.space.icon) { %><span aria-hidden="true"><%= it.space.icon %></span> <% } %><%= it.space.title %></h1>
+  <a class="button" href="/admin/spaces/<%= it.space.id %>"><%= it.t('spaces.edit') %></a>
+</div>
+
+<section class="panel" aria-labelledby="tree-title">
+  <h2 id="tree-title" class="visually-hidden"><%= it.t('pages.treeLabel', { space: it.space.title }) %></h2>
+  <% if (it.tree.length === 0) { %>
+  <p class="muted"><%= it.t('pages.empty') %></p>
+  <% } else { %>
+  <p class="muted page-tree__hint"><%= it.t('pages.treeHint') %></p>
+  <div class="page-tree" data-move-url="/admin/api/pages/move" data-csrf="<%= it.csrfToken %>">
+    <%~ include('/partials/admin-page-tree', { nodes: it.tree, parentId: null, t: it.t, csrfField: it.csrfField, csrfToken: it.csrfToken }) %>
+  </div>
+  <% } %>
+</section>
+
+<section class="panel" aria-labelledby="new-page-title">
+  <h2 id="new-page-title"><%= it.t('pages.new') %></h2>
+  <form class="form" method="post" action="/admin/spaces/<%= it.space.id %>/pages">
+    <%~ include('/partials/csrf', it) %>
+    <%~ include('/partials/field', { id: 'title', name: 'title', label: it.t('pages.newTitle'), value: it.values.title, error: it.errors.title, required: true, maxlength: 150 }) %>
+    <% if (it.parents.length) { %>
+    <div class="field">
+      <label class="field__label" for="parentId"><%= it.t('pages.newParent') %></label>
+      <select class="input" id="parentId" name="parentId">
+        <option value=""><%= it.t('pages.topLevel') %></option>
+        <% it.parents.forEach(function (p) { %>
+        <option value="<%= p.id %>"<% if (String(p.id) === it.values.parentId) { %> selected<% } %>><%= '  '.repeat(p.depth) %><%= p.title %></option>
+        <% }) %>
+      </select>
+    </div>
+    <% } %>
+    <div class="form__actions"><button class="button button--primary" type="submit"><%= it.t('pages.create') %></button></div>
+  </form>
+</section>

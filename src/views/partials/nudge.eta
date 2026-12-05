@@ -1,0 +1,9 @@
+<%
+  /* A one-button form that moves a page in the tree.
+     Args: id, direction, symbol, label, csrfField, csrfToken */
+%>
+<form method="post" action="/admin/pages/<%= it.id %>/nudge">
+  <input type="hidden" name="<%= it.csrfField %>" value="<%= it.csrfToken %>">
+  <input type="hidden" name="direction" value="<%= it.direction %>">
+  <button class="button button--small button--icon" type="submit" data-nudge="<%= it.direction %>" title="<%= it.label %>" aria-label="<%= it.label %>"><%= it.symbol %></button>
+</form>

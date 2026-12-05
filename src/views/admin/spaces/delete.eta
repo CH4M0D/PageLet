@@ -1,0 +1,10 @@
+<% layout('/layouts/admin', { title: it.t('spaces.delete.title', { title: it.space.title }) }) %>
+<h1><%= it.t('spaces.delete.title', { title: it.space.title }) %></h1>
+<p class="alert alert--danger"><%= it.t('spaces.delete.warning', { count: it.pageCount }) %></p>
+<form class="form" method="post" action="/admin/spaces/<%= it.space.id %>/delete">
+  <%~ include('/partials/csrf', it) %>
+  <div class="form__actions">
+    <button class="button button--danger" type="submit"><%= it.t('spaces.delete.confirm') %></button>
+    <a class="button" href="/admin/spaces/<%= it.space.id %>"><%= it.t('common.cancel') %></a>
+  </div>
+</form>

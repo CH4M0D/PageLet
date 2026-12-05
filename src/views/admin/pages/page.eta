@@ -1,0 +1,43 @@
+<% layout('/layouts/admin', { title: it.page.title }) %>
+<p class="crumbs"><a href="/admin/spaces"><%= it.t('spaces.title') %></a> / <a href="/admin/spaces/<%= it.space.id %>/pages"><%= it.space.title %></a></p>
+<div class="page-header">
+  <h1><%= it.page.title %></h1>
+  <span class="status status--<%= it.state %>"><%= it.t('pages.status.' + it.state) %></span>
+</div>
+
+<div class="toolbar">
+  <form method="post" action="/admin/pages/<%= it.page.id %>/publish">
+    <%~ include('/partials/csrf', it) %>
+    <button class="button button--primary" type="submit"><%= it.state === 'draft' ? it.t('pages.publish') : it.t('pages.republish') %></button>
+  </form>
+  <% if (it.page.status === 'published') { %>
+  <form method="post" action="/admin/pages/<%= it.page.id %>/unpublish">
+    <%~ include('/partials/csrf', it) %>
+    <button class="button" type="submit"><%= it.t('pages.unpublish') %></button>
+  </form>
+  <a class="button" href="<%= it.publicPath %>"><%= it.t('pages.view') %></a>
+  <% } %>
+</div>
+
+<section class="panel" aria-labelledby="details-title">
+  <h2 id="details-title"><%= it.t('pages.details') %></h2>
+  <form class="form" method="post" action="/admin/pages/<%= it.page.id %>">
+    <%~ include('/partials/csrf', it) %>
+    <%~ include('/partials/field', { id: 'title', name: 'title', label: it.t('pages.fields.title'), value: it.values.title, error: it.errors.title, required: true, maxlength: 150 }) %>
+    <%~ include('/partials/field', { id: 'slug', name: 'slug', label: it.t('pages.fields.slug'), hint: it.t('pages.fields.slugHint'), value: it.values.slug, error: it.errors.slug, required: true, maxlength: 80 }) %>
+    <%~ include('/partials/field', { id: 'description', name: 'description', label: it.t('pages.fields.description'), hint: it.t('pages.fields.descriptionHint'), value: it.values.description, error: it.errors.description, maxlength: 300, optionalLabel: it.t('common.optional') }) %>
+    <div class="form__actions"><button class="button button--primary" type="submit"><%= it.t('common.save') %></button></div>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="preview-title">
+  <h2 id="preview-title"><%= it.t('pages.preview') %></h2>
+  <p class="muted"><%= it.t('pages.previewHint') %> <%= it.t('pages.editorSoon') %></p>
+  <div class="preview-frame content">
+    <%~ it.preview %>
+  </div>
+</section>
+
+<section class="panel danger-zone">
+  <a class="button button--danger" href="/admin/pages/<%= it.page.id %>/delete"><%= it.t('pages.delete.button') %></a>
+</section>

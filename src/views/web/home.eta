@@ -1,0 +1,34 @@
+<% layout('/layouts/public', { title: '', spaces: it.spaces, currentSpace: null }) %>
+<div class="home">
+  <h1><%= it.siteName %></h1>
+
+  <% if (it.spaces.length === 0) { %>
+  <p class="muted"><%= it.t('public.emptySite') %></p>
+  <% } else { %>
+  <section aria-labelledby="browse-title">
+    <h2 id="browse-title"><%= it.t('public.browse') %></h2>
+    <ul class="link-list">
+      <% it.spaces.forEach(function (space) { %>
+      <li>
+        <a class="link-list__title" href="/<%= space.slug %>"><% if (space.icon) { %><span aria-hidden="true"><%= space.icon %></span> <% } %><%= space.title %></a>
+        <% if (space.description) { %><p class="link-list__text"><%= space.description %></p><% } %>
+      </li>
+      <% }) %>
+    </ul>
+  </section>
+  <% } %>
+
+  <% if (it.latest.length) { %>
+  <section aria-labelledby="latest-title">
+    <h2 id="latest-title"><%= it.t('public.latest') %></h2>
+    <ul class="link-list">
+      <% it.latest.forEach(function (page) { %>
+      <li>
+        <a class="link-list__title" href="<%= page.href %>"><%= page.title %></a>
+        <p class="link-list__meta"><%= page.space.title %> · <time datetime="<%= new Date(page.publishedAt).toISOString() %>"><%= new Intl.DateTimeFormat(it.lang, { dateStyle: 'medium' }).format(page.publishedAt) %></time></p>
+      </li>
+      <% }) %>
+    </ul>
+  </section>
+  <% } %>
+</div>

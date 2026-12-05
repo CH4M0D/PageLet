@@ -1,0 +1,40 @@
+<% layout('/layouts/admin', { title: it.t('spaces.title') }) %>
+<div class="page-header">
+  <h1><%= it.t('spaces.title') %></h1>
+  <a class="button button--primary" href="/admin/spaces/new"><%= it.t('spaces.new') %></a>
+</div>
+<p class="lead"><%= it.t('spaces.intro') %></p>
+
+<% if (it.spaces.length === 0) { %>
+<p class="muted"><%= it.t('spaces.empty') %></p>
+<% } else { %>
+<ul class="rows">
+  <% it.spaces.forEach(function (space, index) { %>
+  <li class="rows__item">
+    <div class="rows__main">
+      <a class="rows__title" href="/admin/spaces/<%= space.id %>/pages"><% if (space.icon) { %><span aria-hidden="true"><%= space.icon %></span> <% } %><%= space.title %></a>
+      <% if (space.visibility === 'private') { %> <span class="badge"><%= it.t('spaces.private') %></span><% } %>
+      <p class="rows__meta">/<%= space.slug %> · <%= it.t('spaces.pageCount', { count: space.pageCount }) %></p>
+    </div>
+    <div class="rows__actions">
+      <% if (index > 0) { %>
+      <form method="post" action="/admin/spaces/<%= space.id %>/move">
+        <%~ include('/partials/csrf', it) %>
+        <input type="hidden" name="direction" value="up">
+        <button class="button button--small button--icon" type="submit" aria-label="<%= it.t('spaces.moveUp', { title: space.title }) %>">↑</button>
+      </form>
+      <% } %>
+      <% if (index < it.spaces.length - 1) { %>
+      <form method="post" action="/admin/spaces/<%= space.id %>/move">
+        <%~ include('/partials/csrf', it) %>
+        <input type="hidden" name="direction" value="down">
+        <button class="button button--small button--icon" type="submit" aria-label="<%= it.t('spaces.moveDown', { title: space.title }) %>">↓</button>
+      </form>
+      <% } %>
+      <a class="button button--small" href="/admin/spaces/<%= space.id %>/pages"><%= it.t('spaces.pages') %></a>
+      <a class="button button--small" href="/admin/spaces/<%= space.id %>"><%= it.t('spaces.edit') %></a>
+    </div>
+  </li>
+  <% }) %>
+</ul>
+<% } %>
