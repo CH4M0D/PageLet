@@ -31,6 +31,14 @@
   --c-danger: light-dark(#b42318, #f47f73);
   --c-danger-bg: light-dark(#fdeeec, #341a18);
 
+  /* Code highlighting (Shiki token kinds). All at least 5:1 on --c-surface. */
+  --c-code-keyword: light-dark(#a3215c, #f28cbf);
+  --c-code-string: light-dark(#1d7337, #7ed69a);
+  --c-code-function: light-dark(#1d5fbf, #7fb2f7);
+  --c-code-constant: light-dark(#8a4b00, #eab25a);
+  --c-code-type: light-dark(#6b3fb3, #c3a6f5);
+  --c-code-comment: var(--c-muted);
+
   --font-ui: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --font-body: var(--font-ui);
   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;

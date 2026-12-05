@@ -134,6 +134,44 @@
   tab-size: 4;
 }
 
+/* Highlighted code: classes from src/content/highlight.ts, here and in the editor. */
+.tok-keyword {
+  color: var(--c-code-keyword);
+}
+.tok-string,
+.tok-string-expression,
+.tok-inserted {
+  color: var(--c-code-string);
+}
+.tok-function {
+  color: var(--c-code-function);
+}
+.tok-constant {
+  color: var(--c-code-constant);
+}
+.tok-link {
+  color: var(--c-code-type);
+}
+.tok-comment {
+  color: var(--c-code-comment);
+  font-style: italic;
+}
+.tok-deleted {
+  color: var(--c-danger);
+}
+.tok-changed {
+  color: var(--c-warning);
+}
+.tok-i {
+  font-style: italic;
+}
+.tok-b {
+  font-weight: 700;
+}
+.tok-u {
+  text-decoration: underline;
+}
+
 .content .callout {
   padding: var(--sp-3) var(--sp-4);
   border-inline-start: 3px solid var(--callout-color);

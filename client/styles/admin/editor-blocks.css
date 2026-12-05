@@ -17,23 +17,67 @@
   outline-offset: 2px;
 }
 
-/* Code blocks: Tiptap makes a plain <pre>; the file name shows as a label. */
-.editor__surface pre {
+/* Code blocks: a header with file name and language, as on the published page. */
+.editor__surface .code-block {
   margin-block: 0 var(--sp-4);
-  padding: var(--sp-3);
   border: 1px solid var(--c-border);
   border-radius: var(--radius);
   background: var(--c-surface);
-  overflow-x: auto;
-  line-height: var(--lh-code);
+  overflow: hidden;
 }
 
-.editor__surface pre[data-filename]::before {
-  content: attr(data-filename);
-  display: block;
-  margin-block-end: var(--sp-2);
-  color: var(--c-muted);
+.code-block__header {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  padding: var(--sp-1) var(--sp-2);
+  border-block-end: 1px solid var(--c-border);
   font-size: var(--fs-xs);
+  white-space: normal;
+}
+
+.code-block__filename,
+.code-block__language {
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--c-muted);
+  font: inherit;
+  padding: 2px var(--sp-1);
+}
+
+.code-block__filename {
+  flex: 1;
+  min-inline-size: 0;
+  font-family: var(--font-mono);
+}
+
+.code-block__language {
+  margin-inline-start: auto;
+  cursor: pointer;
+}
+
+.code-block__filename:hover,
+.code-block__language:hover,
+.code-block__filename:focus-visible,
+.code-block__language:focus-visible {
+  border-color: var(--c-border);
+  background: var(--c-bg);
+  color: var(--c-text);
+}
+
+.code-block__filename:focus-visible,
+.code-block__language:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.editor__surface .code-block pre {
+  margin: 0;
+  padding: var(--sp-3);
+  overflow-x: auto;
+  line-height: var(--lh-code);
+  tab-size: 4;
 }
 
 /* Callouts: a symbol per type, so the type isn't shown by colour alone. */

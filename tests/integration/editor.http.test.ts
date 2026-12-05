@@ -156,6 +156,30 @@ describe('publishing from the editor', () => {
     expect((await new TestClient(t.app).get('/guides/intro')).statusCode).toBe(404);
   });
 
+  it('publishes code blocks highlighted', async () => {
+    const version = await openEditor();
+    await save({
+      title: 'Intro',
+      description: '',
+      doc: {
+        type: 'doc',
+        content: [
+          {
+            type: 'codeBlock',
+            attrs: { language: 'python', filename: 'hello.py' },
+            content: [{ type: 'text', text: 'def hello():\n    return "hi"' }],
+          },
+        ],
+      },
+      baseVersion: version,
+    });
+    await browser.postJson(`/admin/api/pages/${pageId}/publish`, {});
+    const html = (await new TestClient(t.app).get('/guides/intro')).body;
+    expect(html).toContain('<span class="code__filename">hello.py</span>');
+    expect(html).toContain('<span class="code__language">Python</span>');
+    expect(html).toContain('<span class="tok-keyword">def</span>');
+  });
+
   it("won't publish a page without a title", async () => {
     const version = await openEditor();
     await save({ title: '', description: '', doc: doc('Text'), baseVersion: version });

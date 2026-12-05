@@ -11,7 +11,7 @@
  */
 import { renderDocument } from '../../content/render.js';
 import { parseDocument } from '../../content/schema.js';
-import type { DocNode, RenderLabels } from '../../content/types.js';
+import type { DocNode, Highlighter, RenderLabels } from '../../content/types.js';
 import type { Db } from '../../db/connection.js';
 import { badRequest, conflict, notFound } from '../../shared/errors.js';
 import { slugify, uniqueSlug } from '../../shared/slug.js';
@@ -53,6 +53,8 @@ export interface PagesServiceDeps {
   redirects: RedirectsService;
   /** Labels in the site's current language; read at publish time. */
   renderLabels: () => RenderLabels;
+  /** Colours code blocks; without it they render plain. */
+  highlight?: Highlighter;
   clock: Clock;
 }
 
@@ -61,6 +63,8 @@ const byPosition = (a: PageSummary, b: PageSummary): number =>
 
 export function createPagesService(deps: PagesServiceDeps): PagesService {
   const { repository: pages, db } = deps;
+
+  const renderOptions = () => ({ labels: deps.renderLabels(), highlight: deps.highlight });
 
   const get = (id: number): Page => {
     const page = pages.findById(id);
@@ -164,7 +168,7 @@ export function createPagesService(deps: PagesServiceDeps): PagesService {
     },
 
     renderDraft(id) {
-      return renderDocument(get(id).draftJson, { labels: deps.renderLabels() });
+      return renderDocument(get(id).draftJson, renderOptions());
     },
 
     publish(actor, id) {
@@ -173,7 +177,7 @@ export function createPagesService(deps: PagesServiceDeps): PagesService {
       // Drafts may have an empty title while someone is typing; readers may not.
       if (page.title.trim() === '') throw badRequest('pages.errors.titleRequired');
       const doc: DocNode = parseDocument(page.draftJson);
-      const rendered = renderDocument(doc, { labels: deps.renderLabels() });
+      const rendered = renderDocument(doc, renderOptions());
       const json = JSON.stringify(doc);
       // Not before the draft's version, so the page doesn't look "changed since publishing".
       const now = Math.max(deps.clock(), page.draftUpdatedAt);

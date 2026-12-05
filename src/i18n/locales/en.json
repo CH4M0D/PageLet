@@ -328,6 +328,7 @@
       "label": "Block options",
       "language": "Language",
       "filename": "File name",
+      "filenamePlaceholder": "File name (optional)",
       "kind": "Callout type",
       "moveUp": "Move block up",
       "moveDown": "Move block down",
