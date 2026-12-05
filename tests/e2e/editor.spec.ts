@@ -48,7 +48,7 @@ test('write, format, save and publish a page', async ({ page }) => {
   // An empty code block shows no "Write something" placeholder over its header.
   const codeBlock = content(page).locator('.code-block');
   await expect(codeBlock).toHaveClass(/is-empty/);
-  expect(await codeBlock.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none');
+  await expect(codeBlock).toHaveCSS('content', 'none', { pseudo: 'before' });
   await page.keyboard.type('echo hi');
   // The block's own header: file name and language, coloured as you type.
   await page.getByLabel('File name').fill('run.sh');
