@@ -12,6 +12,11 @@
   pointer-events: none;
 }
 
+/* Not on code blocks: "/" doesn't work there, and the text would sit on the header. */
+.ProseMirror .code-block.is-empty::before {
+  content: none;
+}
+
 .ProseMirror-selectednode {
   outline: 2px solid var(--c-accent);
   outline-offset: 2px;
