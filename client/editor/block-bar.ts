@@ -1,8 +1,8 @@
 /**
  * The bar above the editor. Always: "+ Add block", move up/down and delete
  * for the block around the cursor. Then settings for that kind of block:
- * code language and file name, callout type, table rows and columns, and
- * an image's alt text, caption and width.
+ * callout type, table rows and columns, and an image's alt text, caption
+ * and width. (Code blocks carry their language and file name themselves.)
  *
  * The bar is rebuilt only when the kind of block changes; otherwise it
  * just updates its values, so typing a file name never loses focus.
@@ -20,6 +20,37 @@ function button(text: string, name: string, onClick: () => void, icon = false): 
   el.title = name;
   el.setAttribute('aria-label', name);
   el.addEventListener('click', onClick);
+  return el;
+}
+
+/**
+ * An arrow drawn as SVG: the UI font has no arrow characters, and Windows
+ * falls back to its colour emoji font for them.
+ */
+function arrowButton(
+  direction: 'up' | 'down',
+  name: string,
+  onClick: () => void,
+): HTMLButtonElement {
+  const el = button('', name, onClick, true);
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '14');
+  svg.setAttribute('height', '14');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.75');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute(
+    'd',
+    direction === 'up' ? 'M8 13V3M3.5 7.5 8 3l4.5 4.5' : 'M8 3v10M3.5 8.5 8 13l4.5-4.5',
+  );
+  svg.append(path);
+  el.append(svg);
   return el;
 }
 
@@ -51,16 +82,15 @@ function input(maxLength: number, onInput: (value: string) => void): HTMLInputEl
   return el;
 }
 
-/** The kind of block whose settings the bar shows, innermost first. */
+/**
+ * The kind of block whose settings the bar shows, innermost first. Code
+ * blocks have their own header instead; inside one, the bar shows only
+ * the common buttons (so not the callout around it, say).
+ */
 const CONTEXTS = ['image', 'codeBlock', 'table', 'callout'] as const;
 type Context = (typeof CONTEXTS)[number] | 'none';
 
-export function attachBlockBar(
-  bar: HTMLElement,
-  editor: Editor,
-  label: Label,
-  languages: Record<string, string>,
-): void {
+export function attachBlockBar(bar: HTMLElement, editor: Editor, label: Label): void {
   // Tiptap's focus() waits for the next frame; focusing now as well means
   // keys typed straight after a click land in the editor, not the button.
   const chain = () => {
@@ -75,8 +105,8 @@ export function attachBlockBar(
   common.className = 'blockbar__group';
   common.append(
     button(`+ ${label('insert')}`, label('insert'), () => chain().startBlockMenu().run()),
-    button('↑', label('block.moveUp'), () => chain().moveBlock('up').run(), true),
-    button('↓', label('block.moveDown'), () => chain().moveBlock('down').run(), true),
+    arrowButton('up', label('block.moveUp'), () => chain().moveBlock('up').run()),
+    arrowButton('down', label('block.moveDown'), () => chain().moveBlock('down').run()),
     button('✕', label('block.delete'), () => chain().deleteBlock().run(), true),
   );
   const specific = document.createElement('div');
@@ -98,20 +128,7 @@ export function attachBlockBar(
       });
     };
 
-    if (context === 'codeBlock') {
-      const language = select(Object.entries(languages), (value) => {
-        update('codeBlock', { language: value });
-      });
-      const filename = input(200, (value) => {
-        update('codeBlock', { filename: value });
-      });
-      bind(language, 'codeBlock', 'language');
-      bind(filename, 'codeBlock', 'filename');
-      specific.append(
-        field(label('block.language'), language),
-        field(label('block.filename'), filename),
-      );
-    } else if (context === 'callout') {
+    if (context === 'callout') {
       const kinds = CALLOUT_KINDS.map((kind): [string, string] => [
         kind,
         label(`blocks.callout${kind.charAt(0).toUpperCase()}${kind.slice(1)}`),

@@ -29,9 +29,11 @@
     "@fastify/static": "^11.0.0",
     "@fastify/view": "^12.0.1",
     "@node-rs/argon2": "^2.2.2",
+    "@shikijs/langs": "^4.6.0",
     "better-sqlite3": "^13.2.0",
     "eta": "^4.6.1",
     "fastify": "^5.12.8",
+    "shiki": "^4.6.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

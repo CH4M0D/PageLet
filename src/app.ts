@@ -51,6 +51,7 @@ import { AppError } from './shared/errors.js';
 import { APP_VERSION, ASSETS_DIR, VIEWS_DIR } from './shared/paths.js';
 import { systemClock, type Clock } from './shared/time.js';
 import { createLocalsFactory, registerViewContext } from './shared/view-context.js';
+import { serverHighlighter } from './content/highlight.server.js';
 import { renderLabels } from './content/labels.js';
 import { createPublicService } from './web/public.service.js';
 import { publicRoutes } from './web/public.routes.js';
@@ -98,6 +99,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     revisions: createRevisionsRepository(db),
     redirects,
     renderLabels: () => renderLabels(settings.get(siteLanguage)),
+    highlight: serverHighlighter(),
     clock,
   });
   const publicSite = createPublicService({

@@ -13,7 +13,8 @@ import { Placeholder } from '@tiptap/extensions';
 import { StarterKit } from '@tiptap/starter-kit';
 import type { BlockItem } from './blocks.js';
 import { blockCommands } from './block-commands.js';
-import { Callout, CodeBlockWithFilename, Figure } from './nodes.js';
+import { CodeHighlight } from './highlight.js';
+import { Callout, CodeBlockWithFilename, Figure, type CodeBlockOptions } from './nodes.js';
 import { slashMenu } from './slash-menu.js';
 
 export function editorExtensions(options: {
@@ -21,6 +22,7 @@ export function editorExtensions(options: {
   blocks: BlockItem[];
   noResults: string;
   formatBar: HTMLElement;
+  code: CodeBlockOptions;
 }): AnyExtension[] {
   return [
     StarterKit.configure({
@@ -38,7 +40,12 @@ export function editorExtensions(options: {
         isAllowedUri: (url) => /^(https?:|mailto:|\/(?!\/)|#|\.\.?\/)/i.test(url.trim()),
       },
     }),
-    CodeBlockWithFilename,
+    CodeBlockWithFilename.configure({
+      defaultLanguage: 'plaintext',
+      enableTabIndentation: true,
+      ...options.code,
+    }),
+    CodeHighlight,
     Highlight,
     TaskList,
     TaskItem.configure({ nested: true }),

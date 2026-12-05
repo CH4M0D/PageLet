@@ -3,6 +3,7 @@
  * tests that exercise content rules directly rather than through HTTP.
  * Mirrors the wiring in src/app.ts.
  */
+import { serverHighlighter } from '../../src/content/highlight.server.js';
 import { renderLabels } from '../../src/content/labels.js';
 import type { Db } from '../../src/db/connection.js';
 import { createPagesRepository } from '../../src/modules/pages/pages.repository.js';
@@ -43,6 +44,7 @@ export async function createContent() {
     revisions,
     redirects,
     renderLabels: () => renderLabels('en'),
+    highlight: serverHighlighter(),
     clock,
   });
   const publicSite = createPublicService({

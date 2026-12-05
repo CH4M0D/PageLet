@@ -20,7 +20,7 @@ import type { DocNode, Highlighter, RenderContext, RenderLabels, TocEntry } from
 
 export interface RenderOptions {
   labels: RenderLabels;
-  highlight?: Highlighter;
+  highlight?: Highlighter | undefined;
 }
 
 export interface RenderResult {

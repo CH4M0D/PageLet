@@ -46,7 +46,10 @@ test('write, format, save and publish a page', async ({ page }) => {
   await expect(page.getByRole('option', { name: /Code/ })).toBeVisible();
   await page.keyboard.press('Enter');
   await page.keyboard.type('echo hi');
+  // The block's own header: file name and language, coloured as you type.
   await page.getByLabel('File name').fill('run.sh');
+  await page.getByLabel('Language').selectOption('bash');
+  await expect(content(page).locator('pre .tok-function')).toHaveText('echo');
 
   // "+ Add block" opens the same menu on a new line.
   await page.getByRole('button', { name: 'Add block' }).click();
@@ -65,6 +68,8 @@ test('write, format, save and publish a page', async ({ page }) => {
   await expect(article.locator('strong')).toHaveText('world');
   await expect(article.locator('.code__filename')).toHaveText('run.sh');
   await expect(article.locator('code')).toContainText('echo hi');
+  await expect(article.locator('.code__language')).toHaveText('Bash');
+  await expect(article.locator('code .tok-function')).toHaveText('echo');
   await expect(article.locator('.callout--warning')).toContainText('Careful');
 
   // The draft survives a reload, and later edits show as unpublished changes.

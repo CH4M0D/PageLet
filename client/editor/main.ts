@@ -64,6 +64,7 @@ function start(root: HTMLElement): void {
     viewLink.hidden = !published;
   };
 
+  const languages = parse<Record<string, string>>(data.languages, {});
   const formatBar = createFormatBar(label);
   const editor = new Editor({
     element: $('[data-editor-surface]', HTMLElement),
@@ -72,6 +73,14 @@ function start(root: HTMLElement): void {
       blocks: blockItems(label),
       noResults: label('noResults'),
       formatBar: formatBar.element,
+      code: {
+        languages,
+        labels: {
+          language: label('block.language'),
+          filename: label('block.filename'),
+          filenamePlaceholder: label('block.filenamePlaceholder'),
+        },
+      },
     }),
     content: parse<object>(data.doc, { type: 'doc', content: [] }),
     // The CSP blocks inline <style>; editor.css carries these rules instead.
@@ -85,7 +94,7 @@ function start(root: HTMLElement): void {
     },
   });
   formatBar.attach(editor);
-  attachBlockBar($('[data-block-bar]', HTMLElement), editor, label, parse(data.languages, {}));
+  attachBlockBar($('[data-block-bar]', HTMLElement), editor, label);
 
   const draft = () => ({
     title: title.value,

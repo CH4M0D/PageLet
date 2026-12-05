@@ -4,7 +4,10 @@
  * here must match the renderer exactly, or content won't publish as typed.
  */
 import { mergeAttributes, Node } from '@tiptap/core';
-import { CodeBlock } from '@tiptap/extension-code-block';
+import {
+  CodeBlock,
+  type CodeBlockOptions as CodeBlockBaseOptions,
+} from '@tiptap/extension-code-block';
 import { Image } from '@tiptap/extension-image';
 
 export const CALLOUT_KINDS = ['info', 'tip', 'warning', 'danger'] as const;
@@ -53,8 +56,26 @@ export const Callout = Node.create({
   },
 });
 
-/** Code block with a file name shown in its header ("setup.sh"). */
-export const CodeBlockWithFilename = CodeBlock.extend({
+export interface CodeBlockOptions {
+  /** Language id → name, as in the renderer's CODE_LANGUAGES. */
+  languages: Record<string, string>;
+  labels: { language: string; filename: string; filenamePlaceholder: string };
+}
+
+/**
+ * Code block with a header, like the published one: a language picker and
+ * an optional file name ("setup.sh"). The header is outside the editable
+ * text, so its controls work like ordinary form fields.
+ */
+export const CodeBlockWithFilename = CodeBlock.extend<CodeBlockOptions & CodeBlockBaseOptions>({
+  addOptions() {
+    return {
+      ...(this.parent?.() as CodeBlockBaseOptions),
+      languages: {},
+      labels: { language: 'Language', filename: 'File name', filenamePlaceholder: '' },
+    };
+  },
+
   addAttributes() {
     return {
       ...this.parent?.(),
@@ -66,7 +87,91 @@ export const CodeBlockWithFilename = CodeBlock.extend({
       },
     };
   },
-}).configure({ defaultLanguage: 'plaintext', enableTabIndentation: true });
+
+  addNodeView() {
+    const { languages, labels } = this.options;
+    return ({ node: initial, editor, getPos }) => {
+      let node = initial;
+
+      const setAttrs = (attrs: Record<string, string>): void => {
+        const pos = getPos();
+        if (typeof pos !== 'number') return;
+        editor.view.dispatch(
+          editor.view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs }),
+        );
+      };
+
+      const dom = document.createElement('div');
+      dom.className = 'code-block';
+
+      const header = document.createElement('div');
+      header.className = 'code-block__header';
+      header.contentEditable = 'false';
+
+      const language = document.createElement('select');
+      language.className = 'code-block__language';
+      language.setAttribute('aria-label', labels.language);
+      for (const [value, name] of Object.entries(languages)) language.add(new Option(name, value));
+      language.addEventListener('change', () => {
+        setAttrs({ language: language.value });
+        editor.commands.focus();
+      });
+
+      const filename = document.createElement('input');
+      filename.type = 'text';
+      filename.className = 'code-block__filename';
+      filename.maxLength = 200;
+      filename.placeholder = labels.filenamePlaceholder;
+      filename.setAttribute('aria-label', labels.filename);
+      filename.addEventListener('input', () => {
+        setAttrs({ filename: filename.value });
+      });
+      // Enter or Escape goes back to the code.
+      filename.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== 'Escape') return;
+        event.preventDefault();
+        const pos = getPos();
+        if (typeof pos === 'number')
+          editor
+            .chain()
+            .focus(pos + 1)
+            .run();
+      });
+
+      header.append(filename, language);
+
+      const pre = document.createElement('pre');
+      const code = document.createElement('code');
+      pre.append(code);
+      dom.append(header, pre);
+
+      const show = (): void => {
+        const lang = String(node.attrs.language ?? 'plaintext');
+        // Languages outside the list (pasted content) show as plain text.
+        language.value = Object.hasOwn(languages, lang) ? lang : 'plaintext';
+        if (document.activeElement !== filename) filename.value = String(node.attrs.filename ?? '');
+        code.className = `language-${language.value}`;
+      };
+      show();
+
+      return {
+        dom,
+        contentDOM: code,
+        update(next) {
+          if (next.type !== node.type) return false;
+          node = next;
+          show();
+          return true;
+        },
+        // The header's fields handle their own typing and clicks.
+        stopEvent: (event) =>
+          event.target instanceof globalThis.Node && header.contains(event.target),
+        ignoreMutation: (mutation) =>
+          mutation.type !== 'selection' && header.contains(mutation.target),
+      };
+    };
+  },
+});
 
 /**
  * Images, as a block with caption and width. Inserting images arrives with
