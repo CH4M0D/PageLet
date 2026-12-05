@@ -1,0 +1,8 @@
+# Shell scripts and SQL must keep LF endings, even when checked out on Windows,
+# or bash on the server will fail with "$'\r': command not found".
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.gif binary

@@ -1,0 +1,7 @@
+/dist/
+/coverage/
+/data/
+/backups/
+package-lock.json
+PROJECT_PROMPT.md
+PLAN.md
