@@ -1,0 +1,90 @@
+/**
+ * Data every template can use, set once per request as `reply.locals`:
+ * the translator, current user, CSRF token, asset URLs, site name and theme.
+ * Routes then pass only page-specific data to `reply.view()`.
+ */
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { navFor, type NavItem } from '../admin/nav.js';
+import { createTranslator, type Locale, type Translate } from '../i18n/index.js';
+import type { AppearanceService } from '../modules/appearance/appearance.service.js';
+import type { AuthContext } from '../modules/auth/auth.service.js';
+import type { SettingsService } from '../modules/settings/settings.service.js';
+import { siteLanguage, siteName } from '../modules/settings/site.settings.js';
+import type { AssetResolver } from './assets.js';
+import { CSRF_FIELD } from './csrf.js';
+import { wantsJson } from './error-handler.js';
+import { takeFlash } from './flash.js';
+
+export interface ViewLocals {
+  t: Translate;
+  lang: Locale;
+  siteName: string;
+  user: AuthContext['user'] | null;
+  csrfField: string;
+  csrfToken: string;
+  asset: AssetResolver;
+  themeCssUrl: string;
+  /** Value for <html data-theme>, or '' to follow the device. */
+  theme: '' | 'light' | 'dark';
+  flash: string | undefined;
+  path: string;
+  /** Admin sections this user may open; empty when signed out. */
+  nav: NavItem[];
+}
+
+declare module 'fastify' {
+  interface FastifyReply {
+    locals: ViewLocals | undefined;
+  }
+}
+
+export interface ViewContextDeps {
+  settings: SettingsService;
+  appearance: AppearanceService;
+  asset: AssetResolver;
+}
+
+export type LocalsFactory = (request: FastifyRequest, reply: FastifyReply) => ViewLocals;
+
+export function createLocalsFactory(deps: ViewContextDeps): LocalsFactory {
+  const translators = new Map<Locale, Translate>();
+  const translatorFor = (locale: Locale): Translate => {
+    let t = translators.get(locale);
+    if (!t) {
+      t = createTranslator(locale);
+      translators.set(locale, t);
+    }
+    return t;
+  };
+
+  return (request, reply) => {
+    const lang = deps.settings.get(siteLanguage);
+    const theme = deps.appearance.defaultTheme();
+    const flashKey = request.method === 'GET' ? takeFlash(request, reply) : undefined;
+    const t = translatorFor(lang);
+    return {
+      t,
+      lang,
+      siteName: deps.settings.get(siteName),
+      user: request.auth?.user ?? null,
+      csrfField: CSRF_FIELD,
+      csrfToken: request.csrfToken,
+      asset: deps.asset,
+      themeCssUrl: deps.appearance.themeCssUrl(),
+      theme: theme === 'system' ? '' : theme,
+      flash: flashKey && t(flashKey),
+      path: request.url.split('?')[0] ?? '/',
+      nav: request.auth ? navFor(request.auth.user.role) : [],
+    };
+  };
+}
+
+export function registerViewContext(app: FastifyInstance, factory: LocalsFactory): void {
+  app.decorateReply('locals', undefined);
+  // preHandler, not onRequest: it must run after the session hook and after
+  // body parsing, and only for requests that reached a route. JSON endpoints
+  // (like /healthz) don't render templates, so they skip it entirely.
+  app.addHook('preHandler', async (request, reply) => {
+    if (!wantsJson(request)) reply.locals = factory(request, reply);
+  });
+}

@@ -1,0 +1,10 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title><%= it.title %> · <%= it.siteName %></title>
+<link rel="stylesheet" href="<%= it.asset('admin.css') %>">
+<link rel="stylesheet" href="<%= it.themeCssUrl %>">
+<script type="module" src="<%= it.asset('admin.js') %>"></script>
+<% (it.scripts || []).forEach(function (name) { %>
+<script type="module" src="<%= it.asset(name) %>"></script>
+<% }) %>

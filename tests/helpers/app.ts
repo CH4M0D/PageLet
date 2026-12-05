@@ -7,10 +7,24 @@ import { buildApp } from '../../src/app.js';
 import { loadConfig, type Config } from '../../src/config.js';
 import { openDatabase, type Db } from '../../src/db/connection.js';
 import { loadMigrations, migrate } from '../../src/db/migrate.js';
+import { hashPassword } from '../../src/modules/auth/password.js';
+import { createUsersRepository } from '../../src/modules/users/users.repository.js';
 import { MIGRATIONS_DIR } from '../../src/shared/paths.js';
+import { fixedClock } from '../../src/shared/time.js';
+import type { Role, User } from '../../src/shared/types.js';
+
+export const TEST_SETUP_TOKEN = 'test-setup-token-0123456789';
+export const TEST_ORIGIN = 'http://localhost:80';
+export const START_TIME = Date.UTC(2026, 0, 15, 12, 0, 0);
 
 export function testConfig(overrides: NodeJS.ProcessEnv = {}): Config {
-  return loadConfig({ NODE_ENV: 'test', DATA_DIR: './data-test', ...overrides });
+  return loadConfig({
+    NODE_ENV: 'test',
+    DATA_DIR: './data-test',
+    SETUP_TOKEN: TEST_SETUP_TOKEN,
+    APP_SECRET: 'test-secret-'.padEnd(40, 'x'),
+    ...overrides,
+  });
 }
 
 export async function createTestDb(): Promise<Db> {
@@ -19,8 +33,38 @@ export async function createTestDb(): Promise<Db> {
   return db;
 }
 
-export async function createTestApp(): Promise<{ app: FastifyInstance; db: Db }> {
+export async function createUser(
+  db: Db,
+  user: { email: string; password: string; role?: Role; name?: string },
+): Promise<User> {
+  return createUsersRepository(db).create(
+    {
+      email: user.email,
+      name: user.name ?? 'Test User',
+      role: user.role ?? 'editor',
+      passwordHash: await hashPassword(user.password),
+    },
+    START_TIME,
+  );
+}
+
+/** Marks setup as done, as if the wizard had been completed. */
+export function completeSetup(db: Db): void {
+  db.prepare(
+    "INSERT INTO settings (key, value, updated_at) VALUES ('setup.completedAt', ?, ?)",
+  ).run(String(START_TIME), START_TIME);
+}
+
+export interface TestApp {
+  app: FastifyInstance;
+  db: Db;
+  clock: ReturnType<typeof fixedClock>;
+}
+
+export async function createTestApp(options: { setupComplete?: boolean } = {}): Promise<TestApp> {
   const db = await createTestDb();
-  const app = await buildApp({ config: testConfig(), db });
-  return { app, db };
+  if (options.setupComplete ?? true) completeSetup(db);
+  const clock = fixedClock(START_TIME);
+  const app = await buildApp({ config: testConfig(), db, clock });
+  return { app, db, clock };
 }

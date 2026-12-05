@@ -1,0 +1,16 @@
+<%
+  /* Args: steps, step, t */
+  const current = it.steps.indexOf(it.step);
+%>
+<header class="setup__header">
+  <p class="setup__brand"><%~ include('/partials/logo') %><span><%= it.t('setup.heading') %></span></p>
+  <ol class="steps" aria-label="<%= it.t('setup.steps.label') %>">
+    <% it.steps.forEach(function (name, index) { %>
+    <li class="steps__item<%= index < current ? ' steps__item--done' : '' %>"<% if (index === current) { %> aria-current="step"<% } %>>
+      <span class="steps__number" aria-hidden="true"><%= index + 1 %></span>
+      <%= it.t('setup.steps.' + name) %>
+    </li>
+    <% }) %>
+  </ol>
+  <p class="setup__progress"><%= it.t('setup.stepOf', { current: current + 1, total: it.steps.length }) %></p>
+</header>

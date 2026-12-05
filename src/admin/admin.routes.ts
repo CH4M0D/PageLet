@@ -1,0 +1,47 @@
+/**
+ * The signed-in admin area under /admin. Everything registered here goes
+ * through `requireUser` first; sign-in pages live in the auth module and
+ * stay outside this area.
+ *
+ * Admin routes are thin: they collect what a page needs from services and
+ * render it. Feature modules plug their own pages in here.
+ */
+import type { FastifyPluginAsync } from 'fastify';
+import type { AccountService } from '../modules/users/account.service.js';
+import { accountRoutes } from '../modules/users/account.routes.js';
+import type { AuthService } from '../modules/auth/auth.service.js';
+import { requireUser } from '../modules/auth/session.js';
+import type { Clock } from '../shared/time.js';
+import type { DashboardService } from './dashboard.service.js';
+
+export interface AdminDeps {
+  auth: AuthService;
+  account: AccountService;
+  dashboard: DashboardService;
+  clock: Clock;
+}
+
+export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
+  return async (app) => {
+    app.addHook('preHandler', requireUser);
+    // Admin pages show private data: never cache them, never index them.
+    app.addHook('onSend', async (_request, reply) => {
+      reply.header('cache-control', 'no-store');
+      reply.header('x-robots-tag', 'noindex');
+    });
+
+    app.get('/', async (_request, reply) => {
+      const checklist = deps.dashboard.checklist();
+      return reply.view('admin/dashboard.eta', {
+        checklist,
+        doneCount: checklist.filter((item) => item.done).length,
+      });
+    });
+
+    app.get('/welcome', async (_request, reply) =>
+      reply.view('admin/welcome.eta', { checklist: deps.dashboard.checklist() }),
+    );
+
+    await app.register(accountRoutes(deps));
+  };
+}

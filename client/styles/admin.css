@@ -1,0 +1,11 @@
+/*
+ * Styles for the admin, sign-in pages and setup wizard. Calm and plain:
+ * hairline borders instead of shadows, one accent colour, generous spacing.
+ * Logical properties only (inline/block), so right-to-left works later.
+ */
+@import './tokens.css';
+@import './base.css';
+@import './admin/components.css';
+@import './admin/forms.css';
+@import './admin/setup.css';
+@import './admin/shell.css';

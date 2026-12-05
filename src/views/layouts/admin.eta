@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="<%= it.lang %>"<% if (it.theme) { %> data-theme="<%= it.theme %>"<% } %>>
+  <head>
+    <%~ include('/partials/head', it) %>
+  </head>
+  <body class="admin" data-label-show="<%= it.t('password.show') %>" data-label-hide="<%= it.t('password.hide') %>">
+    <a class="skip-link" href="#main"><%= it.t('common.skipToContent') %></a>
+    <header class="admin-bar">
+      <a class="admin-bar__brand" href="/admin">
+        <%~ include('/partials/logo') %>
+        <span><%= it.siteName %></span>
+      </a>
+      <nav class="admin-bar__nav" aria-label="<%= it.t('admin.nav.label') %>">
+        <ul>
+          <% it.nav.forEach(function (item) { %>
+          <li><a href="<%= item.href %>"<% if (it.path === item.href) { %> aria-current="page"<% } %>><%= it.t(item.label) %></a></li>
+          <% }) %>
+        </ul>
+      </nav>
+      <div class="admin-bar__end">
+        <a class="admin-bar__link" href="/"><%= it.t('common.viewSite') %></a>
+        <details class="menu">
+          <summary class="menu__button" aria-label="<%= it.t('admin.nav.menu') %>">
+            <span class="avatar" aria-hidden="true"><%= it.user.name.slice(0, 1).toUpperCase() %></span>
+            <span class="menu__name"><%= it.user.name %></span>
+          </summary>
+          <div class="menu__panel">
+            <a href="/admin/account"><%= it.t('admin.nav.account') %></a>
+            <form method="post" action="/admin/logout">
+              <%~ include('/partials/csrf', it) %>
+              <button type="submit" class="menu__item"><%= it.t('auth.logout') %></button>
+            </form>
+          </div>
+        </details>
+      </div>
+    </header>
+    <main class="admin-main" id="main">
+      <% if (it.flash) { %><p class="flash" role="status"><%= it.flash %></p><% } %>
+      <%~ it.body %>
+    </main>
+  </body>
+</html>

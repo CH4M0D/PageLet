@@ -1,0 +1,229 @@
+/* Sign-in pages, error pages and the setup wizard. */
+
+/* ---------- Minimal pages: sign-in, errors, setup ---------- */
+.minimal__status {
+  color: var(--c-muted);
+  font-size: var(--fs-sm);
+  margin-block-end: var(--sp-2);
+}
+
+.auth .minimal__main {
+  max-inline-size: 26rem;
+}
+
+.auth-card h1 {
+  font-size: var(--fs-h3);
+  margin-block: var(--sp-4) var(--sp-5);
+}
+
+.auth-card__footer {
+  margin-block-start: var(--sp-5);
+  font-size: var(--fs-sm);
+}
+
+/* ---------- Setup wizard ---------- */
+.setup .minimal__main {
+  max-inline-size: 44rem;
+  padding-block-start: var(--sp-6);
+}
+
+.setup__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-weight: 600;
+  margin: 0 0 var(--sp-5);
+}
+
+.setup__progress {
+  display: none;
+  color: var(--c-muted);
+  font-size: var(--fs-sm);
+}
+
+.setup__form h1 {
+  font-size: var(--fs-h2);
+  margin-block: var(--sp-6) var(--sp-2);
+}
+
+.steps {
+  display: flex;
+  gap: var(--sp-5);
+  list-style: none;
+  padding: 0 0 var(--sp-3);
+  margin: 0;
+  border-block-end: 1px solid var(--c-border);
+  font-size: var(--fs-sm);
+  color: var(--c-muted);
+}
+
+.steps__item {
+  position: relative;
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+.steps__number {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 50%;
+  border: 1px solid var(--c-border);
+  font-size: var(--fs-xs);
+}
+
+.steps__item--done .steps__number {
+  background: var(--c-surface);
+}
+
+/* The current step carries the accent "thread": a bar under the label. */
+.steps__item[aria-current='step'] {
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+.steps__item[aria-current='step']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(-1 * var(--sp-3) - 1px);
+  block-size: 2px;
+  background: var(--c-accent);
+}
+
+.steps__item[aria-current='step'] .steps__number {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+
+@media (max-width: 40rem) {
+  .steps {
+    display: none;
+  }
+
+  .setup__progress {
+    display: block;
+  }
+}
+
+.choices {
+  display: grid;
+  gap: var(--sp-3);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.choice {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  padding: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.choice:has(input:checked) {
+  border-color: var(--c-accent);
+  box-shadow: inset 2px 0 0 var(--c-accent);
+}
+
+.choice__body {
+  display: grid;
+}
+
+.choice__title {
+  font-weight: 600;
+}
+
+.choice__hint {
+  color: var(--c-muted);
+  font-size: var(--fs-sm);
+}
+
+.look {
+  display: grid;
+  gap: var(--sp-6);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@media (max-width: 40rem) {
+  .look {
+    grid-template-columns: 1fr;
+  }
+}
+
+.look__options {
+  display: grid;
+  gap: var(--sp-5);
+  align-content: start;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.swatch {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.swatch input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+}
+
+.swatch svg,
+.swatch input[type='color'] {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  padding: 2px;
+}
+
+.swatch input[type='color'] {
+  border-color: var(--c-border);
+  background: none;
+  cursor: pointer;
+}
+
+.swatch:has(input[type='radio']:checked) svg,
+.swatch:has(input[type='radio']:checked) input[type='color'] {
+  border-color: var(--c-text);
+}
+
+.swatch:has(input[type='radio']:focus-visible) svg {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.preview {
+  margin: 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.preview__page {
+  background: var(--c-bg);
+  color: var(--c-text);
+  padding: var(--sp-5);
+  block-size: 100%;
+}
+
+.preview__title {
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  margin: 0 0 var(--sp-2);
+  padding-inline-start: var(--sp-3);
+  border-inline-start: 2px solid var(--c-accent);
+}

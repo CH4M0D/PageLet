@@ -17,6 +17,8 @@ export const CODE_DIR = fileURLToPath(new URL('../', import.meta.url));
 export const VIEWS_DIR = fileURLToPath(new URL('../views/', import.meta.url));
 export const MIGRATIONS_DIR = fileURLToPath(new URL('../db/migrations/', import.meta.url));
 export const CLIENT_STYLES_DIR = fileURLToPath(new URL('../../client/styles/', import.meta.url));
+/** Built, content-hashed client files (see scripts/build-client.ts). */
+export const ASSETS_DIR = fileURLToPath(new URL('../../dist/assets/', import.meta.url));
 
 /** The app version from package.json, shown in /healthz and the admin System page. */
 export const APP_VERSION: string = (() => {

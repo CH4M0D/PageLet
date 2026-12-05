@@ -8,8 +8,9 @@
  */
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
-import type { MessageKey, Translate } from '../i18n/index.js';
+import { createTranslator, DEFAULT_LOCALE, type MessageKey } from '../i18n/index.js';
 import { AppError, type ErrorCode } from './errors.js';
+import type { LocalsFactory } from './view-context.js';
 
 const TITLE_KEYS: Record<ErrorCode, MessageKey> = {
   BAD_REQUEST: 'errors.badRequest.title',
@@ -31,6 +32,8 @@ const CLIENT_STATUS_CODES: Partial<Record<number, [ErrorCode, MessageKey]>> = {
   413: ['PAYLOAD_TOO_LARGE', 'errors.payloadTooLarge.message'],
   429: ['RATE_LIMITED', 'errors.rateLimited.message'],
 };
+
+const fallbackTranslate = createTranslator(DEFAULT_LOCALE);
 
 function isFastifyError(error: unknown): error is FastifyError {
   return error instanceof Error && typeof (error as Partial<FastifyError>).statusCode === 'number';
@@ -67,11 +70,21 @@ async function sendError(
   request: FastifyRequest,
   reply: FastifyReply,
   error: AppError,
-  t: Translate,
+  locals: LocalsFactory,
 ): Promise<FastifyReply> {
   if (error.status >= 500) request.log.error({ err: error.cause ?? error }, 'request failed');
   else request.log.debug({ code: error.code, url: request.url }, 'client error');
 
+  // The error may have happened before the route's hooks set the locals, or
+  // because the database is down. Then answer in English rather than fail again.
+  if (!wantsJson(request) && !reply.locals) {
+    try {
+      reply.locals = locals(request, reply);
+    } catch {
+      // Leave locals unset: rendering below falls back to plain text.
+    }
+  }
+  const t = reply.locals?.t ?? fallbackTranslate;
   const message = t(error.messageKey, error.params);
   reply.status(error.status).header('cache-control', 'no-store');
 
@@ -85,7 +98,6 @@ async function sendError(
   }
 
   const data = {
-    lang: 'en',
     title: t(TITLE_KEYS[error.code]),
     message,
     statusLabel: t('errors.errorCode', { status: error.status }),
@@ -103,9 +115,11 @@ async function sendError(
   return reply.type('text/html; charset=utf-8').send(html);
 }
 
-export function registerErrorHandling(app: FastifyInstance, t: Translate): void {
+export function registerErrorHandling(app: FastifyInstance, locals: LocalsFactory): void {
   app.setNotFoundHandler((request, reply) =>
-    sendError(request, reply, new AppError('NOT_FOUND', 'errors.notFound.message'), t),
+    sendError(request, reply, new AppError('NOT_FOUND', 'errors.notFound.message'), locals),
   );
-  app.setErrorHandler((error, request, reply) => sendError(request, reply, toAppError(error), t));
+  app.setErrorHandler((error, request, reply) =>
+    sendError(request, reply, toAppError(error), locals),
+  );
 }

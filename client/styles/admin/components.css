@@ -1,0 +1,88 @@
+/* Small shared pieces: utilities, logo, buttons. */
+
+/* ---------- Utilities ---------- */
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--c-muted);
+}
+
+.lead {
+  color: var(--c-muted);
+  margin-block: 0 var(--sp-5);
+}
+
+.skip-link {
+  position: absolute;
+  inset-inline-start: var(--sp-3);
+  inset-block-start: -4rem;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-accent);
+  color: var(--c-accent-contrast);
+  border-radius: var(--radius);
+  z-index: 10;
+}
+
+.skip-link:focus {
+  inset-block-start: var(--sp-3);
+}
+
+/* ---------- Logo: the accent ribbon is the "thread" motif ---------- */
+.logo {
+  flex: none;
+  color: var(--c-text);
+}
+
+.logo__ribbon {
+  fill: var(--c-accent);
+}
+
+/* ---------- Buttons ---------- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-block-size: 2.5rem;
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-bg);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--c-muted);
+}
+
+.button--primary {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: var(--c-accent-contrast);
+}
+
+.button--primary:hover {
+  border-color: var(--c-accent);
+  filter: brightness(1.08);
+}
+
+.button--block {
+  inline-size: 100%;
+}
+
+.button--small {
+  min-block-size: 2rem;
+  padding: var(--sp-1) var(--sp-3);
+}

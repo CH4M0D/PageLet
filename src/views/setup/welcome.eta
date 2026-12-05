@@ -1,0 +1,20 @@
+<% layout('/layouts/minimal', { title: it.t('setup.steps.welcome'), bodyClass: 'setup' }) %>
+<%~ include('/partials/setup-steps', it) %>
+<form class="form setup__form" method="post" action="/setup/welcome">
+  <%~ include('/partials/csrf', it) %>
+  <h1><%= it.t('setup.steps.welcome') %></h1>
+  <p class="lead"><%= it.t('setup.welcome.intro') %></p>
+  <%~ include('/partials/field', { id: 'siteName', name: 'siteName', label: it.t('setup.welcome.siteName'), hint: it.t('setup.welcome.siteNameHint'), value: it.values.siteName, error: it.errors.siteName, required: true, maxlength: 80, autofocus: true }) %>
+  <%~ include('/partials/field', { id: 'siteDescription', name: 'siteDescription', label: it.t('setup.welcome.siteDescription'), optionalLabel: it.t('common.optional'), hint: it.t('setup.welcome.siteDescriptionHint'), value: it.values.siteDescription, error: it.errors.siteDescription, maxlength: 200 }) %>
+  <div class="field">
+    <label class="field__label" for="language"><%= it.t('setup.welcome.language') %></label>
+    <select class="input" id="language" name="language">
+      <% it.languages.forEach(function (code) { %>
+      <option value="<%= code %>"<% if (it.values.language === code) { %> selected<% } %>><%= it.t('language.' + code) %></option>
+      <% }) %>
+    </select>
+  </div>
+  <div class="form__actions">
+    <button class="button button--primary" type="submit"><%= it.t('common.continue') %></button>
+  </div>
+</form>

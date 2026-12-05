@@ -6,7 +6,6 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { SystemService } from './system.service.js';
 
 export function systemRoutes(service: SystemService): FastifyPluginAsync {
-  // eslint-disable-next-line @typescript-eslint/require-await -- Fastify plugins are async by contract
   return async (app) => {
     app.get('/healthz', (_request, reply) => {
       const health = service.health();
