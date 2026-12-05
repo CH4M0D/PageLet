@@ -1,0 +1,18 @@
+<% layout('/layouts/minimal', { title: it.t('auth.reset.title'), bodyClass: 'auth', scripts: it.valid ? ['password-meter.js'] : [] }) %>
+<div class="auth-card">
+  <%~ include('/partials/logo') %>
+  <% if (it.valid) { %>
+  <h1><%= it.t('auth.reset.title') %></h1>
+  <form class="form" method="post" action="/admin/reset">
+    <%~ include('/partials/csrf', it) %>
+    <input type="hidden" name="token" value="<%= it.token %>">
+    <%~ include('/partials/field', { id: 'password', name: 'password', type: 'password', label: it.t('auth.reset.password'), hint: it.t('password.hint'), error: it.errors.password, autocomplete: 'new-password', required: true, autofocus: true, strength: [0, 1, 2, 3, 4].map(function (n) { return it.t('password.strength.' + n); }) }) %>
+    <%~ include('/partials/field', { id: 'confirm', name: 'confirm', type: 'password', label: it.t('auth.reset.confirm'), error: it.errors.confirm, autocomplete: 'new-password', required: true }) %>
+    <button class="button button--primary button--block" type="submit"><%= it.t('auth.reset.submit') %></button>
+  </form>
+  <% } else { %>
+  <h1><%= it.t('auth.reset.invalidTitle') %></h1>
+  <p><%= it.t('auth.reset.invalidLink') %></p>
+  <p class="auth-card__footer"><a href="/admin/forgot"><%= it.t('auth.login.forgot') %></a></p>
+  <% } %>
+</div>

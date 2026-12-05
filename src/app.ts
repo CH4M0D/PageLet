@@ -5,26 +5,62 @@
  * an in-memory database and use `app.inject()` instead of a network port.
  * Every module is wired here, so this file is the map of the whole server.
  */
+import { existsSync } from 'node:fs';
+import fastifyCookie from '@fastify/cookie';
+import fastifyFormbody from '@fastify/formbody';
 import fastifyHelmet from '@fastify/helmet';
+import fastifyRateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import fastifyView from '@fastify/view';
 import { Eta } from 'eta';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { adminRoutes } from './admin/admin.routes.js';
+import { createDashboardRepository } from './admin/dashboard.repository.js';
+import { createDashboardService } from './admin/dashboard.service.js';
 import type { Config } from './config.js';
 import type { Db } from './db/connection.js';
-import { createTranslator, DEFAULT_LOCALE } from './i18n/index.js';
+import { appearanceRoutes } from './modules/appearance/appearance.routes.js';
+import { createAppearanceService } from './modules/appearance/appearance.service.js';
+import { createAuthRepository } from './modules/auth/auth.repository.js';
+import { authRoutes } from './modules/auth/auth.routes.js';
+import { createAuthService } from './modules/auth/auth.service.js';
+import { registerSession } from './modules/auth/session.js';
+import { createSettingsRepository } from './modules/settings/settings.repository.js';
+import { createSettingsService } from './modules/settings/settings.service.js';
+import { registerSetupGate, setupRoutes } from './modules/setup/setup.routes.js';
+import { createSetupService } from './modules/setup/setup.service.js';
+import {
+  installNoStarterContent,
+  type StarterContentInstaller,
+} from './modules/setup/starter-content.js';
 import { createSystemRepository } from './modules/system/system.repository.js';
 import { systemRoutes } from './modules/system/system.routes.js';
 import { createSystemService } from './modules/system/system.service.js';
+import { createAccountService } from './modules/users/account.service.js';
+import { createUsersRepository } from './modules/users/users.repository.js';
+import { createAssetResolver } from './shared/assets.js';
+import { randomToken } from './shared/crypto.js';
 import { registerErrorHandling } from './shared/error-handler.js';
-import { APP_VERSION, CLIENT_STYLES_DIR, VIEWS_DIR } from './shared/paths.js';
+import { AppError } from './shared/errors.js';
+import { APP_VERSION, ASSETS_DIR, VIEWS_DIR } from './shared/paths.js';
+import { systemClock, type Clock } from './shared/time.js';
+import { createLocalsFactory, registerViewContext } from './shared/view-context.js';
 
 export interface AppDeps {
   config: Config;
   db: Db;
+  clock?: Clock;
+  installStarterContent?: StarterContentInstaller;
 }
 
-export async function buildApp({ config, db }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
+  const { config, db } = deps;
+  const clock = deps.clock ?? systemClock;
+  // Outside production a missing secret is replaced per run; config.ts makes
+  // it mandatory in production.
+  const cookieSecret = config.appSecret ?? randomToken();
+  const setupToken = config.setupToken ?? randomToken(24);
+
   const app = Fastify({
     logger: config.env === 'test' ? false : { level: config.logLevel },
     trustProxy: config.trustProxy,
@@ -32,6 +68,47 @@ export async function buildApp({ config, db }: AppDeps): Promise<FastifyInstance
     bodyLimit: 2 * 1024 * 1024,
   });
 
+  // --- Services -----------------------------------------------------------
+  const settings = createSettingsService(createSettingsRepository(db), clock);
+  const appearance = createAppearanceService(settings);
+  const users = createUsersRepository(db);
+  const auth = createAuthService({ repository: createAuthRepository(db), users, clock });
+  const setup = createSetupService({
+    db,
+    settings,
+    users,
+    appearance,
+    installStarterContent: deps.installStarterContent ?? installNoStarterContent,
+    setupToken,
+    clock,
+  });
+  const account = createAccountService({ users, clock });
+  const dashboard = createDashboardService({
+    repository: createDashboardRepository(db),
+    hasLogo: () => false,
+  });
+  const system = createSystemService({
+    repository: createSystemRepository(db),
+    version: APP_VERSION,
+    onDatabaseError: (error) => {
+      app.log.error({ err: error }, 'health check: database is not responding');
+    },
+  });
+  const locals = createLocalsFactory({
+    settings,
+    appearance,
+    asset: createAssetResolver(ASSETS_DIR, config.isProduction),
+  });
+
+  // --- Plugins ------------------------------------------------------------
+  // Must come before @fastify/view, which otherwise defines `reply.locals` itself.
+  registerViewContext(app, locals);
+  await app.register(fastifyCookie, { secret: cookieSecret });
+  await app.register(fastifyFormbody);
+  await app.register(fastifyRateLimit, {
+    global: false,
+    errorResponseBuilder: () => new AppError('RATE_LIMITED', 'errors.rateLimited.message'),
+  });
   await app.register(fastifyHelmet, {
     contentSecurityPolicy: {
       directives: {
@@ -52,30 +129,42 @@ export async function buildApp({ config, db }: AppDeps): Promise<FastifyInstance
     // HSTS is set by Caddy, which knows whether HTTPS is actually in use.
     strictTransportSecurity: false,
   });
-
   await app.register(fastifyView, {
     engine: { eta: new Eta({ autoEscape: true }) },
     templates: VIEWS_DIR,
     production: config.isProduction,
   });
+  if (existsSync(ASSETS_DIR)) {
+    await app.register(fastifyStatic, {
+      root: ASSETS_DIR,
+      prefix: '/assets/',
+      // File names contain a content hash, so they never change.
+      immutable: true,
+      maxAge: '365d',
+    });
+  } else if (config.env !== 'test') {
+    app.log.warn('Client assets are not built yet. Run "npm run build:client".');
+  }
 
-  await app.register(fastifyStatic, {
-    root: CLIENT_STYLES_DIR,
-    prefix: '/assets/styles/',
-    maxAge: config.isProduction ? '1h' : 0,
-  });
+  // --- Hooks (order matters: setup gate, then session, then CSRF) ----------
+  registerErrorHandling(app, locals);
+  registerSetupGate(app, setup);
+  registerSession(app, { auth, publicUrl: config.publicUrl });
 
-  const t = createTranslator(DEFAULT_LOCALE);
-  registerErrorHandling(app, t);
+  // --- Routes -------------------------------------------------------------
+  await app.register(systemRoutes(system));
+  await app.register(appearanceRoutes(appearance));
+  await app.register(setupRoutes({ setup, auth }));
+  await app.register(authRoutes(auth));
+  await app.register(adminRoutes({ auth, account, dashboard, clock }), { prefix: '/admin' });
 
-  const systemService = createSystemService({
-    repository: createSystemRepository(db),
-    version: APP_VERSION,
-    onDatabaseError: (error) => {
-      app.log.error({ err: error }, 'health check: database is not responding');
-    },
-  });
-  await app.register(systemRoutes(systemService));
+  if (!setup.isComplete() && !config.setupToken && config.env !== 'test') {
+    // Printed as plain text too: people read this in `docker compose logs`,
+    // where a JSON log line is easy to miss.
+    const link = `${config.publicUrl ?? `http://localhost:${config.port}`}/setup?token=${setupToken}`;
+    app.log.warn({ setupLink: link }, 'site is not set up yet');
+    console.warn(`\n  To set up your site, open this link in your browser:\n\n    ${link}\n`);
+  }
 
   return app;
 }

@@ -1,0 +1,15 @@
+<% layout('/layouts/minimal', { title: it.t('setup.steps.account'), bodyClass: 'setup', scripts: ['password-meter.js'] }) %>
+<%~ include('/partials/setup-steps', it) %>
+<form class="form setup__form" method="post" action="/setup/account">
+  <%~ include('/partials/csrf', it) %>
+  <h1><%= it.t('setup.steps.account') %></h1>
+  <p class="lead"><%= it.t('setup.account.intro') %></p>
+  <%~ include('/partials/field', { id: 'name', name: 'name', label: it.t('setup.account.name'), value: it.values.name, error: it.errors.name, autocomplete: 'name', required: true, maxlength: 80, autofocus: true }) %>
+  <%~ include('/partials/field', { id: 'email', name: 'email', type: 'email', label: it.t('setup.account.email'), hint: it.t('setup.account.emailHint'), value: it.values.email, error: it.errors.email, autocomplete: 'username', required: true }) %>
+  <%~ include('/partials/field', { id: 'password', name: 'password', type: 'password', label: it.t('setup.account.password'), hint: it.t('password.hint'), error: it.errors.password, autocomplete: 'new-password', required: true, strength: [0, 1, 2, 3, 4].map(function (n) { return it.t('password.strength.' + n); }) }) %>
+  <%~ include('/partials/field', { id: 'confirm', name: 'confirm', type: 'password', label: it.t('setup.account.confirm'), error: it.errors.confirm, autocomplete: 'new-password', required: true }) %>
+  <div class="form__actions">
+    <a class="button" href="/setup/welcome"><%= it.t('common.back') %></a>
+    <button class="button button--primary" type="submit"><%= it.t('common.continue') %></button>
+  </div>
+</form>

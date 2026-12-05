@@ -1,0 +1,12 @@
+<%
+  /* Args: checklist, t */
+%>
+<ul class="checklist">
+  <% it.checklist.forEach(function (item) { %>
+  <li class="checklist__item<%= item.done ? ' checklist__item--done' : '' %>">
+    <span class="checklist__mark" aria-hidden="true"><%= item.done ? '✓' : '' %></span>
+    <span class="visually-hidden"><%= item.done ? it.t('admin.dashboard.done') : it.t('admin.dashboard.todo') %>:</span>
+    <% if (item.href && !item.done) { %><a href="<%= item.href %>"><%= it.t(item.label) %></a><% } else { %><%= it.t(item.label) %><% } %>
+  </li>
+  <% }) %>
+</ul>

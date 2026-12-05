@@ -2,9 +2,204 @@
   "language": {
     "en": "English"
   },
+  "common": {
+    "continue": "Continue",
+    "back": "Back",
+    "save": "Save",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "optional": "optional",
+    "viewSite": "View site",
+    "skipToContent": "Skip to content",
+    "required": "required"
+  },
+  "validation": {
+    "invalid": "This doesn't look right. Check it and try again.",
+    "required": "Fill in this field.",
+    "tooLong": "Use {max} characters or fewer.",
+    "invalidEmail": "Enter an email address like name@example.com.",
+    "passwordTooShort": "Use at least {min} characters.",
+    "passwordTooLong": "Use {max} characters or fewer.",
+    "passwordsDontMatch": "The two passwords don't match.",
+    "invalidColor": "Pick a colour, or enter one like #0f6e74.",
+    "invalidChoice": "Choose one of the options."
+  },
+  "password": {
+    "show": "Show",
+    "hide": "Hide",
+    "strength": {
+      "0": "Very weak",
+      "1": "Weak",
+      "2": "Fair",
+      "3": "Good",
+      "4": "Strong"
+    },
+    "hint": "At least 10 characters. A few random words is easy to remember and hard to guess."
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in",
+      "heading": "Sign in to {site}",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "forgot": "Forgot your password?",
+      "invalid": "That email and password don't match. Check them and try again.",
+      "locked": "Too many wrong passwords for this account. Try again in {minutes} min.",
+      "signedOut": "You're signed out.",
+      "passwordChanged": "Password changed. Sign in with your new password."
+    },
+    "logout": "Sign out",
+    "forgot": {
+      "title": "Forgot your password?",
+      "intro": "Email isn't set up on this site yet, so we can't send you a reset link.",
+      "askAdmin": "If someone else runs this site, ask them to reset your password.",
+      "owner": "If you run this site, connect to your server and run:",
+      "ownerAfter": "It prints a link. Open it to choose a new password.",
+      "backToLogin": "Back to sign in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "password": "New password",
+      "confirm": "Type it again",
+      "submit": "Save new password",
+      "invalidLink": "This link has expired or was already used. Ask for a new one.",
+      "invalidTitle": "This link doesn't work"
+    }
+  },
+  "setup": {
+    "title": "Set up your site",
+    "heading": "Let's set up your site",
+    "steps": {
+      "label": "Setup steps",
+      "welcome": "Welcome",
+      "account": "Your account",
+      "content": "Starter content",
+      "look": "Look"
+    },
+    "stepOf": "Step {current} of {total}",
+    "locked": {
+      "title": "This site is being set up",
+      "message": "To finish setting it up, open the setup link that was shown when it was installed.",
+      "lostLink": "Lost the link? On your server, run:",
+      "badToken": "That setup link isn't valid. Check that you copied all of it."
+    },
+    "welcome": {
+      "intro": "A few questions and your site is ready. You can change all of this later.",
+      "siteName": "Site name",
+      "siteNameHint": "Shown at the top of every page.",
+      "siteDescription": "Short description",
+      "siteDescriptionHint": "One sentence about what people will find here. Used by search engines.",
+      "language": "Language"
+    },
+    "account": {
+      "intro": "This is the owner account. It can do everything, including restoring backups.",
+      "name": "Your name",
+      "email": "Email",
+      "emailHint": "You'll use this to sign in.",
+      "password": "Password",
+      "confirm": "Type the password again"
+    },
+    "content": {
+      "intro": "Start with an empty site, or with examples you can edit or delete.",
+      "empty": "Empty",
+      "emptyHint": "A blank site. Start writing straight away.",
+      "docs": "Example documentation",
+      "docsHint": "A small product manual that shows every kind of block.",
+      "tutorials": "Example tutorials & CTF writeups",
+      "tutorialsHint": "A tutorial series and a writeup with hidden hints and solutions."
+    },
+    "look": {
+      "intro": "Pick a colour for links and buttons, and how the site looks by default.",
+      "accent": "Accent colour",
+      "custom": "Custom colour",
+      "adjusted": "We darkened your colour a little so text stays easy to read.",
+      "theme": "Default theme",
+      "themeSystem": "Match the reader's device",
+      "themeLight": "Light",
+      "themeDark": "Dark",
+      "themeHint": "Readers can still switch for themselves.",
+      "preview": "Preview",
+      "previewHeading": "Getting started",
+      "previewText": "This is how your pages will look.",
+      "previewLink": "A link",
+      "previewButton": "A button",
+      "finish": "Finish setup"
+    },
+    "presets": {
+      "teal": "Teal",
+      "blue": "Blue",
+      "violet": "Violet",
+      "rose": "Rose",
+      "green": "Green"
+    }
+  },
+  "admin": {
+    "nav": {
+      "label": "Admin",
+      "dashboard": "Dashboard",
+      "account": "Your account",
+      "menu": "Account menu"
+    },
+    "welcome": {
+      "title": "Your site is ready",
+      "intro": "Everything is set up. Here's what to do next:",
+      "goDashboard": "Go to your dashboard"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "greeting": "Welcome back, {name}",
+      "checklistTitle": "Getting started",
+      "checklistProgress": "{done} of {total} done",
+      "done": "Done",
+      "todo": "To do",
+      "steps": {
+        "space": "Create a space to group your pages",
+        "page": "Write and publish your first page",
+        "logo": "Add your logo",
+        "invite": "Invite someone to help",
+        "backups": "Check that backups are working"
+      }
+    }
+  },
+  "account": {
+    "title": "Your account",
+    "profile": {
+      "title": "Profile",
+      "name": "Name",
+      "email": "Email",
+      "submit": "Save profile",
+      "saved": "Profile saved",
+      "emailTaken": "Another account already uses that email."
+    },
+    "password": {
+      "title": "Password",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Type the new password again",
+      "submit": "Change password",
+      "changed": "Password changed. You've been signed out everywhere else.",
+      "currentWrong": "Your current password isn't right."
+    },
+    "sessions": {
+      "title": "Where you're signed in",
+      "this": "This device",
+      "lastActive": "Last active {when}",
+      "signedInFrom": "IP {ip}",
+      "unknownDevice": "Unknown device",
+      "revoke": "Sign out",
+      "revoked": "Signed out of that device",
+      "revokeOthers": "Sign out everywhere else",
+      "revokedOthers": "Signed out everywhere else",
+      "none": "You're not signed in anywhere else."
+    }
+  },
   "errors": {
     "backHome": "Go to the home page",
     "errorCode": "Error {status}",
+    "csrf": {
+      "message": "This form has expired or came from another site. Reload the page and try again."
+    },
     "badRequest": {
       "title": "Something's not right",
       "message": "We couldn't understand that request. Check the form and try again."
@@ -44,6 +239,9 @@
     "unavailable": {
       "title": "Back in a moment",
       "message": "The site is restarting or busy. Try again in a minute."
+    },
+    "setupPending": {
+      "message": "This site hasn't been set up yet."
     }
   },
   "time": {

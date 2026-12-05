@@ -1,0 +1,51 @@
+<% layout('/layouts/admin', { title: it.t('account.title'), scripts: ['password-meter.js'] }) %>
+<h1><%= it.t('account.title') %></h1>
+
+<section class="panel" aria-labelledby="profile-title">
+  <h2 id="profile-title"><%= it.t('account.profile.title') %></h2>
+  <form class="form" method="post" action="/admin/account/profile">
+    <%~ include('/partials/csrf', it) %>
+    <%~ include('/partials/field', { id: 'name', name: 'name', label: it.t('account.profile.name'), value: it.profileValues.name, error: it.profileErrors.name, autocomplete: 'name', required: true, maxlength: 80 }) %>
+    <%~ include('/partials/field', { id: 'email', name: 'email', type: 'email', label: it.t('account.profile.email'), value: it.profileValues.email, error: it.profileErrors.email, autocomplete: 'username', required: true }) %>
+    <div class="form__actions"><button class="button button--primary" type="submit"><%= it.t('account.profile.submit') %></button></div>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="password-title">
+  <h2 id="password-title"><%= it.t('account.password.title') %></h2>
+  <form class="form" method="post" action="/admin/account/password">
+    <%~ include('/partials/csrf', it) %>
+    <%~ include('/partials/field', { id: 'current', name: 'current', type: 'password', label: it.t('account.password.current'), error: it.passwordErrors.current, autocomplete: 'current-password', required: true }) %>
+    <%~ include('/partials/field', { id: 'password', name: 'password', type: 'password', label: it.t('account.password.new'), hint: it.t('password.hint'), error: it.passwordErrors.password, autocomplete: 'new-password', required: true, strength: [0, 1, 2, 3, 4].map(function (n) { return it.t('password.strength.' + n); }) }) %>
+    <%~ include('/partials/field', { id: 'confirm', name: 'confirm', type: 'password', label: it.t('account.password.confirm'), error: it.passwordErrors.confirm, autocomplete: 'new-password', required: true }) %>
+    <div class="form__actions"><button class="button button--primary" type="submit"><%= it.t('account.password.submit') %></button></div>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="sessions-title">
+  <h2 id="sessions-title"><%= it.t('account.sessions.title') %></h2>
+  <ul class="sessions">
+    <% it.sessions.forEach(function (s) { %>
+    <li class="sessions__item">
+      <div>
+        <p class="sessions__device"><%= s.device || it.t('account.sessions.unknownDevice') %><% if (s.current) { %> <span class="badge"><%= it.t('account.sessions.this') %></span><% } %></p>
+        <p class="sessions__meta"><%= it.t('account.sessions.lastActive', { when: s.lastActive }) %><% if (s.ip) { %> · <%= it.t('account.sessions.signedInFrom', { ip: s.ip }) %><% } %></p>
+      </div>
+      <% if (!s.current) { %>
+      <form method="post" action="/admin/account/sessions/<%= s.id %>/revoke">
+        <%~ include('/partials/csrf', it) %>
+        <button class="button button--small" type="submit"><%= it.t('account.sessions.revoke') %></button>
+      </form>
+      <% } %>
+    </li>
+    <% }) %>
+  </ul>
+  <% if (it.sessions.length > 1) { %>
+  <form method="post" action="/admin/account/sessions/revoke-others">
+    <%~ include('/partials/csrf', it) %>
+    <button class="button" type="submit"><%= it.t('account.sessions.revokeOthers') %></button>
+  </form>
+  <% } else { %>
+  <p class="muted"><%= it.t('account.sessions.none') %></p>
+  <% } %>
+</section>

@@ -1,28 +1,35 @@
 /*
  * Design tokens. Every colour, font and size used anywhere comes from here.
- * The Appearance screen overrides some of these (accent, fonts) at runtime,
- * so components must use the variables, never literal values.
- * Contrast of each text/background pair is checked in tests/unit/contrast.test.ts.
+ *
+ * Colours use light-dark(<light>, <dark>): the browser picks one based on
+ * `color-scheme`, which follows the visitor's system setting unless the page
+ * sets data-theme="light" or data-theme="dark". So each colour is declared
+ * once, and "system" theme needs no duplicate media-query block.
+ *
+ * The Appearance screen overrides the accent through /theme.css, so
+ * components must use the variables, never literal values.
+ * Contrast of each pair is checked in tests/unit/contrast.test.ts; the theme
+ * backgrounds are also listed in src/shared/color.ts.
  */
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 
-  --c-bg: #ffffff;
-  --c-surface: #f4f6f8;
-  --c-border: #dce1e6;
-  --c-text: #1b1f24;
-  --c-muted: #5a6370;
-  --c-accent: #0f6e74;
-  --c-accent-contrast: #ffffff;
+  --c-bg: light-dark(#ffffff, #121519);
+  --c-surface: light-dark(#f4f6f8, #1a1e24);
+  --c-border: light-dark(#dce1e6, #2c323a);
+  --c-text: light-dark(#1b1f24, #e4e7eb);
+  --c-muted: light-dark(#5a6370, #9aa3ae);
+  --c-accent: light-dark(#0f6e74, #5cc8cf);
+  --c-accent-contrast: light-dark(#ffffff, #0b1f21);
 
-  --c-info: #1d5fbf;
-  --c-info-bg: #eef4fd;
-  --c-tip: #1f7a3a;
-  --c-tip-bg: #edf7ef;
-  --c-warning: #8a5a00;
-  --c-warning-bg: #fdf6e3;
-  --c-danger: #b42318;
-  --c-danger-bg: #fdeeec;
+  --c-info: light-dark(#1d5fbf, #6ea8f5);
+  --c-info-bg: light-dark(#eef4fd, #16233a);
+  --c-tip: light-dark(#1f7a3a, #6fcf8a);
+  --c-tip-bg: light-dark(#edf7ef, #15281c);
+  --c-warning: light-dark(#8a5a00, #e8b54a);
+  --c-warning-bg: light-dark(#fdf6e3, #2e2410);
+  --c-danger: light-dark(#b42318, #f47f73);
+  --c-danger-bg: light-dark(#fdeeec, #341a18);
 
   --font-ui: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --font-body: var(--font-ui);
@@ -55,23 +62,10 @@
   --focus-ring: 2px solid var(--c-accent);
 }
 
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
 :root[data-theme='dark'] {
   color-scheme: dark;
-
-  --c-bg: #121519;
-  --c-surface: #1a1e24;
-  --c-border: #2c323a;
-  --c-text: #e4e7eb;
-  --c-muted: #9aa3ae;
-  --c-accent: #5cc8cf;
-  --c-accent-contrast: #0b1f21;
-
-  --c-info: #6ea8f5;
-  --c-info-bg: #16233a;
-  --c-tip: #6fcf8a;
-  --c-tip-bg: #15281c;
-  --c-warning: #e8b54a;
-  --c-warning-bg: #2e2410;
-  --c-danger: #f47f73;
-  --c-danger-bg: #341a18;
 }

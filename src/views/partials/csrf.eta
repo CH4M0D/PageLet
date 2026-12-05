@@ -1,0 +1,1 @@
+<input type="hidden" name="<%= it.csrfField %>" value="<%= it.csrfToken %>">

@@ -66,9 +66,14 @@ describe('error handling', () => {
     expect(json.body).not.toContain('secret internal detail');
   });
 
-  it('escapes the error page and serves its stylesheet', async () => {
-    const css = await app.inject({ url: '/assets/styles/tokens.css' });
+  it('links the error page to the theme stylesheet, which is served', async () => {
+    const page = await app.inject({ url: '/missing', headers: { accept: 'text/html' } });
+    const themeUrl = /href="(\/theme\.css\?v=[0-9a-f]+)"/.exec(page.body)?.[1];
+    expect(themeUrl).toBeDefined();
+    const css = await app.inject({ url: themeUrl ?? '' });
     expect(css.statusCode).toBe(200);
-    expect(css.body).toContain('--c-accent');
+    expect(css.headers['content-type']).toContain('text/css');
+    expect(css.headers['cache-control']).toContain('immutable');
+    expect(css.body).toContain('--c-accent: light-dark(#0f6e74, #5cc8cf)');
   });
 });

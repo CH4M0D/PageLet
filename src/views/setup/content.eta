@@ -1,0 +1,24 @@
+<% layout('/layouts/minimal', { title: it.t('setup.steps.content'), bodyClass: 'setup' }) %>
+<%~ include('/partials/setup-steps', it) %>
+<form class="form setup__form" method="post" action="/setup/content">
+  <%~ include('/partials/csrf', it) %>
+  <h1><%= it.t('setup.steps.content') %></h1>
+  <p class="lead"><%= it.t('setup.content.intro') %></p>
+  <fieldset class="choices">
+    <legend class="visually-hidden"><%= it.t('setup.steps.content') %></legend>
+    <% it.starters.forEach(function (choice) { %>
+    <label class="choice">
+      <input type="radio" name="starter" value="<%= choice %>"<% if (it.values.starter === choice) { %> checked<% } %>>
+      <span class="choice__body">
+        <span class="choice__title"><%= it.t('setup.content.' + choice) %></span>
+        <span class="choice__hint"><%= it.t('setup.content.' + choice + 'Hint') %></span>
+      </span>
+    </label>
+    <% }) %>
+  </fieldset>
+  <% if (it.errors.starter) { %><p class="field__error"><%= it.errors.starter %></p><% } %>
+  <div class="form__actions">
+    <a class="button" href="/setup/account"><%= it.t('common.back') %></a>
+    <button class="button button--primary" type="submit"><%= it.t('common.continue') %></button>
+  </div>
+</form>

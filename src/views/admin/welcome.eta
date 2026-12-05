@@ -1,0 +1,10 @@
+<% layout('/layouts/admin', { title: it.t('admin.welcome.title') }) %>
+<div class="welcome">
+  <h1><%= it.t('admin.welcome.title') %></h1>
+  <p class="lead"><%= it.t('admin.welcome.intro') %></p>
+  <%~ include('/partials/checklist', it) %>
+  <p class="form__actions">
+    <a class="button button--primary" href="/admin"><%= it.t('admin.welcome.goDashboard') %></a>
+    <a class="button" href="/"><%= it.t('common.viewSite') %></a>
+  </p>
+</div>

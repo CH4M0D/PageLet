@@ -1,0 +1,15 @@
+<% layout('/layouts/minimal', { title: it.t('auth.login.title'), bodyClass: 'auth' }) %>
+<div class="auth-card">
+  <%~ include('/partials/logo') %>
+  <h1><%= it.t('auth.login.heading', { site: it.siteName }) %></h1>
+  <% if (it.flash) { %><p class="flash" role="status"><%= it.flash %></p><% } %>
+  <% if (it.error) { %><p class="alert alert--danger" role="alert"><%= it.error %></p><% } %>
+  <form class="form" method="post" action="/admin/login">
+    <%~ include('/partials/csrf', it) %>
+    <input type="hidden" name="next" value="<%= it.values.next %>">
+    <%~ include('/partials/field', { id: 'email', name: 'email', type: 'email', label: it.t('auth.login.email'), value: it.values.email, autocomplete: 'username', required: true, autofocus: !it.values.email }) %>
+    <%~ include('/partials/field', { id: 'password', name: 'password', type: 'password', label: it.t('auth.login.password'), autocomplete: 'current-password', required: true, autofocus: !!it.values.email }) %>
+    <button class="button button--primary button--block" type="submit"><%= it.t('auth.login.submit') %></button>
+  </form>
+  <p class="auth-card__footer"><a href="/admin/forgot"><%= it.t('auth.login.forgot') %></a></p>
+</div>

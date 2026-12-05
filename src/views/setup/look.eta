@@ -1,0 +1,56 @@
+<% layout('/layouts/minimal', { title: it.t('setup.steps.look'), bodyClass: 'setup', scripts: ['setup-look.js'] }) %>
+<%~ include('/partials/setup-steps', it) %>
+<form class="form setup__form setup__form--wide" method="post" action="/setup/look" data-look-form>
+  <%~ include('/partials/csrf', it) %>
+  <h1><%= it.t('setup.steps.look') %></h1>
+  <p class="lead"><%= it.t('setup.look.intro') %></p>
+
+  <div class="look">
+    <div class="look__options">
+      <fieldset class="field">
+        <legend class="field__label"><%= it.t('setup.look.accent') %></legend>
+        <div class="swatches">
+          <% it.presets.forEach(function (preset) { %>
+          <label class="swatch">
+            <input type="radio" name="accent" value="<%= preset.light %>" data-dark="<%= preset.dark %>"<% if (it.values.accent === preset.light) { %> checked<% } %>>
+            <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="<%= preset.light %>"/></svg>
+            <span><%= it.t('setup.presets.' + preset.id) %></span>
+          </label>
+          <% }) %>
+          <label class="swatch">
+            <input type="radio" name="accent" value="custom"<% if (it.values.accent === 'custom') { %> checked<% } %>>
+            <input type="color" name="customAccent" value="<%= it.values.customAccent || '#0f6e74' %>" aria-label="<%= it.t('setup.look.custom') %>">
+            <span><%= it.t('setup.look.custom') %></span>
+          </label>
+        </div>
+        <p class="field__hint" data-adjusted<% if (!it.adjusted) { %> hidden<% } %>><%= it.t('setup.look.adjusted') %></p>
+        <% if (it.errors.accent) { %><p class="field__error"><%= it.errors.accent %></p><% } %>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend class="field__label"><%= it.t('setup.look.theme') %></legend>
+        <p class="field__hint"><%= it.t('setup.look.themeHint') %></p>
+        <% [['system', 'themeSystem'], ['light', 'themeLight'], ['dark', 'themeDark']].forEach(function (pair) { %>
+        <label class="radio">
+          <input type="radio" name="theme" value="<%= pair[0] %>"<% if (it.values.theme === pair[0]) { %> checked<% } %>>
+          <%= it.t('setup.look.' + pair[1]) %>
+        </label>
+        <% }) %>
+      </fieldset>
+    </div>
+
+    <figure class="preview" data-preview>
+      <figcaption class="visually-hidden"><%= it.t('setup.look.preview') %></figcaption>
+      <div class="preview__page">
+        <p class="preview__title"><%= it.t('setup.look.previewHeading') %></p>
+        <p><%= it.t('setup.look.previewText') %> <a href="#" tabindex="-1"><%= it.t('setup.look.previewLink') %></a></p>
+        <span class="button button--primary" aria-hidden="true"><%= it.t('setup.look.previewButton') %></span>
+      </div>
+    </figure>
+  </div>
+
+  <div class="form__actions">
+    <a class="button" href="/setup/content"><%= it.t('common.back') %></a>
+    <button class="button button--primary" type="submit"><%= it.t('setup.look.finish') %></button>
+  </div>
+</form>

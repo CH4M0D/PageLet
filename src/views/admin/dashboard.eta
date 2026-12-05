@@ -1,0 +1,12 @@
+<% layout('/layouts/admin', { title: it.t('admin.dashboard.title') }) %>
+<h1><%= it.t('admin.dashboard.greeting', { name: it.user.name }) %></h1>
+
+<% if (it.doneCount < it.checklist.length) { %>
+<section class="panel" aria-labelledby="checklist-title">
+  <div class="panel__header">
+    <h2 id="checklist-title"><%= it.t('admin.dashboard.checklistTitle') %></h2>
+    <p class="panel__meta"><%= it.t('admin.dashboard.checklistProgress', { done: it.doneCount, total: it.checklist.length }) %></p>
+  </div>
+  <%~ include('/partials/checklist', it) %>
+</section>
+<% } %>

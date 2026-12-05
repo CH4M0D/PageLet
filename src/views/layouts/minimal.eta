@@ -1,15 +1,10 @@
 <!doctype html>
-<html lang="<%= it.lang %>">
+<html lang="<%= it.lang %>"<% if (it.theme) { %> data-theme="<%= it.theme %>"<% } %>>
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex">
-    <title><%= it.title %></title>
-    <link rel="stylesheet" href="/assets/styles/tokens.css">
-    <link rel="stylesheet" href="/assets/styles/base.css">
+    <%~ include('/partials/head', it) %>
   </head>
-  <body class="minimal">
-    <main class="minimal__main">
+  <body class="minimal<%= it.bodyClass ? ' ' + it.bodyClass : '' %>" data-label-show="<%= it.t('password.show') %>" data-label-hide="<%= it.t('password.hide') %>">
+    <main class="minimal__main" id="main">
       <%~ it.body %>
     </main>
   </body>

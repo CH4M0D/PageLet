@@ -3,7 +3,13 @@
 Status: **approved 2026-12-05.** Decisions:
 - D1: keep `docsite` as the placeholder; rename before v0.1.0.
 - D2–D7: as recommended (Node 24 LTS, private spaces readable only when signed in, redirects table, Tiptap 3, MIT).
-- D3: install git and nvm-windows with Node 24 on this machine.
+- D3: install git and Node 24 on this machine (done with fnm instead of nvm-windows, so the system Node 26 is untouched).
+
+Changes made while building (Phase 2):
+- Setup ends on `/admin/welcome` (signed in) instead of `/setup/done`, because `/setup*` is switched off the moment setup completes.
+- Accent colours and (later) custom CSS are served as a generated stylesheet, `/theme.css?v=<hash>`, instead of an inline `<style>`. The CSP stays free of `unsafe-inline`, and custom CSS cannot escape into the HTML.
+- Colour tokens use CSS `light-dark()`, so each colour is declared once for both themes.
+- The password strength checker (zxcvbn, about 470 KB gzipped) is downloaded only when someone starts typing a password.
 
 `docsite` is still a placeholder for the project name, CLI command and image name.
 
