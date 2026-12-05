@@ -1,0 +1,77 @@
+/*
+ * Design tokens. Every colour, font and size used anywhere comes from here.
+ * The Appearance screen overrides some of these (accent, fonts) at runtime,
+ * so components must use the variables, never literal values.
+ * Contrast of each text/background pair is checked in tests/unit/contrast.test.ts.
+ */
+:root {
+  color-scheme: light;
+
+  --c-bg: #ffffff;
+  --c-surface: #f4f6f8;
+  --c-border: #dce1e6;
+  --c-text: #1b1f24;
+  --c-muted: #5a6370;
+  --c-accent: #0f6e74;
+  --c-accent-contrast: #ffffff;
+
+  --c-info: #1d5fbf;
+  --c-info-bg: #eef4fd;
+  --c-tip: #1f7a3a;
+  --c-tip-bg: #edf7ef;
+  --c-warning: #8a5a00;
+  --c-warning-bg: #fdf6e3;
+  --c-danger: #b42318;
+  --c-danger-bg: #fdeeec;
+
+  --font-ui: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-body: var(--font-ui);
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+
+  --fs-xs: 0.8125rem; /* 13px */
+  --fs-sm: 0.9375rem; /* 15px */
+  --fs-body: 1.0625rem; /* 17px */
+  --fs-code: 0.90625rem; /* 14.5px */
+  --fs-h4: 1.25rem; /* 20px */
+  --fs-h3: 1.5rem; /* 24px */
+  --fs-h2: 1.8125rem; /* 29px */
+  --fs-h1: 2.1875rem; /* 35px */
+
+  --lh-body: 1.65;
+  --lh-code: 1.55;
+  --lh-heading: 1.25;
+
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 3rem;
+  --sp-8: 4rem;
+
+  --radius: 6px;
+  --measure: 68ch;
+  --focus-ring: 2px solid var(--c-accent);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --c-bg: #121519;
+  --c-surface: #1a1e24;
+  --c-border: #2c323a;
+  --c-text: #e4e7eb;
+  --c-muted: #9aa3ae;
+  --c-accent: #5cc8cf;
+  --c-accent-contrast: #0b1f21;
+
+  --c-info: #6ea8f5;
+  --c-info-bg: #16233a;
+  --c-tip: #6fcf8a;
+  --c-tip-bg: #15281c;
+  --c-warning: #e8b54a;
+  --c-warning-bg: #2e2410;
+  --c-danger: #f47f73;
+  --c-danger-bg: #341a18;
+}

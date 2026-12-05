@@ -1,0 +1,55 @@
+{
+  "language": {
+    "en": "English"
+  },
+  "errors": {
+    "backHome": "Go to the home page",
+    "errorCode": "Error {status}",
+    "badRequest": {
+      "title": "Something's not right",
+      "message": "We couldn't understand that request. Check the form and try again."
+    },
+    "validation": {
+      "title": "Please check the form",
+      "message": "Some fields need your attention."
+    },
+    "unauthorized": {
+      "title": "Please sign in",
+      "message": "You need to sign in to do that."
+    },
+    "forbidden": {
+      "title": "Not allowed",
+      "message": "You don't have permission to do that. Ask the site owner if you need access."
+    },
+    "notFound": {
+      "title": "Page not found",
+      "message": "We couldn't find that page. It may have moved, or the link may be wrong."
+    },
+    "conflict": {
+      "title": "Already changed",
+      "message": "Someone else changed this at the same time. Reload the page and try again."
+    },
+    "payloadTooLarge": {
+      "title": "Too large",
+      "message": "That upload is too large. Try a smaller file."
+    },
+    "rateLimited": {
+      "title": "Slow down a little",
+      "message": "Too many attempts. Wait a minute, then try again."
+    },
+    "internal": {
+      "title": "Something went wrong",
+      "message": "Something went wrong on our side. Try again. If it keeps happening, the site owner can look at the logs with “docsite logs”."
+    },
+    "unavailable": {
+      "title": "Back in a moment",
+      "message": "The site is restarting or busy. Try again in a minute."
+    }
+  },
+  "time": {
+    "readingMinutes": {
+      "one": "{count} min read",
+      "other": "{count} min read"
+    }
+  }
+}

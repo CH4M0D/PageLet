@@ -1,0 +1,5 @@
+<% layout('/layouts/minimal', { lang: it.lang, title: it.title }) %>
+<p class="minimal__eyebrow"><%= it.statusLabel %></p>
+<h1><%= it.title %></h1>
+<p><%= it.message %></p>
+<p><a href="/"><%= it.homeLabel %></a></p>

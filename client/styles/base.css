@@ -1,0 +1,76 @@
+/*
+ * Base element styles shared by the public site, the admin and the setup
+ * wizard. Uses logical properties (inline/block) so right-to-left languages
+ * work without separate stylesheets.
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: var(--lh-heading);
+  margin-block: var(--sp-6) var(--sp-3);
+}
+
+h1 {
+  font-size: var(--fs-h1);
+  margin-block-start: 0;
+}
+
+a {
+  color: var(--c-accent);
+  text-underline-offset: 0.15em;
+}
+
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+  font-size: var(--fs-code);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Minimal layout: error pages, sign-in and setup. */
+.minimal__main {
+  max-inline-size: var(--measure);
+  margin-inline: auto;
+  padding: var(--sp-8) var(--sp-5);
+}
+
+.minimal__eyebrow {
+  color: var(--c-muted);
+  font-size: var(--fs-sm);
+  margin-block-end: var(--sp-2);
+}
