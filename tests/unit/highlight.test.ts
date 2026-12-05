@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CODE_LANGUAGES } from '../../src/content/blocks/code-block.js';
 import { SHIKI_GRAMMARS } from '../../src/content/highlight.js';
 import { serverHighlighter } from '../../src/content/highlight.server.js';
+import { codeLanguage } from '../../src/content/languages.js';
 
 const highlight = serverHighlighter();
 
@@ -29,6 +30,15 @@ describe('code highlighting', () => {
       .replaceAll('&quot;', '"')
       .replaceAll('&#39;', "'");
     expect(text).toBe(code);
+  });
+
+  it('understands other names for the same language', () => {
+    expect(codeLanguage('shellscript')).toBe('bash'); // VS Code
+    expect(codeLanguage('py')).toBe('python'); // Markdown fences
+    expect(codeLanguage('TypeScriptReact')).toBe('typescript');
+    expect(codeLanguage('klingon')).toBe('plaintext');
+    expect(codeLanguage(undefined)).toBe('plaintext');
+    expect(highlight('echo hi', 'shellscript')).toContain('class="language-bash"');
   });
 
   it('leaves plain text and unknown languages to the plain renderer', () => {

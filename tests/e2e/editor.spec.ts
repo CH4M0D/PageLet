@@ -120,6 +120,27 @@ test('inserts details, tables and task lists from the "/" menu', async ({ page }
   await expect(article.locator('ul.tasks')).toContainText('Read the docs');
 });
 
+test('code pasted from VS Code becomes a highlighted block', async ({ page }) => {
+  await newPage(page, 'Pasted');
+  await content(page).click();
+  // VS Code puts its own language name ("shellscript") on the clipboard.
+  // (A string, because these tests aren't type-checked against the DOM.)
+  await page.evaluate(`(() => {
+    const data = new DataTransfer();
+    data.setData('text/plain', 'echo hi\\r\\nls -la\\r\\n');
+    data.setData('vscode-editor-data', JSON.stringify({ mode: 'shellscript' }));
+    document.activeElement.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  })()`);
+  await expect(page.getByLabel('Language')).toHaveValue('bash');
+  await expect(content(page).locator('pre .tok-function').first()).toHaveText('echo');
+
+  await publishAndView(page);
+  await expect(page.locator('.content .code__language')).toHaveText('Bash');
+  await expect(page.locator('.content code .tok-function').first()).toHaveText('echo');
+});
+
 test('moves blocks with Alt+Shift+arrow keys', async ({ page }) => {
   await newPage(page, 'Order');
   await content(page).click();

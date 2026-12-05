@@ -18,6 +18,7 @@ import {
   type LanguageRegistration,
 } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
+import { codeLanguage } from './languages.js';
 
 /** Our language id (see CODE_LANGUAGES) → Shiki grammar name, for languages that highlight. */
 export const SHIKI_GRAMMARS: Readonly<Record<string, string>> = {
@@ -96,8 +97,10 @@ export function createCodeHighlighter(): CodeHighlighter {
   });
   const loaded = new Set<string>();
 
-  const grammarFor = (language: string): string | undefined =>
-    Object.hasOwn(SHIKI_GRAMMARS, language) ? SHIKI_GRAMMARS[language] : undefined;
+  const grammarFor = (language: string): string | undefined => {
+    const id = codeLanguage(language); // "py", "shellscript"… count too
+    return Object.hasOwn(SHIKI_GRAMMARS, id) ? SHIKI_GRAMMARS[id] : undefined;
+  };
 
   return {
     grammarFor,
