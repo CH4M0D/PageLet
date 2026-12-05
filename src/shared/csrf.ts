@@ -56,10 +56,17 @@ export function verifyCsrf(
   expectedToken: string | undefined,
   publicUrl: string | undefined,
 ): void {
-  const fail = (): never => {
+  // The reason is logged (never the tokens themselves) because a wrong
+  // PUBLIC_URL or a proxy rewriting Host looks exactly like an attack here.
+  const fail = (details: Record<string, unknown>): never => {
+    request.log.warn({ url: request.url, ...details }, 'CSRF check failed');
     throw new AppError('FORBIDDEN', 'errors.csrf.message');
   };
-  if (requestOrigin(request) !== expectedOrigin(request, publicUrl)) fail();
+  const origin = requestOrigin(request);
+  const expected = expectedOrigin(request, publicUrl);
+  if (origin !== expected) fail({ reason: 'origin', origin: origin ?? null, expected });
   const token = submittedToken(request);
-  if (!expectedToken || !token || !safeEqual(token, expectedToken)) fail();
+  if (!expectedToken) fail({ reason: 'no-expected-token' });
+  if (!token) fail({ reason: 'no-submitted-token' });
+  if (!safeEqual(token ?? '', expectedToken ?? '')) fail({ reason: 'token-mismatch' });
 }
