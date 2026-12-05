@@ -13,7 +13,7 @@
   <li class="page-tree__item" id="page-<%= node.id %>" data-page-id="<%= node.id %>">
     <div class="page-tree__row" draggable="true">
       <span class="page-tree__handle" aria-hidden="true">⠿</span>
-      <a class="page-tree__title" href="/admin/pages/<%= node.id %>"><%= node.title %></a>
+      <a class="page-tree__title" href="/admin/pages/<%= node.id %>/edit"><%= node.title %></a>
       <span class="status status--<%= node.state %>"><%= t('pages.status.' + node.state) %></span>
       <span class="page-tree__actions">
         <% if (index > 0) { %><%~ nudge(node, 'up', '↑') %><% } %>

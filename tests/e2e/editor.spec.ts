@@ -1,0 +1,142 @@
+/**
+ * The block editor in a real browser: writing, the "/" menu, the block bar,
+ * formatting, autosave, publishing, and the guard against overwriting
+ * changes made in another tab. Runs signed in (see auth.setup.ts).
+ */
+import { expect, test, type Page } from '@playwright/test';
+
+let spaces = 0;
+
+/** Creates a space and a page in it; resolves once the editor is open. */
+async function newPage(page: Page, title: string): Promise<void> {
+  await page.goto('/admin/spaces/new');
+  await page.getByLabel('Name').fill(`Space ${Date.now().toString(36)}${++spaces}`);
+  await page.getByRole('button', { name: 'Create space' }).click();
+  await page.getByLabel('Page title').fill(title);
+  await page.getByRole('button', { name: 'Create page' }).click();
+  await expect(page).toHaveURL(/\/admin\/pages\/\d+\/edit$/);
+}
+
+const content = (page: Page) => page.locator('.ProseMirror');
+const saveStatus = (page: Page) => page.locator('[data-save-status]');
+const stateLabel = (page: Page) => page.locator('[data-state-label]');
+
+/** Publishes, then opens the page as readers see it. */
+async function publishAndView(page: Page): Promise<void> {
+  await expect(saveStatus(page)).toHaveText('Saved');
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(stateLabel(page)).toHaveText(/Published/);
+  const href = await page.getByRole('link', { name: 'View on site' }).getAttribute('href');
+  await page.goto(href ?? '/');
+}
+
+test('write, format, save and publish a page', async ({ page }) => {
+  await newPage(page, 'Getting started');
+  const editorUrl = page.url();
+  // A new draft has nothing to view or unpublish yet.
+  await expect(page.getByRole('link', { name: 'View on site' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Unpublish' })).toBeHidden();
+
+  await content(page).click();
+  await page.keyboard.type('Hello world');
+
+  // "/" menu: filter, then Enter inserts the block.
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('/code');
+  await expect(page.getByRole('option', { name: /Code/ })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('echo hi');
+  await page.getByLabel('File name').fill('run.sh');
+
+  // "+ Add block" opens the same menu on a new line.
+  await page.getByRole('button', { name: 'Add block' }).click();
+  await page.keyboard.type('warn');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Careful');
+
+  // Select a word, then use the formatting toolbar.
+  await content(page)
+    .getByText('Hello world')
+    .dblclick({ position: { x: 60, y: 5 } });
+  await page.getByRole('button', { name: 'Bold' }).click();
+
+  await publishAndView(page);
+  const article = page.locator('.content');
+  await expect(article.locator('strong')).toHaveText('world');
+  await expect(article.locator('.code__filename')).toHaveText('run.sh');
+  await expect(article.locator('code')).toContainText('echo hi');
+  await expect(article.locator('.callout--warning')).toContainText('Careful');
+
+  // The draft survives a reload, and later edits show as unpublished changes.
+  await page.goto(editorUrl);
+  await expect(content(page).locator('strong')).toHaveText('world');
+  await content(page).getByText('Careful').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' now');
+  await expect(saveStatus(page)).toHaveText('Saved');
+  await expect(stateLabel(page)).toHaveText(/Unpublished changes/);
+});
+
+test('inserts details, tables and task lists from the "/" menu', async ({ page }) => {
+  await newPage(page, 'Lab one');
+  await content(page).click();
+
+  await page.keyboard.type('/spoiler');
+  await page.keyboard.press('Enter');
+  await expect(content(page).locator('summary')).toHaveText('Click to show');
+  // A new section starts open: Enter after the summary moves into the hidden
+  // part. (Tiptap checks it is on screen, so wait for that first.)
+  await expect(content(page).locator('[data-type="detailsContent"]')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('The flag');
+  await expect(content(page).locator('[data-type="detailsContent"]')).toHaveText('The flag');
+
+  await page.getByRole('button', { name: 'Add block' }).click();
+  await page.keyboard.type('table');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Name');
+  await page.getByRole('button', { name: 'Add column' }).click();
+  await expect(content(page).locator('tr').first().locator('th')).toHaveCount(4);
+
+  await page.getByRole('button', { name: 'Add block' }).click();
+  await page.keyboard.type('todo');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Read the docs');
+
+  await publishAndView(page);
+  const article = page.locator('.content');
+  await expect(article.locator('details')).toContainText('The flag');
+  await expect(article.locator('table th').first()).toHaveText('Name');
+  await expect(article.locator('table tr').first().locator('th')).toHaveCount(4);
+  await expect(article.locator('ul.tasks')).toContainText('Read the docs');
+});
+
+test('moves blocks with Alt+Shift+arrow keys', async ({ page }) => {
+  await newPage(page, 'Order');
+  await content(page).click();
+  await page.keyboard.type('First');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Second');
+  await page.keyboard.press('Alt+Shift+ArrowUp');
+  await expect(content(page).locator('p')).toHaveText(['Second', 'First']);
+  await expect(saveStatus(page)).toHaveText('Saved');
+});
+
+test("doesn't overwrite changes made in another tab", async ({ page, context }) => {
+  await newPage(page, 'Busy page');
+
+  // Merely opening the page elsewhere changes nothing.
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await content(other).click();
+  await other.keyboard.type('From the other tab');
+  await expect(saveStatus(other)).toHaveText('Saved');
+
+  await content(page).click();
+  await page.keyboard.type('From this tab');
+  await expect(saveStatus(page)).toHaveText(/changed somewhere else/);
+  await expect(page.getByRole('alert')).toContainText('changed somewhere else');
+  // The other tab's text is still what's stored.
+  await other.reload();
+  await expect(content(other)).toContainText('From the other tab');
+});

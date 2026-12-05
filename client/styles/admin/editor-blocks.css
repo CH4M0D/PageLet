@@ -1,0 +1,224 @@
+/*
+ * Editor-only markup inside the writing area (placeholder, code blocks,
+ * callouts, expandable sections, task lists, tables), plus the "/" menu
+ * and the formatting toolbar. See editor.css for the screen around it.
+ */
+/* Placeholder on an empty line. */
+.ProseMirror .is-empty::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  block-size: 0;
+  color: var(--c-muted);
+  pointer-events: none;
+}
+
+.ProseMirror-selectednode {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+/* Code blocks: Tiptap makes a plain <pre>; the file name shows as a label. */
+.editor__surface pre {
+  margin-block: 0 var(--sp-4);
+  padding: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  overflow-x: auto;
+  line-height: var(--lh-code);
+}
+
+.editor__surface pre[data-filename]::before {
+  content: attr(data-filename);
+  display: block;
+  margin-block-end: var(--sp-2);
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+}
+
+/* Callouts: a symbol per type, so the type isn't shown by colour alone. */
+.editor__surface .callout::before {
+  float: inline-start;
+  margin-inline-end: var(--sp-2);
+  color: var(--callout-color);
+  font-weight: 700;
+}
+
+.editor__surface .callout--info::before {
+  content: 'ⓘ';
+}
+
+.editor__surface .callout--tip::before {
+  content: '✓';
+}
+
+.editor__surface .callout--warning::before {
+  content: '!';
+}
+
+.editor__surface .callout--danger::before {
+  content: '⚠';
+}
+
+/* Expandable sections (Tiptap's details markup). */
+.editor__surface [data-type='details'] {
+  display: flex;
+  gap: var(--sp-2);
+  margin-block: 0 var(--sp-4);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+}
+
+.editor__surface [data-type='details'] > button {
+  align-self: start;
+  border: 0;
+  background: none;
+  color: var(--c-muted);
+  cursor: pointer;
+  font: inherit;
+}
+
+.editor__surface [data-type='details'] > button::before {
+  content: '▸';
+}
+
+.editor__surface [data-type='details'].is-open > button::before {
+  content: '▾';
+}
+
+.editor__surface [data-type='details'] > div {
+  flex: 1;
+}
+
+.editor__surface [data-type='details'] summary {
+  font-weight: 600;
+  list-style: none;
+}
+
+/* Task lists */
+.editor__surface ul[data-type='taskList'] {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.editor__surface ul[data-type='taskList'] li {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: baseline;
+}
+
+.editor__surface ul[data-type='taskList'] li > div {
+  flex: 1;
+}
+
+/* Tables: show the cells being selected. */
+.editor__surface .selectedCell {
+  background: var(--c-surface);
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+/* The "/" menu */
+.slash-menu {
+  position: fixed;
+  z-index: 20;
+  min-inline-size: 14rem;
+  max-block-size: 20rem;
+  overflow-y: auto;
+  padding: var(--sp-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-bg);
+  font-size: var(--fs-sm);
+}
+
+.slash-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.slash-menu__item[aria-selected='true'] {
+  background: var(--c-surface);
+  box-shadow: inset 2px 0 0 var(--c-accent);
+}
+
+.slash-menu__icon {
+  inline-size: 1.75rem;
+  color: var(--c-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+
+.slash-menu__empty {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--c-muted);
+}
+
+/* Formatting toolbar over selected text */
+.format-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: var(--sp-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-bg);
+}
+
+.format-bar__button {
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--c-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+
+.format-bar__button:hover,
+.format-bar__button[aria-pressed='true'] {
+  background: var(--c-surface);
+  color: var(--c-accent);
+}
+
+.format-bar__button--bold {
+  font-weight: 700;
+}
+
+.format-bar__button--italic {
+  font-style: italic;
+}
+
+.format-bar__button--strike {
+  text-decoration: line-through;
+}
+
+.format-bar__link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  align-items: center;
+}
+
+.format-bar__link .input {
+  inline-size: 16rem;
+  min-block-size: 2rem;
+  padding: var(--sp-1) var(--sp-2);
+}
+
+.format-bar__error {
+  inline-size: 100%;
+  margin: 0;
+  color: var(--c-danger);
+  font-size: var(--fs-xs);
+}

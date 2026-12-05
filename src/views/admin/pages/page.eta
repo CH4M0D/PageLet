@@ -6,9 +6,10 @@
 </div>
 
 <div class="toolbar">
+  <a class="button button--primary" href="/admin/pages/<%= it.page.id %>/edit"><%= it.t('pages.edit') %></a>
   <form method="post" action="/admin/pages/<%= it.page.id %>/publish">
     <%~ include('/partials/csrf', it) %>
-    <button class="button button--primary" type="submit"><%= it.state === 'draft' ? it.t('pages.publish') : it.t('pages.republish') %></button>
+    <button class="button" type="submit"><%= it.state === 'draft' ? it.t('pages.publish') : it.t('pages.republish') %></button>
   </form>
   <% if (it.page.status === 'published') { %>
   <form method="post" action="/admin/pages/<%= it.page.id %>/unpublish">
@@ -32,7 +33,7 @@
 
 <section class="panel" aria-labelledby="preview-title">
   <h2 id="preview-title"><%= it.t('pages.preview') %></h2>
-  <p class="muted"><%= it.t('pages.previewHint') %> <%= it.t('pages.editorSoon') %></p>
+  <p class="muted"><%= it.t('pages.previewHint') %></p>
   <div class="preview-frame content">
     <%~ it.preview %>
   </div>

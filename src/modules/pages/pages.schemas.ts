@@ -28,6 +28,20 @@ export const pageMetaForm = z.object({
 
 export type PageMetaInput = z.infer<typeof pageMetaForm>;
 
+/**
+ * What the editor autosaves. The title may be empty while someone is typing
+ * (publishing checks it); the content is cleaned by parseDocument.
+ */
+export const draftBody = z.object({
+  title: z.string().trim().max(150, 'validation.tooLong'),
+  description: z.string().trim().max(300, 'validation.tooLong').default(''),
+  // Required: a save without content must never blank the page.
+  doc: z.record(z.string(), z.unknown()),
+  baseVersion: z.number().int().nonnegative().optional(),
+});
+
+export type DraftInput = z.infer<typeof draftBody>;
+
 export const NUDGES = ['up', 'down', 'indent', 'outdent'] as const;
 export type Nudge = (typeof NUDGES)[number];
 

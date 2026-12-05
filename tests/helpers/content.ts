@@ -74,8 +74,12 @@ export async function createContent() {
     const id = pages.create(ownerActor, { spaceId, parentId: options.parentId ?? null, title });
     if (options.text) {
       pages.saveDraft(ownerActor, id, {
-        type: 'doc',
-        content: [{ type: 'paragraph', content: [{ type: 'text', text: options.text }] }],
+        title,
+        description: '',
+        doc: {
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: options.text }] }],
+        },
       });
     }
     if (options.publish ?? true) pages.publish(ownerActor, id);

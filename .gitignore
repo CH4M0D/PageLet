@@ -5,6 +5,7 @@
 /backups/
 /playwright-report/
 /test-results/
+/playwright/.auth/
 .env
 *.log
 .DS_Store

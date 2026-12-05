@@ -1,0 +1,187 @@
+/**
+ * The page editor: title, description and block content, autosaved as a
+ * draft. Publishing makes the saved draft what readers see.
+ *
+ * The server renders everything the editor needs into data-* attributes on
+ * [data-editor] (see src/views/admin/pages/edit.eta).
+ */
+import { Editor } from '@tiptap/core';
+import { ApiError, callApi, type PageStatus } from './api.js';
+import { createAutosave, ConflictError, type SaveStatus } from './autosave.js';
+import { attachBlockBar } from './block-bar.js';
+import { blockItems } from './blocks.js';
+import { editorExtensions } from './extensions.js';
+import { createFormatBar } from './format-bar.js';
+
+const root = document.querySelector<HTMLElement>('[data-editor]');
+if (root) start(root);
+
+function parse<T>(json: string | undefined, fallback: T): T {
+  try {
+    return json ? (JSON.parse(json) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function start(root: HTMLElement): void {
+  const data = root.dataset;
+  const labels = parse<Record<string, string>>(data.labels, {});
+  const stateLabels = parse<Record<string, string>>(data.stateLabels, {});
+  const label = (key: string): string => labels[key] ?? key;
+  const pageId = data.pageId ?? '';
+  const csrf = data.csrf ?? '';
+  let version = Number(data.version);
+
+  /** Finds a required element of the expected kind; a mismatch is a template bug. */
+  const $ = <T extends Element>(selector: string, kind: new () => T): T => {
+    const element = root.querySelector(selector);
+    if (!(element instanceof kind)) throw new Error(`Editor markup is missing ${selector}`);
+    return element;
+  };
+  const title = $('[data-title]', HTMLTextAreaElement);
+  const description = $('[data-description]', HTMLTextAreaElement);
+  const saveStatus = $('[data-save-status]', HTMLElement);
+  const stateLabel = $('[data-state-label]', HTMLElement);
+  const message = $('[data-message]', HTMLElement);
+  const publishButton = $('[data-publish]', HTMLButtonElement);
+  const unpublishButton = $('[data-unpublish]', HTMLButtonElement);
+  const viewLink = $('[data-view]', HTMLAnchorElement);
+
+  const showMessage = (text: string): void => {
+    message.textContent = text;
+    message.hidden = text === '';
+  };
+
+  const showState = (status: PageStatus): void => {
+    version = status.version;
+    stateLabel.className = `status status--${status.state}`;
+    stateLabel.textContent = stateLabels[status.state] ?? status.state;
+    const published = status.state !== 'draft';
+    publishButton.textContent = label(published ? 'publishChanges' : 'publish');
+    publishButton.disabled = status.state === 'published';
+    unpublishButton.hidden = !published;
+    viewLink.hidden = !published;
+  };
+
+  const formatBar = createFormatBar(label);
+  const editor = new Editor({
+    element: $('[data-editor-surface]', HTMLElement),
+    extensions: editorExtensions({
+      placeholder: label('placeholder'),
+      blocks: blockItems(label),
+      noResults: label('noResults'),
+      formatBar: formatBar.element,
+    }),
+    content: parse<object>(data.doc, { type: 'doc', content: [] }),
+    // The CSP blocks inline <style>; editor.css carries these rules instead.
+    injectCSS: false,
+    editorProps: {
+      attributes: {
+        'aria-label': label('contentLabel'),
+        'aria-multiline': 'true',
+        role: 'textbox',
+      },
+    },
+  });
+  formatBar.attach(editor);
+  attachBlockBar($('[data-block-bar]', HTMLElement), editor, label, parse(data.languages, {}));
+
+  const draft = () => ({
+    title: title.value,
+    description: description.value,
+    doc: editor.getJSON(),
+  });
+  // What the server has. The editor tidies the stored document as it starts
+  // (an empty page gets its first empty line, for one); that alone must not
+  // save, or merely opening the page in a second tab would make the first
+  // conflict. So the copy is taken once the editor is ready, and until then
+  // nothing counts as an edit.
+  let savedCopy: string | null = null;
+  const changed = (): void => {
+    if (savedCopy !== null && JSON.stringify(draft()) !== savedCopy) autosave.changed();
+  };
+  editor.on('create', () => {
+    savedCopy = JSON.stringify(draft());
+  });
+
+  const autosave = createAutosave({
+    save: async () => {
+      const body = draft();
+      const status = await callApi<PageStatus>('PUT', `/admin/api/pages/${pageId}/draft`, csrf, {
+        ...body,
+        baseVersion: version,
+      });
+      savedCopy = JSON.stringify(body);
+      showState(status);
+    },
+    onStatus: (status: SaveStatus) => {
+      saveStatus.textContent = label(`status.${status}`);
+      saveStatus.dataset.status = status;
+      if (status === 'unsaved') {
+        // New edits are something to publish (publishing saves them first).
+        publishButton.disabled = false;
+      } else if (status === 'conflict') {
+        // Freeze this tab: saving now would overwrite the other changes.
+        showMessage(label('status.conflict'));
+        editor.setEditable(false);
+        title.readOnly = true;
+        description.readOnly = true;
+        publishButton.disabled = true;
+      }
+    },
+  });
+  editor.on('update', changed);
+
+  // Title and description grow with their text, like the content below.
+  for (const area of [title, description]) {
+    const grow = (): void => {
+      area.style.height = 'auto';
+      area.style.height = `${area.scrollHeight}px`;
+    };
+    area.addEventListener('input', () => {
+      grow();
+      changed();
+    });
+    // One line only: Enter moves on instead of adding a line break.
+    area.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      if (area === title) description.focus();
+      else editor.commands.focus('start');
+    });
+    grow();
+  }
+
+  const act = async (action: 'publish' | 'unpublish', doneKey: string): Promise<void> => {
+    showMessage('');
+    publishButton.disabled = true;
+    unpublishButton.disabled = true;
+    try {
+      await autosave.flush();
+      showState(await callApi<PageStatus>('POST', `/admin/api/pages/${pageId}/${action}`, csrf));
+      saveStatus.textContent = label(doneKey);
+    } catch (error) {
+      if (error instanceof ApiError) showMessage(error.message);
+      else if (!(error instanceof ConflictError)) showMessage(label('status.failed'));
+      publishButton.disabled = false;
+    } finally {
+      unpublishButton.disabled = false;
+    }
+  };
+  publishButton.addEventListener('click', () => void act('publish', 'publishedNow'));
+  unpublishButton.addEventListener('click', () => void act('unpublish', 'unpublishedNow'));
+
+  document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      autosave.flush().catch(() => undefined);
+    }
+  });
+
+  showState({ state: (data.state ?? 'draft') as PageStatus['state'], version });
+  saveStatus.textContent = label('status.saved');
+  // Start where writing starts: an empty title first, then empty content.
+  if (title.value === '') title.focus();
+  else if (editor.isEmpty) editor.commands.focus('start');
+}

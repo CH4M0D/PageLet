@@ -80,7 +80,12 @@ export interface PagesRepository {
     userId: number,
     now: number,
   ): void;
-  updateDraft(id: number, json: string, userId: number, now: number): void;
+  saveDraft(
+    id: number,
+    draft: { title: string; description: string; json: string },
+    userId: number,
+    now: number,
+  ): void;
   place(id: number, parentId: number | null, position: number, slug: string): void;
   setPosition(id: number, position: number): void;
   publish(id: number, fields: PublishedFields, userId: number, now: number): void;
@@ -121,7 +126,8 @@ export function createPagesRepository(db: Db): PagesRepository {
          draft_updated_at = @now, updated_by = @userId, updated_at = @now WHERE id = @id`,
     ),
     draft: db.prepare(
-      `UPDATE pages SET draft_json = @json, draft_updated_at = @now, updated_by = @userId, updated_at = @now
+      `UPDATE pages SET title = @title, description = @description, draft_json = @json,
+         draft_updated_at = @now, updated_by = @userId, updated_at = @now
        WHERE id = @id`,
     ),
     place: db.prepare(
@@ -165,8 +171,8 @@ export function createPagesRepository(db: Db): PagesRepository {
     updateMeta(id, fields, userId, now) {
       q.meta.run({ ...fields, id, userId, now });
     },
-    updateDraft(id, json, userId, now) {
-      q.draft.run({ id, json, userId, now });
+    saveDraft(id, draft, userId, now) {
+      q.draft.run({ ...draft, id, userId, now });
     },
     place(id, parentId, position, slug) {
       q.place.run({ id, parentId, position, slug });
