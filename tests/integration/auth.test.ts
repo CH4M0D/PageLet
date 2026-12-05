@@ -229,7 +229,16 @@ describe('password reset links', () => {
 
     const page = await browser.get(`/admin/reset?token=${token}`);
     expect(page.statusCode).toBe(200);
-    expect(page.headers['referrer-policy']).toBe('no-referrer');
+    // same-origin, never no-referrer: that makes browsers send `Origin: null`
+    // on the form's POST, which the CSRF check rejects.
+    expect(page.headers['referrer-policy']).toBe('same-origin');
+    // What a browser sends under no-referrer: refused, so the header above matters.
+    const nullOrigin = await browser.post(
+      '/admin/reset',
+      { token, password: 'a brand new password', confirm: 'a brand new password' },
+      { origin: 'null' },
+    );
+    expect(nullOrigin.statusCode).toBe(403);
 
     const done = await browser.post('/admin/reset', {
       token,

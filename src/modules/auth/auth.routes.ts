@@ -71,10 +71,15 @@ export function authRoutes(auth: AuthService): FastifyPluginAsync {
     app.get('/admin/reset', async (request, reply) => {
       const { token } = tokenQuery.parse(request.query);
       const valid = token !== '' && auth.isResetTokenValid(token);
-      return reply
-        .status(valid ? 200 : 400)
-        .header('referrer-policy', 'no-referrer')
-        .view('auth/reset.eta', { token, valid, errors: {} });
+      return (
+        reply
+          .status(valid ? 200 : 400)
+          // Keeps the token in this URL from leaking to other sites. Not
+          // 'no-referrer': with that, browsers send `Origin: null` on the form's
+          // own POST, and the CSRF origin check rightly rejects it.
+          .header('referrer-policy', 'same-origin')
+          .view('auth/reset.eta', { token, valid, errors: {} })
+      );
     });
 
     app.post('/admin/reset', { config: { rateLimit: resetLimit } }, async (request, reply) => {
