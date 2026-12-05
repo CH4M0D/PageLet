@@ -1,0 +1,13 @@
+<% layout('/layouts/admin', { title: it.t('pages.delete.title', { title: it.page.title }) }) %>
+<h1><%= it.t('pages.delete.title', { title: it.page.title }) %></h1>
+<p class="alert alert--danger">
+  <%= it.t('pages.delete.warning') %>
+  <% if (it.childCount > 0) { %><%= it.t('pages.delete.children', { count: it.childCount }) %><% } %>
+</p>
+<form class="form" method="post" action="/admin/pages/<%= it.page.id %>/delete">
+  <%~ include('/partials/csrf', it) %>
+  <div class="form__actions">
+    <button class="button button--danger" type="submit"><%= it.t('pages.delete.confirm') %></button>
+    <a class="button" href="/admin/pages/<%= it.page.id %>"><%= it.t('common.cancel') %></a>
+  </div>
+</form>

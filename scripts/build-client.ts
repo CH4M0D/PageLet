@@ -18,6 +18,8 @@ const watch = process.argv.includes('--watch');
 const ENTRIES: Record<string, string> = {
   'admin.js': 'client/admin/main.ts',
   'admin.css': 'client/styles/admin.css',
+  'public.css': 'client/styles/public.css',
+  'page-tree.js': 'client/admin/page-tree.ts',
   'password-meter.js': 'client/shared/password-meter.ts',
   'setup-look.js': 'client/setup/look.ts',
 };

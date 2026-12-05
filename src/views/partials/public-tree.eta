@@ -1,0 +1,22 @@
+<%
+  /* The sidebar page tree. Branches on the way to the current page start
+     open; others are closed. <details> works without JavaScript.
+     Args: nodes, href, currentId */
+  const contains = function (node, id) {
+    return node.id === id || node.children.some(function (child) { return contains(child, id); });
+  };
+%>
+<ul class="tree">
+  <% it.nodes.forEach(function (node) { %>
+  <li>
+    <% if (node.children.length) { %>
+    <details class="tree__branch"<% if (contains(node, it.currentId)) { %> open<% } %>>
+      <summary><a href="<%= it.href(node) %>"<% if (node.id === it.currentId) { %> aria-current="page"<% } %>><%= node.title %></a></summary>
+      <%~ include('/partials/public-tree', { nodes: node.children, href: it.href, currentId: it.currentId }) %>
+    </details>
+    <% } else { %>
+    <a href="<%= it.href(node) %>"<% if (node.id === it.currentId) { %> aria-current="page"<% } %>><%= node.title %></a>
+    <% } %>
+  </li>
+  <% }) %>
+</ul>

@@ -1,0 +1,38 @@
+<%
+  const page = it.page;
+  const date = new Intl.DateTimeFormat(it.lang, { dateStyle: 'medium' }).format(page.publishedAt);
+  layout('/layouts/public', { title: page.publishedTitle, description: page.publishedDescription, currentId: page.id, toc: it.toc });
+%>
+<article class="article">
+  <header class="article__header">
+    <nav class="breadcrumbs" aria-label="<%= it.t('public.breadcrumbsLabel') %>">
+      <ol>
+        <li><a href="/<%= it.space.slug %>"><%= it.space.title %></a></li>
+        <% it.breadcrumbs.forEach(function (node) { %>
+        <li><a href="<%= it.href(node) %>"><%= node.title %></a></li>
+        <% }) %>
+      </ol>
+    </nav>
+    <h1><%= page.publishedTitle %></h1>
+    <% if (page.publishedDescription) { %><p class="article__lead"><%= page.publishedDescription %></p><% } %>
+    <p class="article__meta">
+      <time datetime="<%= new Date(page.publishedAt).toISOString() %>"><%= it.t('public.updated', { date: date }) %></time>
+      <% if (page.readingMinutes) { %> · <%= it.t('time.readingMinutes', { count: page.readingMinutes }) %><% } %>
+    </p>
+  </header>
+
+  <div class="content">
+    <%~ it.html %>
+  </div>
+
+  <% if (it.previous || it.next) { %>
+  <nav class="pager" aria-label="<%= it.t('public.pagerLabel') %>">
+    <% if (it.previous) { %>
+    <a class="pager__link pager__link--previous" href="<%= it.href(it.previous) %>" rel="prev"><span class="pager__label"><%= it.t('public.previous') %></span> <%= it.previous.title %></a>
+    <% } %>
+    <% if (it.next) { %>
+    <a class="pager__link pager__link--next" href="<%= it.href(it.next) %>" rel="next"><span class="pager__label"><%= it.t('public.next') %></span> <%= it.next.title %></a>
+    <% } %>
+  </nav>
+  <% } %>
+</article>

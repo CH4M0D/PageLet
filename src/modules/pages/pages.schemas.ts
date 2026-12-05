@@ -1,0 +1,42 @@
+/**
+ * Validation for page forms and the page-tree API.
+ */
+import { z } from 'zod';
+import { SLUG_MAX, SLUG_PATTERN } from '../../shared/slug.js';
+
+const title = z.string().trim().min(1, 'validation.required').max(150, 'validation.tooLong');
+
+/** Form fields arrive as strings; an empty parent means top level. */
+const optionalId = z
+  .union([z.literal(''), z.coerce.number().int().positive()])
+  .optional()
+  .transform((value) => (value === '' || value === undefined ? null : value));
+
+export const newPageForm = z.object({ title, parentId: optionalId });
+
+export const pageMetaForm = z.object({
+  title,
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, 'validation.required')
+    .max(SLUG_MAX, 'validation.tooLong')
+    .regex(SLUG_PATTERN, { error: 'validation.invalidSlug' }),
+  description: z.string().trim().max(300, 'validation.tooLong').default(''),
+});
+
+export type PageMetaInput = z.infer<typeof pageMetaForm>;
+
+export const NUDGES = ['up', 'down', 'indent', 'outdent'] as const;
+export type Nudge = (typeof NUDGES)[number];
+
+export const nudgeForm = z.object({ direction: z.enum(NUDGES) });
+
+export const moveBody = z.object({
+  id: z.number().int().positive(),
+  parentId: z.number().int().positive().nullable(),
+  position: z.number().int().min(0).max(100_000),
+});
+
+export type MoveInput = z.infer<typeof moveBody>;

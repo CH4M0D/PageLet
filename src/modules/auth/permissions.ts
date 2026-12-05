@@ -8,6 +8,8 @@ import type { Role } from '../../shared/types.js';
 
 const CAPABILITIES = {
   'content.edit': ['owner', 'admin', 'editor'],
+  // Deleting a space removes every page in it, so editors can't.
+  'spaces.delete': ['owner', 'admin'],
   'media.manage': ['owner', 'admin', 'editor'],
   'users.manage': ['owner', 'admin'],
   'appearance.manage': ['owner', 'admin'],

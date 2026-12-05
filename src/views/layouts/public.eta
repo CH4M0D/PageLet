@@ -1,0 +1,71 @@
+<%
+  /* The reader-facing layout: header with section tabs, an optional page
+     tree on the left, the content, and an optional right rail (the TOC).
+     Args: title, description, spaces, currentSpace, tree, currentId, href, toc */
+  const hasSidebar = it.currentSpace && it.tree;
+  /* Only h2 and h3 are listed, and only when there are two or more.
+     (No apostrophes in template comments: the Eta parser reads them as strings.) */
+  const toc = (it.toc || []).filter(function (entry) { return entry.level <= 3; });
+%>
+<!doctype html>
+<html lang="<%= it.lang %>"<% if (it.theme) { %> data-theme="<%= it.theme %>"<% } %>>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><% if (it.title) { %><%= it.title %> · <% } %><%= it.siteName %></title>
+    <% if (it.description) { %><meta name="description" content="<%= it.description %>"><% } %>
+    <link rel="stylesheet" href="<%= it.asset('public.css') %>">
+    <link rel="stylesheet" href="<%= it.themeCssUrl %>">
+  </head>
+  <body class="site<%= hasSidebar ? ' site--with-sidebar' : '' %>">
+    <a class="skip-link" href="#main"><%= it.t('common.skipToContent') %></a>
+    <header class="site-header">
+      <a class="site-header__brand" href="/">
+        <%~ include('/partials/logo') %>
+        <span><%= it.siteName %></span>
+      </a>
+      <% if (it.spaces && it.spaces.length) { %>
+      <nav class="site-header__spaces" aria-label="<%= it.t('public.spacesLabel') %>">
+        <ul>
+          <% it.spaces.forEach(function (space) { %>
+          <li><a href="/<%= space.slug %>"<% if (it.currentSpace && it.currentSpace.id === space.id) { %> aria-current="true"<% } %>><% if (space.icon) { %><span aria-hidden="true"><%= space.icon %></span> <% } %><%= space.title %></a></li>
+          <% }) %>
+        </ul>
+      </nav>
+      <% } %>
+      <div class="site-header__end">
+        <% if (it.user) { %>
+        <a href="/admin"><%= it.t('public.admin') %></a>
+        <% } %>
+      </div>
+    </header>
+
+    <div class="site-body">
+      <% if (hasSidebar) { %>
+      <nav class="sidebar" aria-label="<%= it.t('public.sidebarLabel') %>">
+        <p class="sidebar__space"><a href="/<%= it.currentSpace.slug %>"><%= it.currentSpace.title %></a></p>
+        <%~ include('/partials/public-tree', { nodes: it.tree, href: it.href, currentId: it.currentId }) %>
+      </nav>
+      <% } %>
+      <main class="site-main" id="main">
+        <%~ it.body %>
+      </main>
+      <% if (toc.length > 1) { %>
+      <aside class="rail">
+        <nav class="toc" aria-labelledby="toc-title">
+          <p class="toc__title" id="toc-title"><%= it.t('public.onThisPage') %></p>
+          <ol>
+            <% toc.forEach(function (entry) { %>
+            <li class="toc__item toc__item--<%= entry.level %>"><a href="#<%= entry.id %>"><%= entry.text %></a></li>
+            <% }) %>
+          </ol>
+        </nav>
+      </aside>
+      <% } %>
+    </div>
+
+    <footer class="site-footer">
+      <p><%= it.t('public.poweredBy') %></p>
+    </footer>
+  </body>
+</html>

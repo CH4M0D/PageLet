@@ -9,3 +9,6 @@
 @import './admin/forms.css';
 @import './admin/setup.css';
 @import './admin/shell.css';
+@import './admin/content.css';
+/* For the draft preview, so it matches the public site. */
+@import './content.css';

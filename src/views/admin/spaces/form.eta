@@ -1,0 +1,35 @@
+<%
+  /* New space and space settings share this form. */
+  const editing = Boolean(it.space);
+  const title = editing ? it.t('spaces.edit') : it.t('spaces.new');
+  layout('/layouts/admin', { title: title });
+%>
+<% if (editing) { %>
+<p class="crumbs"><a href="/admin/spaces"><%= it.t('spaces.title') %></a> / <a href="/admin/spaces/<%= it.space.id %>/pages"><%= it.space.title %></a></p>
+<% } %>
+<h1><%= title %></h1>
+
+<form class="form" method="post" action="<%= editing ? '/admin/spaces/' + it.space.id : '/admin/spaces' %>">
+  <%~ include('/partials/csrf', it) %>
+  <%~ include('/partials/field', { id: 'title', name: 'title', label: it.t('spaces.fields.title'), value: it.values.title, error: it.errors.title, required: true, maxlength: 80, autofocus: !editing }) %>
+  <%~ include('/partials/field', { id: 'slug', name: 'slug', label: it.t('spaces.fields.slug'), hint: it.t('spaces.fields.slugHint'), value: it.values.slug, error: it.errors.slug, maxlength: 80, optionalLabel: editing ? '' : it.t('common.optional') }) %>
+  <%~ include('/partials/field', { id: 'description', name: 'description', label: it.t('spaces.fields.description'), hint: it.t('spaces.fields.descriptionHint'), value: it.values.description, error: it.errors.description, maxlength: 200, optionalLabel: it.t('common.optional') }) %>
+  <%~ include('/partials/field', { id: 'icon', name: 'icon', label: it.t('spaces.fields.icon'), hint: it.t('spaces.fields.iconHint'), value: it.values.icon, error: it.errors.icon, maxlength: 8, optionalLabel: it.t('common.optional') }) %>
+  <fieldset class="field">
+    <legend class="field__label"><%= it.t('spaces.fields.visibility') %></legend>
+    <% ['public', 'private'].forEach(function (v) { %>
+    <label class="radio"><input type="radio" name="visibility" value="<%= v %>"<% if (it.values.visibility === v) { %> checked<% } %>> <%= it.t('spaces.fields.' + v) %></label>
+    <% }) %>
+    <% if (it.errors.visibility) { %><p class="field__error"><%= it.errors.visibility %></p><% } %>
+  </fieldset>
+  <div class="form__actions">
+    <button class="button button--primary" type="submit"><%= editing ? it.t('common.save') : it.t('spaces.create') %></button>
+    <a class="button" href="<%= editing ? '/admin/spaces/' + it.space.id + '/pages' : '/admin/spaces' %>"><%= it.t('common.cancel') %></a>
+  </div>
+</form>
+
+<% if (editing && it.canDelete) { %>
+<section class="panel danger-zone">
+  <a class="button button--danger" href="/admin/spaces/<%= it.space.id %>/delete"><%= it.t('spaces.delete.button') %></a>
+</section>
+<% } %>

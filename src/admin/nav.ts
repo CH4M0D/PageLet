@@ -13,7 +13,10 @@ export interface NavItem {
   capability?: Capability;
 }
 
-const NAV: readonly NavItem[] = [{ href: '/admin', label: 'admin.nav.dashboard' }];
+const NAV: readonly NavItem[] = [
+  { href: '/admin', label: 'admin.nav.dashboard' },
+  { href: '/admin/spaces', label: 'admin.nav.spaces', capability: 'content.edit' },
+];
 
 export function navFor(role: Role): NavItem[] {
   return NAV.filter((item) => !item.capability || can(role, item.capability));

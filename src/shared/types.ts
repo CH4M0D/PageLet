@@ -16,6 +16,12 @@ export interface User {
   lastLoginAt: number | null;
 }
 
+/** Whoever is making a change: services check permissions and record authorship with it. */
+export interface Actor {
+  id: number;
+  role: Role;
+}
+
 export interface UserWithPassword extends User {
   passwordHash: string;
 }

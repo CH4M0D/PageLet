@@ -25,14 +25,20 @@ import { createAuthRepository } from './modules/auth/auth.repository.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { registerSession } from './modules/auth/session.js';
+import { createPagesRepository } from './modules/pages/pages.repository.js';
+import { createPagesService } from './modules/pages/pages.service.js';
+import { createRedirectsRepository } from './modules/redirects/redirects.repository.js';
+import { createRedirectsService } from './modules/redirects/redirects.service.js';
+import { createRevisionsRepository } from './modules/revisions/revisions.repository.js';
 import { createSettingsRepository } from './modules/settings/settings.repository.js';
 import { createSettingsService } from './modules/settings/settings.service.js';
+import { siteLanguage } from './modules/settings/site.settings.js';
 import { registerSetupGate, setupRoutes } from './modules/setup/setup.routes.js';
 import { createSetupService } from './modules/setup/setup.service.js';
-import {
-  installNoStarterContent,
-  type StarterContentInstaller,
-} from './modules/setup/starter-content.js';
+import { createStarterContentInstaller } from './modules/setup/starter/install.js';
+import type { StarterContentInstaller } from './modules/setup/starter-content.js';
+import { createSpacesRepository } from './modules/spaces/spaces.repository.js';
+import { createSpacesService } from './modules/spaces/spaces.service.js';
 import { createSystemRepository } from './modules/system/system.repository.js';
 import { systemRoutes } from './modules/system/system.routes.js';
 import { createSystemService } from './modules/system/system.service.js';
@@ -45,6 +51,9 @@ import { AppError } from './shared/errors.js';
 import { APP_VERSION, ASSETS_DIR, VIEWS_DIR } from './shared/paths.js';
 import { systemClock, type Clock } from './shared/time.js';
 import { createLocalsFactory, registerViewContext } from './shared/view-context.js';
+import { renderLabels } from './content/labels.js';
+import { createPublicService } from './web/public.service.js';
+import { publicRoutes } from './web/public.routes.js';
 
 export interface AppDeps {
   config: Config;
@@ -73,12 +82,37 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const appearance = createAppearanceService(settings);
   const users = createUsersRepository(db);
   const auth = createAuthService({ repository: createAuthRepository(db), users, clock });
+  const spacesRepository = createSpacesRepository(db);
+  const pagesRepository = createPagesRepository(db);
+  const redirects = createRedirectsService({
+    repository: createRedirectsRepository(db),
+    spaces: spacesRepository,
+    pages: pagesRepository,
+    clock,
+  });
+  const spaces = createSpacesService({ repository: spacesRepository, redirects, clock });
+  const pages = createPagesService({
+    db,
+    repository: pagesRepository,
+    spaces: spacesRepository,
+    revisions: createRevisionsRepository(db),
+    redirects,
+    renderLabels: () => renderLabels(settings.get(siteLanguage)),
+    clock,
+  });
+  const publicSite = createPublicService({
+    spaces: spacesRepository,
+    pages: pagesRepository,
+    redirects,
+    clock,
+  });
   const setup = createSetupService({
     db,
     settings,
     users,
     appearance,
-    installStarterContent: deps.installStarterContent ?? installNoStarterContent,
+    installStarterContent:
+      deps.installStarterContent ?? createStarterContentInstaller({ spaces, pages }),
     setupToken,
     clock,
   });
@@ -156,7 +190,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(appearanceRoutes(appearance));
   await app.register(setupRoutes({ setup, auth }));
   await app.register(authRoutes(auth));
-  await app.register(adminRoutes({ auth, account, dashboard, clock }), { prefix: '/admin' });
+  await app.register(adminRoutes({ auth, account, dashboard, spaces, pages, clock }), {
+    prefix: '/admin',
+  });
+  // Last: its /:space routes catch whatever the routes above don't.
+  await app.register(publicRoutes({ publicSite }));
 
   if (!setup.isComplete() && !config.setupToken && config.env !== 'test') {
     // Printed as plain text too: people read this in `docker compose logs`,

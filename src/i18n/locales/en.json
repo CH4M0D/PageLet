@@ -22,7 +22,8 @@
     "passwordTooLong": "Use {max} characters or fewer.",
     "passwordsDontMatch": "The two passwords don't match.",
     "invalidColor": "Pick a colour, or enter one like #0f6e74.",
-    "invalidChoice": "Choose one of the options."
+    "invalidChoice": "Choose one of the options.",
+    "invalidSlug": "Use lowercase letters, numbers and single hyphens, like getting-started."
   },
   "password": {
     "show": "Show",
@@ -138,6 +139,7 @@
     "nav": {
       "label": "Admin",
       "dashboard": "Dashboard",
+      "spaces": "Spaces",
       "account": "Your account",
       "menu": "Account menu"
     },
@@ -161,6 +163,134 @@
         "backups": "Check that backups are working"
       }
     }
+  },
+  "spaces": {
+    "title": "Spaces",
+    "intro": "Spaces are the main sections of your site, like Guides or Tutorials. Each one has its own pages.",
+    "empty": "No spaces yet. Create one to start adding pages.",
+    "new": "New space",
+    "edit": "Space settings",
+    "pages": "Pages",
+    "pageCount": {
+      "one": "{count} page",
+      "other": "{count} pages"
+    },
+    "private": "Private",
+    "moveUp": "Move {title} up",
+    "moveDown": "Move {title} down",
+    "fields": {
+      "title": "Name",
+      "slug": "Web address",
+      "slugHint": "The part after your site's address, like /guides. Leave empty to make one from the name.",
+      "description": "Description",
+      "descriptionHint": "One sentence, shown on the home page.",
+      "icon": "Icon",
+      "iconHint": "An emoji, shown next to the name.",
+      "visibility": "Who can read it",
+      "public": "Everyone",
+      "private": "Only people signed in to this site"
+    },
+    "create": "Create space",
+    "created": "Space created",
+    "saved": "Space saved",
+    "deleted": "Space deleted",
+    "delete": {
+      "button": "Delete this space",
+      "title": "Delete {title}?",
+      "warning": {
+        "one": "This deletes the space and its {count} page, for good. Old links to it will stop working.",
+        "other": "This deletes the space and all {count} of its pages, for good. Old links to them will stop working."
+      },
+      "confirm": "Delete space"
+    },
+    "errors": {
+      "slugTaken": "Another space already uses this web address.",
+      "slugReserved": "This web address is used by the site itself. Pick another one."
+    }
+  },
+  "pages": {
+    "new": "New page",
+    "newTitle": "Page title",
+    "newParent": "Put it under",
+    "topLevel": "Top level",
+    "create": "Create page",
+    "created": "Page created",
+    "empty": "This space has no pages yet.",
+    "treeLabel": "Pages in {space}",
+    "treeHint": "Drag pages to reorder or nest them, or use the arrow buttons.",
+    "open": "Open",
+    "status": {
+      "draft": "Draft",
+      "published": "Published",
+      "changes": "Unpublished changes",
+      "scheduled": "Scheduled"
+    },
+    "nudge": {
+      "up": "Move up",
+      "down": "Move down",
+      "indent": "Move into the page above",
+      "outdent": "Move out one level"
+    },
+    "details": "Page details",
+    "fields": {
+      "title": "Title",
+      "slug": "Web address",
+      "slugHint": "Changing it keeps old links working: they redirect to the new address.",
+      "description": "Description",
+      "descriptionHint": "One or two sentences under the title. Also used by search engines."
+    },
+    "saved": "Page saved",
+    "publish": "Publish",
+    "republish": "Publish changes",
+    "published": "Page published",
+    "unpublish": "Unpublish",
+    "unpublished": "Page unpublished. Readers can't see it now.",
+    "view": "View on site",
+    "preview": "Draft preview",
+    "previewHint": "This is how the page will look when you publish it.",
+    "editorSoon": "The page editor arrives in the next update.",
+    "deleted": "Page deleted",
+    "delete": {
+      "button": "Delete page",
+      "title": "Delete {title}?",
+      "warning": "This deletes the page for good.",
+      "children": {
+        "one": "It also deletes the {count} page inside it.",
+        "other": "It also deletes the {count} pages inside it."
+      },
+      "confirm": "Delete page"
+    },
+    "errors": {
+      "slugTaken": "Another page at this level already uses this web address.",
+      "badParent": "That parent page isn't in this space.",
+      "moveIntoItself": "A page can't go inside itself or one of its own pages."
+    }
+  },
+  "content": {
+    "anchor": "Link to this section",
+    "callout": {
+      "info": "Note",
+      "tip": "Tip",
+      "warning": "Warning",
+      "danger": "Danger"
+    }
+  },
+  "public": {
+    "spacesLabel": "Sections",
+    "sidebarLabel": "Pages in this section",
+    "breadcrumbsLabel": "You are here",
+    "onThisPage": "On this page",
+    "previous": "Previous",
+    "next": "Next",
+    "pagerLabel": "Previous and next page",
+    "updated": "Updated {date}",
+    "latest": "Recently updated",
+    "browse": "Sections",
+    "emptySite": "Nothing has been published here yet.",
+    "emptySpace": "Nothing has been published in this section yet.",
+    "signIn": "Sign in",
+    "admin": "Admin",
+    "poweredBy": "Powered by docsite"
   },
   "account": {
     "title": "Your account",

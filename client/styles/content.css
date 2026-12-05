@@ -1,0 +1,239 @@
+/*
+ * Page content: the HTML the renderer produces (src/content/). Used by the
+ * public site and by the admin's draft preview, so both look the same.
+ * Everything is scoped to .content so it can't leak into the page chrome.
+ */
+.content {
+  max-inline-size: var(--measure);
+  overflow-wrap: break-word;
+}
+
+.content > :first-child {
+  margin-block-start: 0;
+}
+
+.content p,
+.content ul,
+.content ol,
+.content blockquote,
+.content figure,
+.content details,
+.content aside,
+.content .table-wrap {
+  margin-block: 0 var(--sp-4);
+}
+
+.content h2 {
+  font-size: var(--fs-h2);
+}
+
+.content h3 {
+  font-size: var(--fs-h3);
+}
+
+.content h4 {
+  font-size: var(--fs-h4);
+}
+
+.content :is(h2, h3, h4) {
+  position: relative;
+  scroll-margin-block-start: var(--sp-5);
+}
+
+/* The "#" link appears beside a heading on hover or keyboard focus. */
+.content .anchor {
+  margin-inline-start: var(--sp-2);
+  color: var(--c-muted);
+  text-decoration: none;
+  opacity: 0;
+}
+
+.content :is(h2, h3, h4):hover .anchor,
+.content .anchor:focus-visible {
+  opacity: 1;
+}
+
+.content :is(ul, ol) {
+  padding-inline-start: var(--sp-5);
+}
+
+.content li > p {
+  margin-block: 0 var(--sp-1);
+}
+
+.content .tasks {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.content .tasks__item {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: baseline;
+}
+
+.content .tasks__item--done .tasks__body {
+  color: var(--c-muted);
+  text-decoration: line-through;
+}
+
+.content blockquote {
+  margin-inline: 0;
+  padding-inline-start: var(--sp-4);
+  border-inline-start: 3px solid var(--c-border);
+  color: var(--c-muted);
+}
+
+.content hr {
+  border: 0;
+  border-block-start: 1px solid var(--c-border);
+  margin-block: var(--sp-6);
+}
+
+.content :not(pre) > code {
+  padding: 0.1em 0.3em;
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  font-size: 0.9em;
+}
+
+.content mark {
+  background: light-dark(#fff2a8, #5c4f12);
+  color: inherit;
+  padding-inline: 0.1em;
+}
+
+/* Code blocks scroll sideways; the page never does. */
+.content .code {
+  margin-inline: 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  overflow: hidden;
+}
+
+.content .code__header {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-1) var(--sp-3);
+  border-block-end: 1px solid var(--c-border);
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+}
+
+.content .code__language {
+  margin-inline-start: auto;
+}
+
+.content .code__pre {
+  margin: 0;
+  padding: var(--sp-3);
+  overflow-x: auto;
+  line-height: var(--lh-code);
+  tab-size: 4;
+}
+
+.content .callout {
+  padding: var(--sp-3) var(--sp-4);
+  border-inline-start: 3px solid var(--callout-color);
+  border-radius: var(--radius);
+  background: var(--callout-bg);
+}
+
+.content .callout > :last-child,
+.content .callout__body > :last-child {
+  margin-block-end: 0;
+}
+
+.content .callout__label {
+  margin-block-end: var(--sp-1);
+  color: var(--callout-color);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+
+.content .callout--info {
+  --callout-color: var(--c-info);
+  --callout-bg: var(--c-info-bg);
+}
+
+.content .callout--tip {
+  --callout-color: var(--c-tip);
+  --callout-bg: var(--c-tip-bg);
+}
+
+.content .callout--warning {
+  --callout-color: var(--c-warning);
+  --callout-bg: var(--c-warning-bg);
+}
+
+.content .callout--danger {
+  --callout-color: var(--c-danger);
+  --callout-bg: var(--c-danger-bg);
+}
+
+.content .spoiler {
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+}
+
+.content .spoiler > summary {
+  padding: var(--sp-2) var(--sp-3);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.content .spoiler > summary > p {
+  display: inline;
+}
+
+.content .spoiler__body {
+  padding: 0 var(--sp-3) var(--sp-3);
+}
+
+.content .spoiler__body > :last-child {
+  margin-block-end: 0;
+}
+
+.content .image {
+  margin-inline: 0;
+}
+
+.content .image img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--radius);
+}
+
+.content figcaption {
+  margin-block-start: var(--sp-2);
+  color: var(--c-muted);
+  font-size: var(--fs-sm);
+}
+
+.content .table-wrap {
+  overflow-x: auto;
+}
+
+.content table {
+  border-collapse: collapse;
+  min-inline-size: 100%;
+  font-size: var(--fs-sm);
+}
+
+.content :is(th, td) {
+  padding: var(--sp-2) var(--sp-3);
+  border-block-end: 1px solid var(--c-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.content th {
+  border-block-end-width: 2px;
+}
+
+.content :is(th, td) > p {
+  margin: 0;
+}
