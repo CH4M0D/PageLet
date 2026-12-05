@@ -9,6 +9,8 @@ import {
   type CodeBlockOptions as CodeBlockBaseOptions,
 } from '@tiptap/extension-code-block';
 import { Image } from '@tiptap/extension-image';
+import { Plugin, type Transaction } from '@tiptap/pm/state';
+import { codeLanguage } from '../../src/content/languages.js';
 
 export const CALLOUT_KINDS = ['info', 'tip', 'warning', 'danger'] as const;
 export type CalloutKind = (typeof CALLOUT_KINDS)[number];
@@ -74,6 +76,32 @@ export const CodeBlockWithFilename = CodeBlock.extend<CodeBlockOptions & CodeBlo
       languages: {},
       labels: { language: 'Language', filename: 'File name', filenamePlaceholder: '' },
     };
+  },
+
+  // Code blocks can arrive with any language name: VS Code's ("shellscript"),
+  // a web page's ("language-py"), a typed fence ("```ts"). Each one becomes
+  // one of ours as soon as it lands, so the picker, the colours and the
+  // published page all agree.
+  addProseMirrorPlugins() {
+    return [
+      ...(this.parent?.() ?? []),
+      new Plugin({
+        appendTransaction: (transactions, _old, state) => {
+          if (!transactions.some((tr) => tr.docChanged)) return null;
+          let tr: Transaction | null = null;
+          state.doc.descendants((node, pos) => {
+            if (node.type.name !== this.name) return true;
+            const language = codeLanguage(node.attrs.language);
+            if (language !== node.attrs.language) {
+              tr ??= state.tr;
+              tr.setNodeMarkup(pos, undefined, { ...node.attrs, language });
+            }
+            return false;
+          });
+          return tr;
+        },
+      }),
+    ];
   },
 
   addAttributes() {
@@ -146,9 +174,7 @@ export const CodeBlockWithFilename = CodeBlock.extend<CodeBlockOptions & CodeBlo
       dom.append(header, pre);
 
       const show = (): void => {
-        const lang = String(node.attrs.language ?? 'plaintext');
-        // Languages outside the list (pasted content) show as plain text.
-        language.value = Object.hasOwn(languages, lang) ? lang : 'plaintext';
+        language.value = codeLanguage(node.attrs.language);
         if (document.activeElement !== filename) filename.value = String(node.attrs.filename ?? '');
         code.className = `language-${language.value}`;
       };

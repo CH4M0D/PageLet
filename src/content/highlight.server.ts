@@ -8,6 +8,7 @@
 import { createRequire } from 'node:module';
 import { escapeHtml } from '../shared/html.js';
 import { createCodeHighlighter, type Grammar } from './highlight.js';
+import { codeLanguage } from './languages.js';
 import type { Highlighter } from './types.js';
 
 const require = createRequire(import.meta.url);
@@ -47,6 +48,6 @@ export function createServerHighlighter(): Highlighter {
           .join(''),
       )
       .join('\n');
-    return `<pre class="code__pre"><code class="language-${language}">${html}</code></pre>`;
+    return `<pre class="code__pre"><code class="language-${codeLanguage(language)}">${html}</code></pre>`;
   };
 }

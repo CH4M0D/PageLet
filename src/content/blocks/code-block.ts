@@ -1,48 +1,16 @@
 /**
  * Code blocks with a language label and an optional file name.
  *
- * Only languages from the list below are accepted (anything else shows as
- * plain text), so the language can safely become a CSS class. Highlighting
+ * Only languages from ../languages.ts are accepted (known aliases are mapped,
+ * anything else shows as plain text), so the language can safely become a
+ * CSS class. Highlighting
  * is pluggable: without a highlighter the code is shown escaped and plain.
  */
 import { escapeHtml } from '../../shared/html.js';
+import { CODE_LANGUAGES, codeLanguage } from '../languages.js';
 import { attrString, type BlockSpec } from '../types.js';
 
-/** Language id → label shown on the block. Keep in sync with the editor's picker. */
-export const CODE_LANGUAGES: Readonly<Record<string, string>> = {
-  plaintext: 'Text',
-  bash: 'Bash',
-  shell: 'Shell',
-  powershell: 'PowerShell',
-  python: 'Python',
-  c: 'C',
-  cpp: 'C++',
-  csharp: 'C#',
-  java: 'Java',
-  javascript: 'JavaScript',
-  typescript: 'TypeScript',
-  go: 'Go',
-  rust: 'Rust',
-  php: 'PHP',
-  ruby: 'Ruby',
-  sql: 'SQL',
-  asm: 'Assembly',
-  html: 'HTML',
-  css: 'CSS',
-  json: 'JSON',
-  yaml: 'YAML',
-  toml: 'TOML',
-  xml: 'XML',
-  markdown: 'Markdown',
-  diff: 'Diff',
-  dockerfile: 'Dockerfile',
-  nginx: 'Nginx',
-  ini: 'INI',
-};
-
-export function codeLanguage(value: string): string {
-  return Object.hasOwn(CODE_LANGUAGES, value) ? value : 'plaintext';
-}
+export { CODE_LANGUAGES, codeLanguage };
 
 export const codeBlock: BlockSpec = {
   type: 'codeBlock',
