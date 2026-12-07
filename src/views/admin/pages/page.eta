@@ -9,16 +9,24 @@
   <a class="button button--primary" href="/admin/pages/<%= it.page.id %>/edit"><%= it.t('pages.edit') %></a>
   <form method="post" action="/admin/pages/<%= it.page.id %>/publish">
     <%~ include('/partials/csrf', it) %>
-    <button class="button" type="submit"><%= it.state === 'draft' ? it.t('pages.publish') : it.t('pages.republish') %></button>
+    <button class="button" type="submit"><%= it.state === 'draft' ? it.t('pages.publish') : it.state === 'scheduled' ? it.t('pages.publishNow') : it.t('pages.republish') %></button>
   </form>
   <% if (it.page.status === 'published') { %>
   <form method="post" action="/admin/pages/<%= it.page.id %>/unpublish">
     <%~ include('/partials/csrf', it) %>
-    <button class="button" type="submit"><%= it.t('pages.unpublish') %></button>
+    <button class="button" type="submit"><%= it.state === 'scheduled' ? it.t('pages.cancelSchedule') : it.t('pages.unpublish') %></button>
   </form>
+  <% } %>
+  <% if (it.state === 'published' || it.state === 'changes') { %>
   <a class="button" href="<%= it.publicPath %>"><%= it.t('pages.view') %></a>
   <% } %>
+  <a class="button" href="/admin/pages/<%= it.page.id %>/preview"><%= it.t('pages.openPreview') %></a>
+  <a class="button" href="/admin/pages/<%= it.page.id %>/history"><%= it.t('pages.history') %></a>
+  <a class="button" href="/admin/pages/<%= it.page.id %>/export.md" download><%= it.t('pages.exportMarkdown') %></a>
 </div>
+<% if (it.state === 'scheduled' && it.page.publishAt) { %>
+<p class="alert"><%= it.t('pages.scheduledFor') %> <%~ include('/partials/datetime', { ms: it.page.publishAt, lang: it.lang }) %></p>
+<% } %>
 
 <section class="panel" aria-labelledby="details-title">
   <h2 id="details-title"><%= it.t('pages.details') %></h2>

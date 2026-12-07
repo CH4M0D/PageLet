@@ -3,7 +3,7 @@
      buttons; an optional page tree on the left (a drawer on phones); the
      content; and an optional right rail with the table of contents.
      Args: title, description, spaces, currentSpace, tree, currentId, href,
-     toc, ogType, noCanonical, noindex (this page only) */
+     toc, ogType, noCanonical, noindex (this page only), preview (draft preview banner) */
   const hasSidebar = it.currentSpace && it.tree;
   /* Only h2 and h3 are listed, and only when there are two or more.
      (No apostrophes in template comments: the Eta parser reads them as strings.) */
@@ -45,6 +45,10 @@
   </head>
   <body class="site<%= hasSidebar ? ' site--with-sidebar' : '' %>" data-labels="<%= labels %>">
     <a class="skip-link" href="#main"><%= it.t('common.skipToContent') %></a>
+    <% if (it.preview) { %>
+    <%/* Only on the admin draft preview (preview.routes.ts). */%>
+    <p class="preview-banner" role="note"><strong><%= it.t('preview.banner') %></strong> <%= it.t('preview.hint') %> <a href="/admin/pages/<%= it.preview.pageId %>/edit"><%= it.t('preview.back') %></a></p>
+    <% } %>
     <header class="site-header">
       <% if (hasSidebar) { %>
       <button class="icon-button site-header__menu" type="button" aria-controls="sidebar" aria-expanded="false" data-drawer-open hidden>

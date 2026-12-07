@@ -14,6 +14,12 @@ const optionalId = z
 
 export const newPageForm = z.object({ title, parentId: optionalId });
 
+/** The fields sent along with imported Markdown files. */
+export const importForm = z.object({ parentId: optionalId });
+
+/** "Schedule": when the page goes live, in milliseconds since 1970 (UTC). */
+export const scheduleBody = z.object({ at: z.number().int().positive() });
+
 export const pageMetaForm = z.object({
   title,
   slug: z

@@ -7,7 +7,9 @@
  *  - a page can't move under itself or into another space
  *  - sibling positions stay 0, 1, 2… after every change
  *  - URL changes to published pages leave redirects behind (see redirects.service)
- *  - publishing renders the draft once and saves a revision
+ *  - publishing (now or scheduled) renders the draft once and saves a revision
+ *  - a live page can't be scheduled, so it is never hidden by mistake
+ *  - restoring a revision makes it the draft; readers see it only once published
  */
 import { renderDocument } from '../../content/render.js';
 import { parseDocument } from '../../content/schema.js';
@@ -15,13 +17,18 @@ import type { DocNode, Highlighter, RenderLabels } from '../../content/types.js'
 import type { Db } from '../../db/connection.js';
 import { badRequest, conflict, notFound } from '../../shared/errors.js';
 import { slugify, uniqueSlug } from '../../shared/slug.js';
-import type { Clock } from '../../shared/time.js';
+import { DAY, type Clock } from '../../shared/time.js';
 import { buildTree, subtreeIds, type TreeNode } from '../../shared/tree.js';
 import type { Actor } from '../../shared/types.js';
 import { assertCan } from '../auth/permissions.js';
 import type { RedirectsService } from '../redirects/redirects.service.js';
-import type { RevisionsRepository } from '../revisions/revisions.repository.js';
+import type {
+  Revision,
+  RevisionSummary,
+  RevisionsRepository,
+} from '../revisions/revisions.repository.js';
 import type { SpacesRepository } from '../spaces/spaces.repository.js';
+import { pageState } from './page-state.js';
 import type { Page, PageSummary, PagesRepository } from './pages.repository.js';
 import type { DraftInput, MoveInput, Nudge, PageMetaInput } from './pages.schemas.js';
 
@@ -39,7 +46,29 @@ export interface PagesService {
   /** Renders the draft without publishing it, for the admin preview. */
   renderDraft(id: number): ReturnType<typeof renderDocument>;
   publish(actor: Actor, id: number): void;
+  /**
+   * Renders the draft now and makes it visible from `at` on. Refused for a
+   * page readers can already see, so a live page is never hidden by mistake.
+   */
+  schedule(actor: Actor, id: number, at: number): void;
   unpublish(actor: Actor, id: number): void;
+  /** Published versions of a page, newest first. */
+  history(id: number): RevisionSummary[];
+  /** One published version of a page. */
+  revision(pageId: number, revisionId: number): Revision;
+  /** A published version rendered as readers saw it, for the history screen. */
+  renderRevision(revision: Revision): string;
+  /** Makes an old version the draft again (it isn't published until you publish). */
+  restore(actor: Actor, pageId: number, revisionId: number): void;
+  /**
+   * Creates draft pages with the given content (e.g. Markdown files), side
+   * by side under `parentId`: all of them or, on any error, none.
+   */
+  importPages(
+    actor: Actor,
+    target: { spaceId: number; parentId: number | null },
+    items: readonly { title: string; description: string; doc: DocNode }[],
+  ): number[];
   move(actor: Actor, input: MoveInput): void;
   nudge(actor: Actor, id: number, direction: Nudge): void;
   delete(actor: Actor, id: number): void;
@@ -62,6 +91,9 @@ export interface PagesServiceDeps {
   trackMedia?: (pageId: number, docs: { draft: string | null; published: string | null }) => void;
   clock: Clock;
 }
+
+/** How far ahead a page can be scheduled: about two years. */
+export const SCHEDULE_MAX_AHEAD = 731 * DAY;
 
 const byPosition = (a: PageSummary, b: PageSummary): number =>
   a.position - b.position || a.id - b.id;
@@ -126,6 +158,50 @@ export function createPagesService(deps: PagesServiceDeps): PagesService {
     })();
   };
 
+  /**
+   * Renders the draft and makes it what readers see: now (`publishAt` null)
+   * or from `publishAt` on. Either way it is saved as a revision.
+   */
+  const release = (actor: Actor, page: Page, publishAt: number | null): void => {
+    assertCan(actor, 'content.edit');
+    // Drafts may have an empty title while someone is typing; readers may not.
+    if (page.title.trim() === '') throw badRequest('pages.errors.titleRequired');
+    const doc: DocNode = parseDocument(page.draftJson);
+    const rendered = renderDocument(doc, renderOptions());
+    const json = JSON.stringify(doc);
+    // Not before the draft's version, so the page doesn't look "changed since publishing".
+    const now = Math.max(deps.clock(), page.draftUpdatedAt);
+    db.transaction(() => {
+      pages.publish(
+        page.id,
+        {
+          title: page.title,
+          description: page.description,
+          json,
+          html: rendered.html,
+          tocJson: JSON.stringify(rendered.toc),
+          plainText: rendered.plainText,
+          readingMinutes: rendered.readingMinutes,
+        },
+        actor.id,
+        now,
+        publishAt,
+      );
+      deps.revisions.add(
+        {
+          pageId: page.id,
+          title: page.title,
+          description: page.description,
+          contentJson: json,
+          userId: actor.id,
+        },
+        now,
+      );
+      deps.revisions.prune(page.id);
+      deps.trackMedia?.(page.id, { draft: page.draftJson, published: json });
+    })();
+  };
+
   const service: PagesService = {
     get,
 
@@ -180,49 +256,63 @@ export function createPagesService(deps: PagesServiceDeps): PagesService {
     },
 
     publish(actor, id) {
+      release(actor, get(id), null);
+    },
+
+    schedule(actor, id, at) {
       assertCan(actor, 'content.edit');
       const page = get(id);
-      // Drafts may have an empty title while someone is typing; readers may not.
-      if (page.title.trim() === '') throw badRequest('pages.errors.titleRequired');
-      const doc: DocNode = parseDocument(page.draftJson);
-      const rendered = renderDocument(doc, renderOptions());
-      const json = JSON.stringify(doc);
-      // Not before the draft's version, so the page doesn't look "changed since publishing".
-      const now = Math.max(deps.clock(), page.draftUpdatedAt);
-      db.transaction(() => {
-        pages.publish(
-          id,
-          {
-            title: page.title,
-            description: page.description,
-            json,
-            html: rendered.html,
-            tocJson: JSON.stringify(rendered.toc),
-            plainText: rendered.plainText,
-            readingMinutes: rendered.readingMinutes,
-          },
-          actor.id,
-          now,
-        );
-        deps.revisions.add(
-          {
-            pageId: id,
-            title: page.title,
-            description: page.description,
-            contentJson: json,
-            userId: actor.id,
-          },
-          now,
-        );
-        deps.revisions.prune(id);
-        deps.trackMedia?.(id, { draft: page.draftJson, published: json });
-      })();
+      const now = deps.clock();
+      const state = pageState(page, now);
+      // 400, not 409: the editor reads a 409 as "changed in another tab".
+      if (state !== 'draft' && state !== 'scheduled') throw badRequest('pages.errors.alreadyLive');
+      if (at <= now) throw badRequest('pages.errors.scheduleInPast');
+      if (at > now + SCHEDULE_MAX_AHEAD) throw badRequest('pages.errors.scheduleTooFar');
+      release(actor, page, at);
     },
 
     unpublish(actor, id) {
       assertCan(actor, 'content.edit');
       get(id);
       pages.unpublish(id, actor.id, deps.clock());
+    },
+
+    history(id) {
+      get(id);
+      return deps.revisions.list(id);
+    },
+
+    revision(pageId, revisionId) {
+      const revision = deps.revisions.findById(revisionId);
+      // Looked up through its own page only, so ids can't be mixed up between pages.
+      if (revision?.pageId !== pageId) throw notFound();
+      return revision;
+    },
+
+    renderRevision: (revision) => renderDocument(revision.contentJson, renderOptions()).html,
+
+    restore(actor, pageId, revisionId) {
+      assertCan(actor, 'content.edit');
+      const revision = service.revision(pageId, revisionId);
+      service.saveDraft(actor, pageId, {
+        title: revision.title,
+        description: revision.description,
+        doc: parseDocument(revision.contentJson) as unknown as Record<string, unknown>,
+      });
+    },
+
+    importPages(actor, target, items) {
+      return db.transaction(() =>
+        items.map((item) => {
+          const id = service.create(actor, { ...target, title: item.title });
+          service.saveDraft(actor, id, {
+            title: item.title,
+            description: item.description,
+            doc: item.doc as unknown as Record<string, unknown>,
+          });
+          return id;
+        }),
+      )();
     },
 
     move,

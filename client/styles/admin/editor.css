@@ -203,3 +203,22 @@
 .editor__help {
   font-size: var(--fs-xs);
 }
+
+/* The "Schedule" dialog. */
+.schedule-dialog {
+  inline-size: min(28rem, calc(100vw - 2 * var(--sp-4)));
+  padding: var(--sp-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-bg);
+  color: var(--c-text);
+}
+
+.schedule-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.schedule-dialog h2 {
+  margin-block-start: 0;
+  font-size: var(--fs-h4);
+}

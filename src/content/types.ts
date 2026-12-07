@@ -48,11 +48,25 @@ export interface RenderContext {
   addHeading(text: string, level: number): string;
 }
 
+export interface MarkdownContext {
+  /** The node's child blocks as Markdown, separated by blank lines. */
+  blocks(node: DocNode): string;
+  /** The node's inline content (text, marks, line breaks) as Markdown. */
+  inline(node: DocNode): string;
+  /** Plain text of a node. */
+  text(node: DocNode): string;
+}
+
 export interface BlockSpec {
   type: string;
   /** Block-level nodes get line breaks between them in the plain-text output. */
   block: boolean;
   render(node: DocNode, ctx: RenderContext): string;
+  /**
+   * The node as Markdown (see markdown-export.ts). Without it, a block
+   * exports its children, and an inline node exports nothing.
+   */
+  markdown?(node: DocNode, ctx: MarkdownContext): string;
 }
 
 export interface MarkSpec {

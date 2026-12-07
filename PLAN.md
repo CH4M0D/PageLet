@@ -47,6 +47,15 @@ Changes made while building (Phase 6):
 - Alt text in the library is the default when an image is inserted. Each page can then describe the image its own way in the block bar, and that doesn't change the library.
 - Wide and full images use more of the article column on the published page. The editor always shows images at the column width.
 
+Changes made while building (Phase 7a: history, scheduling, preview, Markdown):
+- Scheduling saves a revision like publishing does. A scheduled page shows its go-live time as its date (sidebar order, feed, sitemap). Edits made after scheduling aren't included; the dialog says to schedule again. Readers see those edits as "Unpublished changes" once the page is live.
+- Times are picked and shown in the browser's own time zone, and the zone is named. The server stores exact moments and writes times in UTC, which admin.js rewrites in local time. A site time zone setting isn't needed for this.
+- "Cancel schedule" is the existing unpublish: the page goes back to being a draft. "Publish now" on a scheduled page publishes it right away.
+- History and restore are server-rendered screens (`/admin/pages/:id/history`, `/history/:revId`, and a restore form). The planned JSON routes for revisions aren't needed and weren't added.
+- Preview opens in a new tab. It saves the draft first, then shows the page in the public layout with a banner. It is never cached or indexed.
+- Markdown export is at `/admin/pages/:id/export.md` and exports the saved draft. Callouts become GitHub alerts (`> [!TIP]`), expandable sections become `<details>`, and a code block's file name is written as `title="…"`. Importing an exported file gives back the same blocks. An image's width (wide, full) has no Markdown form, so it isn't kept.
+- Markdown import lives on the space's page list. It takes up to 20 files of up to 2 MB each. Each file becomes a draft page, and either every file is imported or none is. The title comes from the front matter, then from a leading `# Heading`, then from the file name. Raw HTML in a file shows as text.
+
 `docsite` is still a placeholder for the project name, CLI command and image name.
 
 ---

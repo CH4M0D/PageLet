@@ -64,7 +64,7 @@ const SUMMARY_COLUMNS = `p.id, p.space_id AS spaceId, p.parent_id AS parentId, p
 
 const VISIBLE_COLUMNS = `p.id, p.space_id AS spaceId, p.parent_id AS parentId, p.slug, p.position,
   p.published_title AS title, IFNULL(p.published_description, '') AS description,
-  p.published_at AS publishedAt`;
+  MAX(p.published_at, IFNULL(p.publish_at, 0)) AS publishedAt`;
 
 export interface PagesRepository {
   create(
@@ -89,7 +89,17 @@ export interface PagesRepository {
   ): void;
   place(id: number, parentId: number | null, position: number, slug: string): void;
   setPosition(id: number, position: number): void;
-  publish(id: number, fields: PublishedFields, userId: number, now: number): void;
+  /**
+   * Makes `fields` what readers see: right away, or from `publishAt` on
+   * (scheduled). `now` is when it was rendered.
+   */
+  publish(
+    id: number,
+    fields: PublishedFields,
+    userId: number,
+    now: number,
+    publishAt?: number | null,
+  ): void;
   unpublish(id: number, userId: number, now: number): void;
   delete(id: number): void;
 }
@@ -136,7 +146,7 @@ export function createPagesRepository(db: Db): PagesRepository {
     ),
     position: db.prepare<[number, number]>('UPDATE pages SET position = ? WHERE id = ?'),
     publish: db.prepare(
-      `UPDATE pages SET status = 'published', publish_at = NULL, published_title = @title,
+      `UPDATE pages SET status = 'published', publish_at = @publishAt, published_title = @title,
          published_description = @description, published_json = @json, published_html = @html,
          toc_json = @tocJson, plain_text = @plainText, reading_minutes = @readingMinutes,
          published_at = @now, updated_by = @userId, updated_at = @now
@@ -169,8 +179,8 @@ export function createPagesRepository(db: Db): PagesRepository {
     setPosition(id, position) {
       q.position.run(position, id);
     },
-    publish(id, fields, userId, now) {
-      q.publish.run({ ...fields, id, userId, now });
+    publish(id, fields, userId, now, publishAt = null) {
+      q.publish.run({ ...fields, id, userId, now, publishAt });
     },
     unpublish(id, userId, now) {
       q.unpublish.run({ id, userId, now });

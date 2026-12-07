@@ -1,12 +1,25 @@
 /**
  * Bulleted, numbered and task (checkbox) lists.
  */
-import { attrInt, type BlockSpec } from '../types.js';
+import { hangingIndent } from '../markdown-syntax.js';
+import { attrInt, type BlockSpec, type DocNode, type MarkdownContext } from '../types.js';
+
+/** Items one per line; an item's further blocks are indented under its marker. */
+function listMarkdown(
+  node: DocNode,
+  ctx: MarkdownContext,
+  marker: (item: DocNode, index: number) => string,
+): string {
+  return (node.content ?? [])
+    .map((item, index) => hangingIndent(ctx.blocks(item), marker(item, index)))
+    .join('\n');
+}
 
 export const bulletList: BlockSpec = {
   type: 'bulletList',
   block: true,
   render: (node, ctx) => `<ul>${ctx.children(node)}</ul>`,
+  markdown: (node, ctx) => listMarkdown(node, ctx, () => '- '),
 };
 
 export const orderedList: BlockSpec = {
@@ -15,6 +28,10 @@ export const orderedList: BlockSpec = {
   render(node, ctx) {
     const start = attrInt(node, 'start', 1, 0, 100_000);
     return `<ol${start === 1 ? '' : ` start="${start}"`}>${ctx.children(node)}</ol>`;
+  },
+  markdown(node, ctx) {
+    const start = attrInt(node, 'start', 1, 0, 100_000);
+    return listMarkdown(node, ctx, (_item, index) => `${start + index}. `);
   },
 };
 
@@ -28,6 +45,8 @@ export const taskList: BlockSpec = {
   type: 'taskList',
   block: true,
   render: (node, ctx) => `<ul class="tasks">${ctx.children(node)}</ul>`,
+  markdown: (node, ctx) =>
+    listMarkdown(node, ctx, (item) => (item.attrs?.checked === true ? '- [x] ' : '- [ ] ')),
 };
 
 /** Readers see the checkbox state but can't change it, so it is disabled. */

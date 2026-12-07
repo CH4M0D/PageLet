@@ -49,5 +49,25 @@ function enhanceMenus(): void {
   });
 }
 
+/**
+ * Dates and times arrive written in UTC (the server doesn't know the
+ * reader's time zone); this rewrites them in the reader's own.
+ */
+function localTimes(): void {
+  const format = new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  });
+  for (const time of document.querySelectorAll<HTMLTimeElement>('time[data-local-time]')) {
+    const ms = Date.parse(time.dateTime);
+    if (!Number.isNaN(ms)) time.textContent = format.format(ms);
+  }
+}
+
 enhancePasswordFields();
 enhanceMenus();
+localTimes();

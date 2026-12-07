@@ -4,9 +4,10 @@
  * and deleting. The block editor (Phase 4) adds /admin/pages/:id/edit.
  */
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
-import { AppError } from '../../shared/errors.js';
+import { AppError, badRequest } from '../../shared/errors.js';
 import { setFlash } from '../../shared/flash.js';
 import { fieldErrors, keepValues, type FieldErrors } from '../../shared/forms.js';
+import type { DocNode } from '../../content/types.js';
 import type { Clock } from '../../shared/time.js';
 import { flattenTree, type TreeNode } from '../../shared/tree.js';
 import { currentUser } from '../auth/session.js';
@@ -15,8 +16,41 @@ import type { SpacesService } from '../spaces/spaces.service.js';
 import { pageState } from './page-state.js';
 import type { Page, PageSummary } from './pages.repository.js';
 import type { TagsService } from '../tags/tags.service.js';
-import { moveBody, newPageForm, nudgeForm, pageSettingsForm } from './pages.schemas.js';
+import { readUploads, type UploadedFile } from '../../shared/uploads.js';
+import { fromMarkdown } from '../../content/markdown-import.js';
+import { toMarkdown } from '../../content/markdown-export.js';
+import { importForm, moveBody, newPageForm, nudgeForm, pageSettingsForm } from './pages.schemas.js';
 import type { PagesService } from './pages.service.js';
+
+/** Markdown files: each at most 2 MB, at most 20 in one go. */
+export const MARKDOWN_MAX_BYTES = 2 * 1024 * 1024;
+const MARKDOWN_MAX_FILES = 20;
+
+/** One uploaded file → a page's title, description and content. */
+function readMarkdownFile(file: UploadedFile): {
+  title: string;
+  description: string;
+  doc: DocNode;
+} {
+  const name = file.filename.split(/[\\/]/).pop() ?? '';
+  if (!/\.(md|markdown|txt)$/i.test(name)) {
+    throw badRequest('importMd.errors.notMarkdown', { params: { name } });
+  }
+  let source: string;
+  try {
+    source = new TextDecoder('utf-8', { fatal: true }).decode(file.data);
+  } catch {
+    throw badRequest('importMd.errors.notText', { params: { name } });
+  }
+  const page = fromMarkdown(source);
+  // No title in the file: use its name, "linux-basics.md" → "linux basics".
+  const fallback = name
+    .replace(/\.[^.]+$/, '')
+    .replace(/[-_]+/g, ' ')
+    .trim()
+    .slice(0, 150);
+  return { ...page, title: page.title ?? (fallback || 'Untitled') };
+}
 
 type AdminNode = TreeNode<PageSummary> & { state: string; children: AdminNode[] };
 
@@ -38,11 +72,12 @@ export function pagesRoutes(deps: {
   const renderTree = (
     reply: FastifyReply,
     spaceId: number,
-    form: { values?: Record<string, string>; errors?: FieldErrors } = {},
+    form: { values?: Record<string, string>; errors?: FieldErrors; importError?: string } = {},
+    status?: number,
   ) => {
     const space = spaces.get(spaceId);
     const tree = withState(pages.tree(space.id), deps.clock());
-    return reply.status(form.errors ? 400 : 200).view('admin/pages/tree.eta', {
+    return reply.status(status ?? (form.errors ? 400 : 200)).view('admin/pages/tree.eta', {
       space,
       tree,
       // Choices for "Put it under", indented by depth.
@@ -53,6 +88,8 @@ export function pagesRoutes(deps: {
       })),
       values: form.values ?? {},
       errors: form.errors ?? {},
+      importError: form.importError ?? '',
+      importMaxMb: MARKDOWN_MAX_BYTES / (1024 * 1024),
     });
   };
 
@@ -167,6 +204,49 @@ export function pagesRoutes(deps: {
       pages.delete(currentUser(request), page.id);
       setFlash(reply, 'pages.deleted');
       return reply.redirect(`/admin/spaces/${page.spaceId}/pages`, 303);
+    });
+
+    // The saved draft as a Markdown file (what the editor shows, published or not).
+    app.get('/pages/:id/export.md', async (request, reply) => {
+      const page = pages.get(idParam.parse(request.params).id);
+      return reply
+        .type('text/markdown; charset=utf-8')
+        .header('content-disposition', `attachment; filename="${page.slug}.md"`)
+        .send(toMarkdown(page.draftJson, { title: page.title, description: page.description }));
+    });
+
+    // Markdown files become new draft pages, side by side under the chosen parent.
+    app.post('/spaces/:id/import', { config: { multipartForm: true } }, async (request, reply) => {
+      const user = currentUser(request);
+      const spaceId = idParam.parse(request.params).id;
+      const t = reply.locals?.t;
+      try {
+        const uploads = await readUploads(request, {
+          maxBytes: MARKDOWN_MAX_BYTES,
+          maxFiles: MARKDOWN_MAX_FILES,
+        });
+        const parentId = importForm.parse(uploads.fields).parentId;
+        if (uploads.files.length === 0) throw badRequest('importMd.errors.noFile');
+        const items = uploads.files.map((file) => readMarkdownFile(file));
+        const ids = pages.importPages(user, { spaceId, parentId }, items);
+        setFlash(reply, 'importMd.imported');
+        return await reply.redirect(
+          ids.length === 1
+            ? `/admin/pages/${String(ids[0])}/edit`
+            : `/admin/spaces/${spaceId}/pages`,
+          303,
+        );
+      } catch (error) {
+        if (!(error instanceof AppError) || !t || error.code === 'FORBIDDEN') throw error;
+        // The upload limits speak of images; these are Markdown files.
+        const key =
+          error.messageKey === 'media.errors.tooLarge'
+            ? 'importMd.errors.tooLarge'
+            : error.messageKey === 'media.errors.tooMany'
+              ? 'importMd.errors.tooMany'
+              : error.messageKey;
+        return renderTree(reply, spaceId, { importError: t(key, error.params) }, error.status);
+      }
     });
 
     // JSON, for drag and drop.
