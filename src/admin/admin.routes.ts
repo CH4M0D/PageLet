@@ -13,6 +13,8 @@ import type { MediaService } from '../modules/media/media.service.js';
 import type { SettingsService } from '../modules/settings/settings.service.js';
 import { requireUser } from '../modules/auth/session.js';
 import { editorRoutes } from '../modules/pages/editor.routes.js';
+import { historyRoutes } from '../modules/pages/history.routes.js';
+import { previewRoutes } from '../modules/pages/preview.routes.js';
 import { pagesRoutes } from '../modules/pages/pages.routes.js';
 import type { PagesService } from '../modules/pages/pages.service.js';
 import { spacesRoutes } from '../modules/spaces/spaces.routes.js';
@@ -21,6 +23,7 @@ import type { SpacesService } from '../modules/spaces/spaces.service.js';
 import { accountRoutes } from '../modules/users/account.routes.js';
 import type { AccountService } from '../modules/users/account.service.js';
 import type { Clock } from '../shared/time.js';
+import type { PublicService } from '../web/public.service.js';
 import type { DashboardService } from './dashboard.service.js';
 
 export interface AdminDeps {
@@ -32,6 +35,7 @@ export interface AdminDeps {
   tags: TagsService;
   media: MediaService;
   settings: SettingsService;
+  publicSite: PublicService;
   clock: Clock;
 }
 
@@ -60,6 +64,8 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
     await app.register(spacesRoutes(deps));
     await app.register(pagesRoutes(deps));
     await app.register(editorRoutes(deps));
+    await app.register(historyRoutes(deps));
+    await app.register(previewRoutes(deps));
     await app.register(mediaRoutes(deps));
   };
 }

@@ -8,6 +8,7 @@
  */
 import { escapeHtml } from '../../shared/html.js';
 import { CODE_LANGUAGES, codeLanguage } from '../languages.js';
+import { fenceFor } from '../markdown-syntax.js';
 import { attrString, type BlockSpec } from '../types.js';
 
 export { CODE_LANGUAGES, codeLanguage };
@@ -29,5 +30,16 @@ export const codeBlock: BlockSpec = {
       highlighted ??
       `<pre class="code__pre"><code class="language-${language}">${escapeHtml(code)}</code></pre>`;
     return `<figure class="code" data-language="${language}">${header}${body}</figure>`;
+  },
+  /** A fenced block: ```bash title="setup.sh" */
+  markdown(node, ctx) {
+    const language = codeLanguage(attrString(node, 'language'));
+    const filename = attrString(node, 'filename').trim().slice(0, 200).replace(/"/g, '');
+    const code = ctx.text(node);
+    const fence = fenceFor(code, '`', 3);
+    const info =
+      (language === 'plaintext' ? '' : language) +
+      (filename ? `${language === 'plaintext' ? 'text' : ''} title="${filename}"` : '');
+    return `${fence}${info}\n${code}${code.endsWith('\n') || code === '' ? '' : '\n'}${fence}`;
   },
 };

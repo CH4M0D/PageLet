@@ -13,6 +13,7 @@ import { blockItems } from './blocks.js';
 import { editorExtensions } from './extensions.js';
 import { createFormatBar } from './format-bar.js';
 import { createMediaPicker } from './media-picker.js';
+import { createScheduleDialog, formatDateTime } from './schedule.js';
 import {
   imageFiles,
   uploadImage,
@@ -53,6 +54,8 @@ function start(root: HTMLElement): void {
   const message = $('[data-message]', HTMLElement);
   const publishButton = $('[data-publish]', HTMLButtonElement);
   const unpublishButton = $('[data-unpublish]', HTMLButtonElement);
+  const scheduleButton = $('[data-schedule-open]', HTMLButtonElement);
+  const previewLink = $('[data-preview]', HTMLAnchorElement);
   const viewLink = $('[data-view]', HTMLAnchorElement);
 
   const notice = $('[data-notice]', HTMLElement);
@@ -80,11 +83,18 @@ function start(root: HTMLElement): void {
   };
 
   let state: PageStatus['state'] = 'draft';
+  let publishAt: number | null = null;
   /** The publish button says what it would do, or that there's nothing to do. */
   const labelPublishButton = (hasUnsavedEdits: boolean): void => {
     const upToDate = state === 'published' && !hasUnsavedEdits;
     publishButton.textContent = label(
-      state === 'draft' ? 'publish' : upToDate ? 'upToDate' : 'publishChanges',
+      state === 'draft'
+        ? 'publish'
+        : state === 'scheduled'
+          ? 'publishNow'
+          : upToDate
+            ? 'upToDate'
+            : 'publishChanges',
     );
     publishButton.disabled = upToDate;
   };
@@ -92,12 +102,20 @@ function start(root: HTMLElement): void {
   const showState = (status: PageStatus): void => {
     version = status.version;
     state = status.state;
-    stateLabel.className = `status status--${status.state}`;
-    stateLabel.textContent = stateLabels[status.state] ?? status.state;
-    const published = status.state !== 'draft';
+    publishAt = status.publishAt;
+    const scheduled = state === 'scheduled' && publishAt !== null;
+    stateLabel.className = `status status--${state}`;
+    stateLabel.textContent =
+      (stateLabels[state] ?? state) + (scheduled ? ` · ${formatDateTime(publishAt ?? 0)}` : '');
     labelPublishButton(false);
-    unpublishButton.hidden = !published;
-    viewLink.hidden = !published;
+    // Readers can see the page only when it is live; a scheduled page isn't yet.
+    const live = state === 'published' || state === 'changes';
+    unpublishButton.hidden = state === 'draft';
+    unpublishButton.textContent = label(state === 'scheduled' ? 'cancelSchedule' : 'unpublish');
+    viewLink.hidden = !live;
+    // A live page can't be scheduled: that would hide it until the chosen time.
+    scheduleButton.hidden = live;
+    scheduleButton.textContent = label(state === 'scheduled' ? 'schedule.change' : 'schedule.open');
   };
 
   // Images: chosen in a dialog from the "/" menu, or dropped or pasted in.
@@ -256,6 +274,7 @@ function start(root: HTMLElement): void {
   const act = async (action: 'publish' | 'unpublish'): Promise<void> => {
     showMessage('');
     hideNotice();
+    const wasScheduled = state === 'scheduled';
     const button = action === 'publish' ? publishButton : unpublishButton;
     const idleText = button.textContent;
     button.textContent = label(action === 'publish' ? 'publishing' : 'unpublishing');
@@ -267,7 +286,13 @@ function start(root: HTMLElement): void {
       button.textContent = idleText;
       showState(await callApi<PageStatus>('POST', `/admin/api/pages/${pageId}/${action}`, csrf));
       showNotice(
-        label(action === 'publish' ? 'publishedNow' : 'unpublishedNow'),
+        label(
+          action === 'publish'
+            ? 'publishedNow'
+            : wasScheduled
+              ? 'scheduleCancelled'
+              : 'unpublishedNow',
+        ),
         action === 'publish',
       );
     } catch (error) {
@@ -283,6 +308,38 @@ function start(root: HTMLElement): void {
   publishButton.addEventListener('click', () => void act('publish'));
   unpublishButton.addEventListener('click', () => void act('unpublish'));
 
+  const schedule = createScheduleDialog({
+    dialog: $('[data-schedule-dialog]', HTMLDialogElement),
+    label,
+    submit: async (at) => {
+      // What gets scheduled is the saved draft, so save first.
+      await autosave.flush();
+      showState(
+        await callApi<PageStatus>('POST', `/admin/api/pages/${pageId}/schedule`, csrf, { at }),
+      );
+      showMessage('');
+      showNotice(label('scheduledNow').replace('{date}', formatDateTime(at)), false);
+    },
+  });
+  scheduleButton.addEventListener('click', () => {
+    hideNotice();
+    schedule.open(publishAt);
+  });
+
+  // The preview shows the saved draft: save first. The tab is opened right
+  // away (browsers block pop-ups opened later) and pointed at the preview after.
+  previewLink.addEventListener('click', (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const tab = window.open('', '_blank');
+    const go = (): void => {
+      if (!tab) window.location.assign(previewLink.href);
+      else tab.location.href = previewLink.href;
+    };
+    if (tab) tab.opener = null;
+    autosave.flush().then(go, go);
+  });
+
   document.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
       event.preventDefault();
@@ -290,7 +347,11 @@ function start(root: HTMLElement): void {
     }
   });
 
-  showState({ state: (data.state ?? 'draft') as PageStatus['state'], version });
+  showState({
+    state: (data.state ?? 'draft') as PageStatus['state'],
+    version,
+    publishAt: data.publishAt ? Number(data.publishAt) : null,
+  });
   saveStatus.textContent = label('status.saved');
   // Start where writing starts: an empty title first, then empty content.
   if (title.value === '') title.focus();

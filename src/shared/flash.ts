@@ -23,6 +23,8 @@ const FLASH_KEYS = [
   'pages.published',
   'pages.unpublished',
   'pages.deleted',
+  'history.restored',
+  'importMd.imported',
   'media.uploaded',
   'media.saved',
   'media.deleted',

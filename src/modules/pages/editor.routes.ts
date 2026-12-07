@@ -13,7 +13,7 @@ import { currentUser } from '../auth/session.js';
 import { idParam } from '../spaces/spaces.schemas.js';
 import type { SpacesService } from '../spaces/spaces.service.js';
 import { pageState } from './page-state.js';
-import { draftBody } from './pages.schemas.js';
+import { draftBody, scheduleBody } from './pages.schemas.js';
 import type { PagesService } from './pages.service.js';
 
 export function editorRoutes(deps: {
@@ -26,7 +26,11 @@ export function editorRoutes(deps: {
   /** What the editor needs to show the page's status after a change. */
   const status = (id: number) => {
     const page = pages.get(id);
-    return { state: pageState(page, deps.clock()), version: page.draftUpdatedAt };
+    return {
+      state: pageState(page, deps.clock()),
+      version: page.draftUpdatedAt,
+      publishAt: page.publishAt,
+    };
   };
 
   return async (app) => {
@@ -66,6 +70,12 @@ export function editorRoutes(deps: {
     app.post('/api/pages/:id/publish', async (request) => {
       const { id } = idParam.parse(request.params);
       pages.publish(currentUser(request), id);
+      return status(id);
+    });
+
+    app.post('/api/pages/:id/schedule', async (request) => {
+      const { id } = idParam.parse(request.params);
+      pages.schedule(currentUser(request), id, scheduleBody.parse(request.body).at);
       return status(id);
     });
 

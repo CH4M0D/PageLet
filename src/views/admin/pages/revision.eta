@@ -1,0 +1,26 @@
+<% layout('/layouts/admin', { title: it.t('history.version', { title: it.revision.title || it.t('history.untitled') }) }) %>
+<p class="crumbs"><a href="/admin/pages/<%= it.page.id %>/edit"><%= it.page.title || it.t('history.untitled') %></a> / <a href="/admin/pages/<%= it.page.id %>/history"><%= it.t('history.heading') %></a></p>
+<div class="page-header">
+  <h1><%= it.revision.title || it.t('history.untitled') %></h1>
+</div>
+<p class="muted"><%= it.t('history.publishedLabel') %> <%~ include('/partials/datetime', { ms: it.revision.createdAt, lang: it.lang }) %> · <%= it.revision.authorName || it.t('history.formerUser') %></p>
+
+<section class="panel" aria-labelledby="restore-title">
+  <h2 id="restore-title"><%= it.t('history.restore.title') %></h2>
+  <p><%= it.t('history.restore.hint') %></p>
+  <form method="post" action="/admin/pages/<%= it.page.id %>/history/<%= it.revision.id %>/restore">
+    <%~ include('/partials/csrf', it) %>
+    <div class="form__actions">
+      <button class="button button--primary" type="submit"><%= it.t('history.restore.button') %></button>
+      <a class="button" href="/admin/pages/<%= it.page.id %>/history"><%= it.t('history.back') %></a>
+    </div>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="content-title">
+  <h2 id="content-title" class="visually-hidden"><%= it.t('history.content') %></h2>
+  <% if (it.revision.description) { %><p class="lead"><%= it.revision.description %></p><% } %>
+  <div class="preview-frame content">
+    <%~ it.html %>
+  </div>
+</section>

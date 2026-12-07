@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { pageState } from '../../src/modules/pages/page-state.js';
+import { SCHEDULE_MAX_AHEAD } from '../../src/modules/pages/pages.service.js';
 import { REVISIONS_KEPT } from '../../src/modules/revisions/revisions.repository.js';
 import { AppError } from '../../src/shared/errors.js';
+import { HOUR } from '../../src/shared/time.js';
 import { createContent } from '../helpers/content.js';
 
 const titles = (nodes: { title: string }[]) => nodes.map((n) => n.title);
@@ -191,6 +194,145 @@ describe('pages: publishing', () => {
     expect(c.pages.get(page).publishedTitle).toBe('Old title');
     c.pages.publish(c.owner, page);
     expect(c.pages.get(page).publishedTitle).toBe('New title');
+  });
+});
+
+describe('pages: scheduling', () => {
+  const setup = async () => {
+    const c = await createContent();
+    const { id } = c.space('Guides');
+    const page = c.page(id, 'Launch', { text: 'Big news', publish: false });
+    const visible = () => c.publicSite.visible({ signedIn: false }).has(page);
+    return { c, page, visible };
+  };
+
+  it('goes live by itself when the time comes, dated then', async () => {
+    const { c, page, visible } = await setup();
+    const at = c.clock() + HOUR;
+    c.pages.schedule(c.owner, page, at);
+    expect(pageState(c.pages.get(page), c.clock())).toBe('scheduled');
+    expect(visible()).toBe(false);
+    expect(c.revisions.count(page)).toBe(1);
+
+    c.clock.advance(HOUR);
+    expect(visible()).toBe(true);
+    expect(c.publicSite.visible({ signedIn: false }).get(page)?.publishedAt).toBe(at);
+    expect(pageState(c.pages.get(page), c.clock())).toBe('published');
+  });
+
+  it('shows edits made after scheduling as unpublished changes once live', async () => {
+    const { c, page } = await setup();
+    c.pages.schedule(c.owner, page, c.clock() + HOUR);
+    c.clock.advance(1000);
+    c.pages.saveDraft(c.owner, page, { title: 'Launch', description: '', doc: { type: 'doc' } });
+    c.clock.advance(HOUR);
+    expect(pageState(c.pages.get(page), c.clock())).toBe('changes');
+  });
+
+  it('refuses to schedule a live page, or a time in the past', async () => {
+    const { c, page } = await setup();
+    expect(() => {
+      c.pages.schedule(c.owner, page, c.clock() - 1);
+    }).toThrow(expect.objectContaining({ messageKey: 'pages.errors.scheduleInPast' }));
+    expect(() => {
+      c.pages.schedule(c.owner, page, c.clock() + SCHEDULE_MAX_AHEAD + 1);
+    }).toThrow(expect.objectContaining({ messageKey: 'pages.errors.scheduleTooFar' }));
+    c.pages.publish(c.owner, page);
+    expect(() => {
+      c.pages.schedule(c.owner, page, c.clock() + HOUR);
+    }).toThrow(
+      expect.objectContaining({ code: 'BAD_REQUEST', messageKey: 'pages.errors.alreadyLive' }),
+    );
+  });
+
+  it('can be moved, published now, or cancelled', async () => {
+    const { c, page, visible } = await setup();
+    c.pages.schedule(c.owner, page, c.clock() + HOUR);
+    c.pages.schedule(c.owner, page, c.clock() + 2 * HOUR);
+    expect(c.pages.get(page).publishAt).toBe(c.clock() + 2 * HOUR);
+    c.pages.publish(c.owner, page);
+    expect(c.pages.get(page).publishAt).toBeNull();
+    expect(visible()).toBe(true);
+
+    c.pages.unpublish(c.owner, page);
+    c.pages.schedule(c.owner, page, c.clock() + HOUR);
+    c.pages.unpublish(c.owner, page);
+    c.clock.advance(2 * HOUR);
+    expect(visible()).toBe(false);
+  });
+});
+
+describe('pages: history', () => {
+  it('lists published versions newest first, with who published them', async () => {
+    const c = await createContent();
+    const { id } = c.space('Guides');
+    const page = c.page(id, 'First');
+    c.clock.advance(1000);
+    c.pages.updateMeta(c.owner, page, { title: 'Second', slug: 'first', description: '' });
+    c.pages.publish(c.editor, page);
+    const history = c.pages.history(page);
+    expect(history.map((r) => r.title)).toEqual(['Second', 'First']);
+    expect(history[0]?.authorName).toBeTypeOf('string');
+  });
+
+  it('restores an old version into the draft, leaving the live page alone', async () => {
+    const c = await createContent();
+    const { id } = c.space('Guides');
+    const page = c.page(id, 'Guide', { text: 'Version one' });
+    const [first] = c.pages.history(page);
+    c.clock.advance(1000);
+    c.pages.saveDraft(c.owner, page, {
+      title: 'Guide v2',
+      description: 'New',
+      doc: {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Two' }] }],
+      },
+    });
+    c.pages.publish(c.owner, page);
+
+    c.clock.advance(1000);
+    c.pages.restore(c.owner, page, first?.id ?? 0);
+    const restored = c.pages.get(page);
+    expect(restored.title).toBe('Guide');
+    expect(restored.description).toBe('');
+    expect(c.pages.renderDraft(page).html).toBe('<p>Version one</p>');
+    expect(restored.publishedTitle).toBe('Guide v2');
+    expect(pageState(restored, c.clock())).toBe('changes');
+  });
+
+  it("won't show or restore another page's version", async () => {
+    const c = await createContent();
+    const { id } = c.space('Guides');
+    const a = c.page(id, 'A');
+    const b = c.page(id, 'B');
+    const [revisionOfB] = c.pages.history(b);
+    expect(() => c.pages.revision(a, revisionOfB?.id ?? 0)).toThrow(
+      expect.objectContaining({ code: 'NOT_FOUND' }),
+    );
+    expect(() => {
+      c.pages.restore(c.owner, a, revisionOfB?.id ?? 0);
+    }).toThrow(expect.objectContaining({ code: 'NOT_FOUND' }));
+  });
+});
+
+describe('pages: import', () => {
+  it('creates all the pages or none', async () => {
+    const c = await createContent();
+    const { id } = c.space('Guides');
+    const doc = { type: 'doc', content: [] };
+    const ids = c.pages.importPages(c.owner, { spaceId: id, parentId: null }, [
+      { title: 'One', description: '', doc },
+      { title: 'Two', description: 'Second', doc },
+    ]);
+    expect(ids).toHaveLength(2);
+    expect(c.pages.get(ids[1] ?? 0).description).toBe('Second');
+    expect(() =>
+      c.pages.importPages(c.owner, { spaceId: id, parentId: 9999 }, [
+        { title: 'Three', description: '', doc },
+      ]),
+    ).toThrow(AppError);
+    expect(titles(c.pages.tree(id))).toEqual(['One', 'Two']);
   });
 });
 

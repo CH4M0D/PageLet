@@ -7,6 +7,7 @@
   data-page-id="<%= it.page.id %>"
   data-version="<%= it.page.draftUpdatedAt %>"
   data-state="<%= it.state %>"
+  data-publish-at="<%= it.page.publishAt ?? '' %>"
   data-public-path="<%= it.publicPath %>"
   data-csrf="<%= it.csrfToken %>"
   data-doc="<%= it.doc %>"
@@ -19,9 +20,18 @@
     <span class="status status--<%= it.state %>" data-state-label><%= it.t('pages.status.' + it.state) %></span>
     <span class="editor-bar__save" role="status" aria-live="polite" data-save-status></span>
     <span class="editor-bar__actions">
-      <a class="button button--small" href="/admin/pages/<%= it.page.id %>"><%= it.t('editor.settings') %></a>
-      <a class="button button--small" href="<%= it.publicPath %>" data-view<% if (it.page.status !== 'published') { %> hidden<% } %>><%= it.t('editor.view') %></a>
-      <button class="button button--small" type="button" data-unpublish<% if (it.page.status !== 'published') { %> hidden<% } %>><%= it.t('editor.unpublish') %></button>
+      <details class="menu">
+        <summary class="button button--small menu__button"><%= it.t('editor.more') %></summary>
+        <div class="menu__panel">
+          <a href="/admin/pages/<%= it.page.id %>"><%= it.t('editor.settings') %></a>
+          <a href="/admin/pages/<%= it.page.id %>/history"><%= it.t('editor.history') %></a>
+          <a href="/admin/pages/<%= it.page.id %>/export.md" download><%= it.t('editor.exportMarkdown') %></a>
+        </div>
+      </details>
+      <a class="button button--small" href="/admin/pages/<%= it.page.id %>/preview" target="_blank" data-preview><%= it.t('editor.preview') %></a>
+      <a class="button button--small" href="<%= it.publicPath %>" data-view<% if (it.state === 'draft' || it.state === 'scheduled') { %> hidden<% } %>><%= it.t('editor.view') %></a>
+      <button class="button button--small" type="button" data-unpublish<% if (it.page.status !== 'published') { %> hidden<% } %>><%= it.state === 'scheduled' ? it.t('editor.cancelSchedule') : it.t('editor.unpublish') %></button>
+      <button class="button button--small" type="button" data-schedule-open<% if (it.state !== 'draft' && it.state !== 'scheduled') { %> hidden<% } %>><%= it.t('editor.schedule.open') %></button>
       <button class="button button--small button--primary" type="button" data-publish><%= it.state === 'draft' ? it.t('editor.publish') : it.t('editor.publishChanges') %></button>
     </span>
     <div class="editor__blockbar" role="toolbar" aria-label="<%= it.t('editor.block.label') %>" data-block-bar hidden></div>
@@ -39,4 +49,21 @@
 
   <div class="editor__surface content" data-editor-surface></div>
   <p class="muted editor__help"><%= it.t('editor.shortcuts') %></p>
+
+  <dialog class="schedule-dialog" aria-labelledby="schedule-title" data-schedule-dialog>
+    <form method="dialog" data-schedule-form>
+      <h2 id="schedule-title"><%= it.t('editor.schedule.title') %></h2>
+      <p class="muted"><%= it.t('editor.schedule.hint') %></p>
+      <div class="field">
+        <label class="field__label" for="schedule-at"><%= it.t('editor.schedule.when') %></label>
+        <input class="input" type="datetime-local" id="schedule-at" required data-schedule-at>
+        <p class="field__hint" data-schedule-zone></p>
+      </div>
+      <p class="field__error" role="alert" data-schedule-error hidden></p>
+      <div class="form__actions">
+        <button class="button button--primary" type="submit" data-schedule-submit><%= it.t('editor.schedule.submit') %></button>
+        <button class="button" type="button" data-schedule-cancel><%= it.t('common.cancel') %></button>
+      </div>
+    </form>
+  </dialog>
 </div>

@@ -268,8 +268,17 @@
       "titleRequired": "Give the page a title before publishing it.",
       "slugTaken": "Another page at this level already uses this web address.",
       "badParent": "That parent page isn't in this space.",
-      "moveIntoItself": "A page can't go inside itself or one of its own pages."
-    }
+      "moveIntoItself": "A page can't go inside itself or one of its own pages.",
+      "alreadyLive": "This page is already live, so it can't be scheduled. Publish your changes now instead, or unpublish it first.",
+      "scheduleInPast": "Choose a time in the future.",
+      "scheduleTooFar": "Choose a time within the next two years."
+    },
+    "publishNow": "Publish now",
+    "cancelSchedule": "Cancel schedule",
+    "scheduledFor": "Goes live on",
+    "openPreview": "Preview",
+    "history": "History",
+    "exportMarkdown": "Export Markdown"
   },
   "media": {
     "title": "Media",
@@ -419,7 +428,25 @@
       "widthWide": "Wide",
       "widthFull": "Full"
     },
-    "shortcuts": "Tip: select text to format it. Alt+Shift+↑ and Alt+Shift+↓ move the current block. Ctrl+S saves now."
+    "shortcuts": "Tip: select text to format it. Alt+Shift+↑ and Alt+Shift+↓ move the current block. Ctrl+S saves now.",
+    "more": "More",
+    "history": "History",
+    "exportMarkdown": "Export Markdown",
+    "preview": "Preview",
+    "publishNow": "Publish now",
+    "cancelSchedule": "Cancel schedule",
+    "scheduledNow": "Scheduled. The page goes live on {date}.",
+    "scheduleCancelled": "Schedule cancelled. The page is a draft again.",
+    "schedule": {
+      "open": "Schedule…",
+      "change": "Change time…",
+      "title": "Schedule this page",
+      "hint": "The page goes live by itself at the time you choose. It shows the content as it is now; to include later edits, schedule it again.",
+      "when": "Go live on",
+      "zone": "Time zone: {zone}",
+      "invalid": "Choose a date and a time.",
+      "submit": "Schedule"
+    }
   },
   "content": {
     "anchor": "Link to this section",
@@ -567,6 +594,47 @@
     "readingMinutes": {
       "one": "{count} min read",
       "other": "{count} min read"
+    }
+  },
+  "history": {
+    "title": "History of {title}",
+    "heading": "History",
+    "intro": "Every time this page is published or scheduled, that version is kept here. The newest {count} are kept.",
+    "empty": "This page hasn't been published yet, so it has no history.",
+    "untitled": "Untitled",
+    "formerUser": "Removed user",
+    "publishedLabel": "Published",
+    "version": "Version of {title}",
+    "content": "Content",
+    "back": "Back to history",
+    "current": {
+      "live": "Live",
+      "scheduled": "Scheduled"
+    },
+    "restore": {
+      "title": "Restore this version",
+      "hint": "This replaces the draft in the editor with this version. Readers keep seeing the live page until you publish.",
+      "button": "Restore to draft"
+    },
+    "restored": "Version restored to the draft. Publish it when you're ready."
+  },
+  "preview": {
+    "banner": "Preview.",
+    "hint": "This is the saved draft; readers can't see it until it's published.",
+    "back": "Back to the editor"
+  },
+  "importMd": {
+    "title": "Import Markdown",
+    "hint": "Each file becomes a new draft page. Front matter (title, description), tables, task lists and GitHub alerts are understood. At most {max} MB per file.",
+    "files": "Markdown files",
+    "submit": "Import",
+    "imported": "Imported. New pages are drafts until you publish them.",
+    "errors": {
+      "noFile": "Choose one or more Markdown files first.",
+      "notMarkdown": "“{name}” isn't a Markdown file. Use files ending in .md, .markdown or .txt.",
+      "notText": "“{name}” isn't readable text. Save it as UTF-8 and try again.",
+      "tooLarge": "A file is larger than {max} MB.",
+      "tooMany": "Import at most {max} files at a time."
     }
   }
 }

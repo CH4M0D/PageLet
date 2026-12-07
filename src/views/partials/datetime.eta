@@ -1,0 +1,5 @@
+<%
+  /* A date and time. Written in UTC here; admin.js rewrites it in the reader
+     own time zone (both show the zone, so neither can be misread).
+     Args: ms, lang */
+%><time datetime="<%= new Date(it.ms).toISOString() %>" data-local-time><%= new Intl.DateTimeFormat(it.lang, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC', timeZoneName: 'short' }).format(it.ms) %></time>

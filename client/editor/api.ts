@@ -6,6 +6,8 @@ import { ConflictError } from './autosave.js';
 export interface PageStatus {
   state: 'draft' | 'published' | 'changes' | 'scheduled';
   version: number;
+  /** When a scheduled page goes live (ms since 1970), or null. */
+  publishAt: number | null;
 }
 
 /** An error the server explained, with a message ready to show. */

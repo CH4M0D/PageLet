@@ -226,7 +226,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(setupRoutes({ setup, auth }));
   await app.register(authRoutes(auth));
   await app.register(
-    adminRoutes({ auth, account, dashboard, spaces, pages, tags, media, settings, clock }),
+    adminRoutes({
+      auth,
+      account,
+      dashboard,
+      spaces,
+      pages,
+      tags,
+      media,
+      settings,
+      publicSite,
+      clock,
+    }),
     {
       prefix: '/admin',
     },

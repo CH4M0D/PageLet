@@ -36,3 +36,29 @@
     <div class="form__actions"><button class="button button--primary" type="submit"><%= it.t('pages.create') %></button></div>
   </form>
 </section>
+
+<section class="panel" aria-labelledby="import-title">
+  <h2 id="import-title"><%= it.t('importMd.title') %></h2>
+  <p class="muted"><%= it.t('importMd.hint', { max: it.importMaxMb }) %></p>
+  <% if (it.importError) { %><p class="alert alert--danger" role="alert"><%= it.importError %></p><% } %>
+  <%/* The CSRF token must be the first field: it is checked before any file is read. */%>
+  <form class="form" method="post" action="/admin/spaces/<%= it.space.id %>/import" enctype="multipart/form-data">
+    <%~ include('/partials/csrf', it) %>
+    <div class="field">
+      <label class="field__label" for="import-files"><%= it.t('importMd.files') %></label>
+      <input class="input" type="file" id="import-files" name="files" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple required>
+    </div>
+    <% if (it.parents.length) { %>
+    <div class="field">
+      <label class="field__label" for="import-parent"><%= it.t('pages.newParent') %></label>
+      <select class="input" id="import-parent" name="parentId">
+        <option value=""><%= it.t('pages.topLevel') %></option>
+        <% it.parents.forEach(function (p) { %>
+        <option value="<%= p.id %>"><%= '  '.repeat(p.depth) %><%= p.title %></option>
+        <% }) %>
+      </select>
+    </div>
+    <% } %>
+    <div class="form__actions"><button class="button" type="submit"><%= it.t('importMd.submit') %></button></div>
+  </form>
+</section>

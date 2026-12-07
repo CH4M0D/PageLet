@@ -1,0 +1,20 @@
+<% layout('/layouts/admin', { title: it.t('history.title', { title: it.page.title || it.t('history.untitled') }) }) %>
+<p class="crumbs"><a href="/admin/spaces/<%= it.space.id %>/pages"><%= it.space.title %></a> / <a href="/admin/pages/<%= it.page.id %>/edit"><%= it.page.title || it.t('history.untitled') %></a></p>
+<h1><%= it.t('history.heading') %></h1>
+<p class="muted"><%= it.t('history.intro', { count: it.kept }) %></p>
+
+<% if (it.revisions.length === 0) { %>
+<p class="panel"><%= it.t('history.empty') %></p>
+<% } else { %>
+<ol class="history">
+  <% it.revisions.forEach(function (revision, index) { %>
+  <li class="history__item">
+    <a class="history__link" href="/admin/pages/<%= it.page.id %>/history/<%= revision.id %>">
+      <span class="history__title"><%= revision.title || it.t('history.untitled') %></span>
+      <span class="history__meta"><%~ include('/partials/datetime', { ms: revision.createdAt, lang: it.lang }) %> · <%= revision.authorName || it.t('history.formerUser') %></span>
+    </a>
+    <% if (index === 0 && it.current) { %><span class="status status--<%= it.current %>"><%= it.t('history.current.' + it.current) %></span><% } %>
+  </li>
+  <% }) %>
+</ol>
+<% } %>

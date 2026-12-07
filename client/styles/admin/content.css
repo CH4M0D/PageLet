@@ -176,3 +176,42 @@ select.input {
   border-radius: var(--radius);
   max-inline-size: none;
 }
+
+/* Page history: newest version first. */
+.history {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+}
+
+.history__link {
+  display: grid;
+  gap: var(--sp-1);
+  flex: 1;
+  color: inherit;
+  text-decoration: none;
+}
+
+.history__link:hover .history__title {
+  text-decoration: underline;
+}
+
+.history__title {
+  font-weight: 600;
+}
+
+.history__meta {
+  color: var(--c-muted);
+  font-size: var(--fs-sm);
+}

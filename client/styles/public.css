@@ -776,3 +776,17 @@ kbd {
     break-inside: avoid;
   }
 }
+
+/* Only on the admin draft preview. */
+.preview-banner {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-5);
+  background: var(--c-accent);
+  color: var(--c-accent-contrast);
+  font-size: var(--fs-sm);
+}
+
+.preview-banner a {
+  color: inherit;
+  font-weight: 600;
+}
