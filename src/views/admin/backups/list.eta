@@ -1,0 +1,77 @@
+<% layout('/layouts/admin', { title: it.t('backups.title') }) %>
+<h1><%= it.t('backups.title') %></h1>
+<p class="lead"><%= it.t('backups.intro') %></p>
+
+<% if (it.error) { %>
+<p class="alert alert--danger" role="alert"><%= it.error %></p>
+<% } %>
+
+<% if (it.lastRestore) { %>
+<p class="alert <%= it.lastRestore.ok ? 'alert--success' : 'alert--danger' %>" data-restore-result>
+  <% if (it.lastRestore.ok) { %>
+  <%= it.t('backups.lastRestore.ok', { file: it.lastRestore.filename }) %>
+  <% } else { %>
+  <%= it.t('backups.lastRestore.failed', { file: it.lastRestore.filename, reason: it.lastRestore.error }) %>
+  <% } %>
+  (<%~ include('/partials/datetime', { ms: it.lastRestore.at, lang: it.lang }) %>)
+</p>
+<% } %>
+
+<section class="panel" aria-labelledby="now-title">
+  <h2 id="now-title"><%= it.t('backups.now.title') %></h2>
+  <% if (it.last) { %>
+  <p class="alert <%= it.last.status === 'ok' ? 'alert--success' : 'alert--danger' %>" data-last-backup>
+    <% if (it.last.status === 'ok') { %>
+    <%= it.t('backups.last.ok', { kind: it.t('backups.kinds.' + it.last.kind) }) %>
+    <% } else { %>
+    <%= it.t('backups.last.failed', { kind: it.t('backups.kinds.' + it.last.kind), reason: it.last.error }) %>
+    <% } %>
+    <%~ include('/partials/datetime', { ms: it.last.createdAt, lang: it.lang }) %>
+  </p>
+  <% } else { %>
+  <p class="muted"><%= it.t('backups.last.none') %></p>
+  <% } %>
+  <p><%= it.t('backups.now.explain') %></p>
+  <form method="post" action="/admin/backups">
+    <%~ include('/partials/csrf', it) %>
+    <button class="button button--primary" type="submit"><%= it.t('backups.now.submit') %></button>
+  </form>
+</section>
+
+<section class="panel" id="schedule" aria-labelledby="schedule-title">
+  <h2 id="schedule-title"><%= it.t('backups.schedule.title') %></h2>
+  <form class="form" method="post" action="/admin/backups/schedule">
+    <%~ include('/partials/csrf', it) %>
+    <label class="checkbox">
+      <input type="checkbox" name="enabled"<% if (it.schedule.enabled) { %> checked<% } %>>
+      <span><%= it.t('backups.schedule.enabled') %></span>
+    </label>
+    <%~ include('/partials/field', { id: 'keep', name: 'keep', type: 'number', label: it.t('backups.schedule.keep'), hint: it.t('backups.schedule.keepHint'), value: String(it.schedule.keep), required: true, min: 1, max: it.keepMax }) %>
+    <div class="form__actions"><button class="button" type="submit"><%= it.t('common.save') %></button></div>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="list-title">
+  <h2 id="list-title"><%= it.t('backups.list.title') %></h2>
+  <% if (it.backups.length === 0) { %>
+  <p class="muted"><%= it.t('backups.list.empty') %></p>
+  <% } else { %>
+  <ul class="rows">
+    <% it.backups.forEach(function (backup) { %>
+    <li class="rows__item">
+      <div class="rows__main">
+        <p class="rows__title"><%~ include('/partials/datetime', { ms: backup.createdAt, lang: it.lang }) %></p>
+        <p class="rows__meta"><%= it.t('backups.kinds.' + backup.kind) %> · <%= it.formatBytes(backup.size, it.lang) %> · <code><%= backup.filename %></code></p>
+      </div>
+      <div class="rows__actions">
+        <a class="button button--small" href="/admin/backups/<%= backup.filename %>/download" download><%= it.t('backups.list.download') %></a>
+        <% if (it.canRestore) { %>
+        <a class="button button--small" href="/admin/backups/<%= backup.filename %>/restore"><%= it.t('backups.list.restore') %></a>
+        <% } %>
+      </div>
+    </li>
+    <% }) %>
+  </ul>
+  <% } %>
+  <p class="field__hint"><%= it.t('backups.list.where') %></p>
+</section>

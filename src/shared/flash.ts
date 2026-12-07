@@ -39,6 +39,10 @@ const FLASH_KEYS = [
   'appearance.logoRemoved',
   'appearance.faviconSaved',
   'appearance.faviconRemoved',
+  'backups.created',
+  'backups.scheduleSaved',
+  'system.updates.checked',
+  'system.updates.saved',
 ] as const satisfies readonly MessageKey[];
 
 export type FlashKey = (typeof FLASH_KEYS)[number];

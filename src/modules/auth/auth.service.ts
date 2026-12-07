@@ -58,6 +58,8 @@ export interface AuthService {
   isResetTokenValid(token: string): boolean;
   resetPassword(token: string, password: string): Promise<void>;
   deleteExpiredSessions(): number;
+  /** Checks a signed-in person's password again before something drastic (a restore). */
+  confirmPassword(userId: number, password: string): Promise<boolean>;
 }
 
 export interface AuthServiceDeps {
@@ -159,6 +161,11 @@ export function createAuthService({ repository, users, clock }: AuthServiceDeps)
 
     revokeOtherSessions(userId, currentSessionId) {
       repository.deleteSessionsForUser(userId, currentSessionId);
+    },
+
+    async confirmPassword(userId, password) {
+      const user = users.findByIdWithPassword(userId);
+      return user ? verifyPassword(user.passwordHash, password) : false;
     },
 
     async changePassword(userId, current, next, currentSessionId) {

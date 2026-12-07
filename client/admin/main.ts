@@ -100,7 +100,35 @@ function copyButtons(): void {
   }
 }
 
+/**
+ * After a restore the app restarts. Wait until it has gone away and come
+ * back (or a minute has passed), then open the next page.
+ */
+function waitForRestart(): void {
+  const box = document.querySelector<HTMLElement>('[data-wait-restart]');
+  const status = box?.querySelector('[data-wait-status]');
+  if (!box || !status) return;
+  const target = box.dataset.doneUrl ?? '/admin';
+  const started = Date.now();
+  let wentAway = false;
+  const poll = async (): Promise<void> => {
+    const up = await fetch('/healthz', { cache: 'no-store' }).then(
+      (response) => response.ok,
+      () => false,
+    );
+    if (!up) wentAway = true;
+    // The restart takes a moment to begin; don't mistake the old process for the new one.
+    if (up && (wentAway || Date.now() - started > 60_000)) {
+      window.location.assign(target);
+      return;
+    }
+    setTimeout(() => void poll(), 1500);
+  };
+  setTimeout(() => void poll(), 1500);
+}
+
 enhancePasswordFields();
 enhanceMenus();
 localTimes();
 copyButtons();
+waitForRestart();

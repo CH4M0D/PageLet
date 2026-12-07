@@ -20,15 +20,64 @@ interface Step extends ChecklistItem {
   capability?: Capability;
 }
 
+/** A problem or news for the people who can act on it. */
+export interface Notice {
+  id: 'update' | 'backups' | 'disk';
+  label: MessageKey;
+  params?: Record<string, string>;
+  href: string;
+  tone: 'info' | 'danger';
+}
+
+export interface SystemSignals {
+  /** A newer version, if one is out. */
+  update: string | null;
+  backupsOverdue: boolean;
+  lowDisk: boolean;
+}
+
 export interface DashboardService {
   checklist(role: Role): ChecklistItem[];
+  notices(role: Role): Notice[];
 }
 
 export function createDashboardService(deps: {
   repository: DashboardRepository;
   hasLogo: () => boolean;
+  notices: () => SystemSignals;
 }): DashboardService {
   return {
+    notices(role) {
+      const signals = deps.notices();
+      const list: Notice[] = [];
+      if (signals.update && can(role, 'system.view')) {
+        list.push({
+          id: 'update',
+          label: 'admin.dashboard.notices.update',
+          params: { version: signals.update },
+          href: '/admin/system#updates',
+          tone: 'info',
+        });
+      }
+      if (signals.backupsOverdue && can(role, 'backups.manage')) {
+        list.push({
+          id: 'backups',
+          label: 'admin.dashboard.notices.backups',
+          href: '/admin/backups',
+          tone: 'danger',
+        });
+      }
+      if (signals.lowDisk && can(role, 'backups.manage')) {
+        list.push({
+          id: 'disk',
+          label: 'admin.dashboard.notices.disk',
+          href: can(role, 'system.view') ? '/admin/system' : '/admin/backups',
+          tone: 'danger',
+        });
+      }
+      return list;
+    },
+
     checklist(role) {
       const counts = deps.repository.counts();
       const steps: Step[] = [
@@ -62,6 +111,8 @@ export function createDashboardService(deps: {
           id: 'backups',
           label: 'admin.dashboard.steps.backups',
           done: counts.successfulBackups > 0,
+          href: '/admin/backups',
+          capability: 'backups.manage',
         },
       ];
       return steps.map(({ capability, href, ...item }) =>

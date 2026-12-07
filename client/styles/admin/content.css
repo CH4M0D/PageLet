@@ -234,3 +234,51 @@ select.input {
   color: var(--c-muted);
   font-size: var(--fs-sm);
 }
+
+/* A form set apart from what comes before it (a warning, another form). */
+.form--apart {
+  margin-block-start: var(--sp-5);
+}
+
+/* Label–value pairs (System screen, a backup's details). */
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--sp-2) var(--sp-5);
+  margin: 0 0 var(--sp-4);
+}
+
+.facts dt {
+  color: var(--c-muted);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .facts {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .facts dd {
+    margin-block-end: var(--sp-2);
+  }
+}
+
+.release-notes {
+  margin-block: var(--sp-3);
+}
+
+.release-notes__text {
+  max-block-size: 20rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  padding: var(--sp-3);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+}

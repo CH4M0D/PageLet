@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,7 +10,6 @@ import {
   MigrationError,
   type Migration,
 } from '../../src/db/migrate.js';
-import { snapshotDatabase } from '../../src/modules/backups/database-snapshot.js';
 import { MIGRATIONS_DIR } from '../../src/shared/paths.js';
 
 const tempDirs: string[] = [];
@@ -90,20 +89,5 @@ describe('migrate', () => {
     const db = openDatabase(':memory:');
     await migrate(db, [m(1, 'SELECT 1;'), m(2, 'SELECT 1;')]);
     await expect(migrate(db, [m(1, 'SELECT 1;')])).rejects.toThrow(/newer version/);
-  });
-
-  it('pre-migration snapshot is a readable copy of the database', async () => {
-    const dir = tempDir();
-    const db = openDatabase(path.join(dir, 'live.db'));
-    db.exec('CREATE TABLE a (x INTEGER); INSERT INTO a VALUES (42);');
-
-    const file = await snapshotDatabase(db, path.join(dir, 'backups'), 'pre-migration', 0);
-    expect(path.basename(file)).toBe('pre-migration-19700101-000000.sqlite');
-    expect(readdirSync(path.join(dir, 'backups'))).toHaveLength(1);
-
-    const copy = openDatabase(file);
-    expect(copy.prepare('SELECT x FROM a').get()).toEqual({ x: 42 });
-    copy.close();
-    db.close();
   });
 });

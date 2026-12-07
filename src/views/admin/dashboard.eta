@@ -1,6 +1,13 @@
 <% layout('/layouts/admin', { title: it.t('admin.dashboard.title') }) %>
 <h1><%= it.t('admin.dashboard.greeting', { name: it.user.name }) %></h1>
 
+<% it.notices.forEach(function (notice) { %>
+<p class="alert alert--<%= notice.tone %>" data-notice="<%= notice.id %>"<% if (notice.tone === 'danger') { %> role="alert"<% } %>>
+  <%= it.t(notice.label, notice.params) %>
+  <a href="<%= notice.href %>"><%= it.t('admin.dashboard.notices.open') %></a>
+</p>
+<% }) %>
+
 <% if (it.doneCount < it.checklist.length) { %>
 <section class="panel" aria-labelledby="checklist-title">
   <div class="panel__header">

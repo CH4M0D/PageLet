@@ -1,0 +1,75 @@
+<%
+  layout('/layouts/admin', { title: it.t('system.title') });
+  const s = it.stats;
+  const bytes = function (n) { return it.formatBytes(n, it.lang); };
+  const hours = Math.floor(s.uptimeSeconds / 3600);
+  const minutes = Math.floor((s.uptimeSeconds % 3600) / 60);
+%>
+<h1><%= it.t('system.title') %></h1>
+
+<section class="panel" id="updates" aria-labelledby="updates-title">
+  <h2 id="updates-title"><%= it.t('system.updates.title') %></h2>
+  <p><%= it.t('system.updates.running', { version: s.version }) %></p>
+  <% if (it.available) { %>
+  <div class="alert alert--info" data-update-available>
+    <p><strong><%= it.t('system.updates.available', { version: it.available.version }) %></strong></p>
+    <p><%= it.t('system.updates.how') %></p>
+    <pre class="command"><code>sudo docsite update</code></pre>
+    <p class="field__hint"><%= it.t('system.updates.safe') %></p>
+    <% if (it.available.notes) { %>
+    <details class="release-notes">
+      <summary><%= it.t('system.updates.notes') %></summary>
+      <pre class="release-notes__text"><%= it.available.notes %></pre>
+    </details>
+    <% } %>
+    <% if (it.available.url) { %><p><a href="<%= it.available.url %>" rel="noopener noreferrer"><%= it.t('system.updates.onGithub') %></a></p><% } %>
+  </div>
+  <% } else if (it.lastCheck && it.lastCheck.error) { %>
+  <p class="muted"><%= it.t('system.updates.failed', { reason: it.lastCheck.error }) %></p>
+  <% } else if (it.lastCheck) { %>
+  <p class="alert alert--success"><%= it.t('system.updates.upToDate') %></p>
+  <% } %>
+  <% if (it.lastCheck) { %>
+  <p class="field__hint"><%= it.t('system.updates.lastChecked') %> <%~ include('/partials/datetime', { ms: it.lastCheck.checkedAt, lang: it.lang }) %></p>
+  <% } %>
+  <div class="form__actions">
+    <form method="post" action="/admin/system/check-updates">
+      <%~ include('/partials/csrf', it) %>
+      <button class="button" type="submit"><%= it.t('system.updates.checkNow') %></button>
+    </form>
+  </div>
+  <form class="form form--apart" method="post" action="/admin/system/update-check">
+    <%~ include('/partials/csrf', it) %>
+    <label class="checkbox">
+      <input type="checkbox" name="enabled"<% if (it.updateCheck) { %> checked<% } %>>
+      <span><%= it.t('system.updates.daily') %><br><span class="field__hint"><%= it.t('system.updates.dailyHint') %></span></span>
+    </label>
+    <div class="form__actions"><button class="button" type="submit"><%= it.t('common.save') %></button></div>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="health-title">
+  <h2 id="health-title"><%= it.t('system.health.title') %></h2>
+  <p class="alert <%= it.health.ok ? 'alert--success' : 'alert--danger' %>"><%= it.t(it.health.ok ? 'system.health.ok' : 'system.health.bad') %></p>
+  <% if (it.lowDisk) { %>
+  <p class="alert alert--danger" role="alert"><%= it.t('system.disk.low') %></p>
+  <% } %>
+  <dl class="facts">
+    <dt><%= it.t('system.facts.uptime') %></dt>
+    <dd><%= it.t('system.facts.uptimeValue', { hours: hours, minutes: minutes }) %></dd>
+    <dt><%= it.t('system.facts.memory') %></dt>
+    <dd><%= bytes(s.memory) %></dd>
+    <dt><%= it.t('system.facts.database') %></dt>
+    <dd><%= bytes(s.databaseBytes) %></dd>
+    <dt><%= it.t('system.facts.media') %></dt>
+    <dd><%= it.t('system.facts.mediaValue', { size: bytes(s.mediaBytes), count: s.mediaFiles }) %></dd>
+    <dt><%= it.t('system.facts.backups') %></dt>
+    <dd><%= bytes(s.backupBytes) %><% if (it.lastBackup) { %> · <%= it.t('system.facts.lastBackup') %> <%~ include('/partials/datetime', { ms: it.lastBackup.createdAt, lang: it.lang }) %><% } %></dd>
+    <% if (s.disk) { %>
+    <dt><%= it.t('system.facts.disk') %></dt>
+    <dd><%= it.t('system.facts.diskValue', { free: bytes(s.disk.free), total: bytes(s.disk.total) }) %></dd>
+    <% } %>
+    <dt><%= it.t('system.facts.node') %></dt>
+    <dd><%= s.nodeVersion %></dd>
+  </dl>
+</section>

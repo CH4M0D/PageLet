@@ -35,7 +35,13 @@ import {
 import { registerSession } from './modules/auth/session.js';
 import { createMediaRepository } from './modules/media/media.repository.js';
 import { createMediaService } from './modules/media/media.service.js';
-import { createVideoLookup, type WebFetch } from './modules/media/video-lookup.js';
+import { createVideoLookup } from './modules/media/video-lookup.js';
+import type { WebFetch } from './shared/web.js';
+import { createBackupsRepository } from './modules/backups/backups.repository.js';
+import { createBackupsService } from './modules/backups/backups.service.js';
+import { createUpdatesService } from './modules/system/updates.js';
+import { latestSchemaVersion } from './db/migrate.js';
+import type { Job } from './jobs/scheduler.js';
 import { VIDEO_EMBED_ORIGINS } from './content/video.js';
 import { createMediaStorage } from './modules/media/media.storage.js';
 import { UPLOAD_LIMIT_CEILING_MB } from './modules/media/media.settings.js';
@@ -88,8 +94,20 @@ export interface AppDeps {
   installStarterContent?: StarterContentInstaller;
   /** How mail is sent; tests pass an outbox. */
   mailTransport?: TransportFactory;
-  /** Requests to other sites (video titles and thumbnails); tests pass a fake. */
+  /** Requests to other sites (video titles and thumbnails, update check); tests pass a fake. */
   webFetch?: WebFetch;
+  /**
+   * Ends the process so it starts again (Docker restarts it), e.g. to apply
+   * a restore. Without it, a restore waits for the next manual restart.
+   */
+  requestRestart?: (() => void) | undefined;
+}
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Work the scheduler runs every minute (see jobs/scheduler.ts). */
+    backgroundJobs: readonly Job[];
+  }
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -130,9 +148,25 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       app.log.warn({ err: error }, message);
     },
   });
+  const webFetch: WebFetch = deps.webFetch ?? ((url, init) => fetch(url, init));
+  const backups = createBackupsService({
+    db,
+    repository: createBackupsRepository(db),
+    settings,
+    dataDir: config.dataDir,
+    backupDir: config.backupDir,
+    version: APP_VERSION,
+    maxSchema: latestSchemaVersion(),
+    autoByDefault: config.autoBackups,
+    clock,
+    warn: (message, error) => {
+      app.log.warn({ err: error }, message);
+    },
+  });
+  const updates = createUpdatesService({ settings, fetch: webFetch, version: APP_VERSION, clock });
   const videos = createVideoLookup({
     media,
-    fetch: deps.webFetch ?? ((url, init) => fetch(url, init)),
+    fetch: webFetch,
     warn: (message, error) => {
       app.log.warn({ err: error }, message);
     },
@@ -186,17 +220,35 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     auth,
     clock,
   });
-  const dashboard = createDashboardService({
-    repository: createDashboardRepository(db),
-    hasLogo: () => appearance.hasLogo(),
-  });
   const system = createSystemService({
     repository: createSystemRepository(db),
     version: APP_VERSION,
+    dataDir: config.dataDir,
+    backupDir: config.backupDir,
+    databaseFile: config.databaseFile,
     onDatabaseError: (error) => {
       app.log.error({ err: error }, 'health check: database is not responding');
     },
   });
+  const dashboard = createDashboardService({
+    repository: createDashboardRepository(db),
+    hasLogo: () => appearance.hasLogo(),
+    notices: () => ({
+      update: updates.available()?.version ?? null,
+      backupsOverdue: backups.overdue(),
+      lowDisk: system.lowDisk(),
+    }),
+  });
+  app.decorate('backgroundJobs', [
+    { name: 'backups', run: () => backups.runScheduled() },
+    { name: 'update-check', run: () => updates.runScheduled() },
+    {
+      name: 'cleanup',
+      run: () => {
+        auth.deleteExpiredSessions();
+      },
+    },
+  ] satisfies Job[]);
   const locals = createLocalsFactory({
     settings,
     appearance,
@@ -283,6 +335,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       email,
       siteSettings: createSiteSettingsService(settings),
       appearance,
+      backups,
+      updates,
+      system,
+      requestRestart: deps.requestRestart,
       publicUrl: config.publicUrl,
       clock,
     }),

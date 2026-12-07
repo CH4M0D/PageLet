@@ -24,6 +24,8 @@ const NAV: readonly NavItem[] = [
     capability: 'appearance.manage',
   },
   { href: '/admin/settings', label: 'admin.nav.settings', capability: 'settings.manage' },
+  { href: '/admin/backups', label: 'admin.nav.backups', capability: 'backups.manage' },
+  { href: '/admin/system', label: 'admin.nav.system', capability: 'system.view' },
 ];
 
 export function navFor(role: Role): NavItem[] {

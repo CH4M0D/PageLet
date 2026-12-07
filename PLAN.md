@@ -75,6 +75,17 @@ Added after Phase 7b (asked for by the owner, not in the original spec):
 - When a video is added, the server asks the site's oEmbed endpoint for the title and fetches the thumbnail once (fixed hosts only, no redirects, 8-second timeout, size cap). The thumbnail is re-encoded like any upload and named `youtube-<id>` / `vimeo-<id>` in the library, so the same video reuses it. If the site can't be reached, the video is still added, with a plain play button.
 - Markdown: a video exports as a link on its own line, and a YouTube or Vimeo link alone on a line imports as a video (thumbnails aren't fetched on import; the editor offers "Get thumbnail").
 
+Changes made while building (Phase 8a: backups, restore, System screen):
+- Backups use a small tar reader and writer of our own (`src/shared/tar.ts`, gzip from Node's zlib) instead of node-tar. Archives open with any normal `tar -xzf`. On restore, each entry name is checked against an allow-list (`backup.json`, `database.sqlite`, `media/<name>`, `media/thumbs/<name>`, `brand/<name>`), so a crafted archive can't write anywhere else.
+- A backup is a `.tar.gz` named `docsite-YYYYMMDD-HHMMSS-<kind>.tar.gz`. The kinds are auto, manual, pre-update, pre-restore and pre-migration. It holds a `backup.json` description (app version, database schema, kind, time), a consistent copy of the database taken while the site runs, and the images and brand files. The backups folder is the list. The database only logs each attempt, so a failure can be shown.
+- Before a database upgrade on start, a full backup is now made (it was a copy of the database only). The old `pre-migration-*.sqlite` files are no longer made.
+- Restoring happens on the next start, not while the site is running. After the owner's password is checked and a pre-restore backup is made, a marker file is left in the data folder. On start, before the database opens, the backup is unpacked into a staging folder, the database is checked, and then the database, images and brand files are swapped in. If anything fails, the site starts as it was, and the Backups screen says why. A backup from a newer version is refused.
+- In Docker (`DOCSITE_SUPERVISED=true`), the app restarts itself after a restore is confirmed, and the page waits for it to come back. Without a supervisor, the page says to restart.
+- Daily backups run inside the app (checked every minute). After a failure, it tries again an hour later. "How many to keep" applies to daily backups only. `AUTO_BACKUPS` is the installer's answer and is the default until the schedule is changed on the screen. The dashboard warns when the last backup failed or none has worked for two days.
+- Owners and admins can make and download backups. Only owners can restore. The System screen (owner only) shows version, health, memory, database, image, backup and disk sizes, and the update check. The dashboard warns about low disk space (under 1 GB or 5 %) and new releases.
+- The update check asks GitHub's releases API for the newest release of this project, once a day when switched on (the default), and never sends anything about the site. Release notes are shown as plain text.
+- `node dist/bin/backups.js create|restore` does the same from the command line, for the `docsite` command in Phase 8d.
+
 `docsite` is still a placeholder for the project name, CLI command and image name.
 
 ---
