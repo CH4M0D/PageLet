@@ -18,10 +18,13 @@ import type { SettingsService } from '../settings/settings.service.js';
 import { idParam } from '../spaces/spaces.schemas.js';
 import { maxUploadMb } from './media.settings.js';
 import { ALT_MAX, type MediaService } from './media.service.js';
+import type { VideoLookup } from './video-lookup.js';
 
 /** Files per request from the plain upload form; scripts send one at a time. */
 const FORM_FILES = 20;
 const UPLOAD_RATE = { max: 120, timeWindow: '1 minute' };
+/** Each lookup makes requests to another site; keep that modest. */
+const VIDEO_RATE = { max: 30, timeWindow: '1 minute' };
 
 const listQuery = z.object({
   q: z.string().max(200).default(''),
@@ -35,8 +38,11 @@ const altBody = z.object({
     .default(''),
 });
 
+const videoBody = z.object({ url: z.string().max(2048) });
+
 export function mediaRoutes(deps: {
   media: MediaService;
+  videos: VideoLookup;
   settings: SettingsService;
 }): FastifyPluginAsync {
   const { media } = deps;
@@ -149,6 +155,12 @@ export function mediaRoutes(deps: {
       const { id } = idParam.parse(request.params);
       await media.delete(currentUser(request), id);
       return { ok: true };
+    });
+
+    // The editor's video block: title and a locally stored thumbnail.
+    app.post('/api/videos', { config: { rateLimit: VIDEO_RATE } }, async (request) => {
+      const { url } = videoBody.parse(request.body);
+      return { video: await deps.videos.lookup(currentUser(request), url) };
     });
   };
 }

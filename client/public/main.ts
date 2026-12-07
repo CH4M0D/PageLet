@@ -9,6 +9,7 @@ import { readLabels } from './labels.js';
 import { initSearch } from './search.js';
 import { initTheme } from './theme.js';
 import { initToc } from './toc.js';
+import { initVideos } from './video.js';
 
 const labels = readLabels();
 initSearch(labels);
@@ -16,3 +17,4 @@ initTheme(labels);
 initDrawer();
 initCopy(labels);
 initToc();
+initVideos();

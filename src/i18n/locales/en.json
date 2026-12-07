@@ -402,7 +402,8 @@
       "calloutDanger": "Danger",
       "details": "Expandable section",
       "table": "Table",
-      "image": "Image"
+      "image": "Image",
+      "video": "Video"
     },
     "image": {
       "title": "Add an image",
@@ -457,6 +458,20 @@
       "zone": "Time zone: {zone}",
       "invalid": "Choose a date and a time.",
       "submit": "Schedule"
+    },
+    "video": {
+      "linkLabel": "Video link",
+      "placeholder": "https://www.youtube.com/watch?v=…",
+      "add": "Add video",
+      "hint": "YouTube or Vimeo. Readers see a thumbnail, and nothing loads from the video site until they press play.",
+      "looking": "Getting the title and thumbnail…",
+      "titleLabel": "Video title",
+      "titlePlaceholder": "Title, shown under the video",
+      "noThumbnail": "No thumbnail. Readers see a plain play button.",
+      "getThumbnail": "Get thumbnail",
+      "open": "Open on {provider}",
+      "unsupported": "That isn't a YouTube or Vimeo video link.",
+      "failed": "Couldn't get the video's details. Check your connection and try again."
     }
   },
   "content": {
@@ -466,6 +481,10 @@
       "tip": "Tip",
       "warning": "Warning",
       "danger": "Danger"
+    },
+    "video": {
+      "play": "Play video",
+      "notice": "Plays from {provider}, which may set cookies."
     }
   },
   "public": {
@@ -922,6 +941,12 @@
     "errors": {
       "notAnImage": "That file isn't an image we can use. Choose a PNG, JPEG, WebP or GIF.",
       "badLink": "The address for \"{label}\" doesn't work. Use https://…, mailto:… or a path like /guides."
+    }
+  },
+  "video": {
+    "errors": {
+      "unsupported": "Paste a link to a YouTube or Vimeo video.",
+      "notFound": "That video can't be found or can't be embedded. Check that it's public or unlisted, and that its owner allows embedding."
     }
   }
 }

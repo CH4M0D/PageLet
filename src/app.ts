@@ -35,6 +35,8 @@ import {
 import { registerSession } from './modules/auth/session.js';
 import { createMediaRepository } from './modules/media/media.repository.js';
 import { createMediaService } from './modules/media/media.service.js';
+import { createVideoLookup, type WebFetch } from './modules/media/video-lookup.js';
+import { VIDEO_EMBED_ORIGINS } from './content/video.js';
 import { createMediaStorage } from './modules/media/media.storage.js';
 import { UPLOAD_LIMIT_CEILING_MB } from './modules/media/media.settings.js';
 import { createPagesRepository } from './modules/pages/pages.repository.js';
@@ -86,6 +88,8 @@ export interface AppDeps {
   installStarterContent?: StarterContentInstaller;
   /** How mail is sent; tests pass an outbox. */
   mailTransport?: TransportFactory;
+  /** Requests to other sites (video titles and thumbnails); tests pass a fake. */
+  webFetch?: WebFetch;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -122,6 +126,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     repository: createMediaRepository(db),
     storage: createMediaStorage(config.mediaDir),
     clock,
+    warn: (message, error) => {
+      app.log.warn({ err: error }, message);
+    },
+  });
+  const videos = createVideoLookup({
+    media,
+    fetch: deps.webFetch ?? ((url, init) => fetch(url, init)),
     warn: (message, error) => {
       app.log.warn({ err: error }, message);
     },
@@ -215,6 +226,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         imgSrc: ["'self'", 'data:'],
         fontSrc: ["'self'"],
         connectSrc: ["'self'"],
+        // Video players, which load only when a reader presses play.
+        frameSrc: ["'self'", ...VIDEO_EMBED_ORIGINS],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
         formAction: ["'self'"],
@@ -263,6 +276,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       pages,
       tags,
       media,
+      videos,
       settings,
       publicSite,
       users: people,

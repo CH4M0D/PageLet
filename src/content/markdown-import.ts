@@ -9,8 +9,9 @@
  *
  * Understood beyond CommonMark: tables, ~~strikethrough~~, ==highlight==,
  * task lists ("- [x]"), GitHub alerts ("> [!TIP]") as callouts, a code
- * block's file name (```bash title="setup.sh"), and YAML front matter with
- * title and description.
+ * block's file name (```bash title="setup.sh"), a YouTube or Vimeo link on
+ * a line of its own as a video, and YAML front matter with title and
+ * description.
  */
 import MarkdownIt, { type Token } from 'markdown-it';
 import { codeLanguage } from './languages.js';
@@ -18,6 +19,7 @@ import { CALLOUT_ALERTS } from './markdown-syntax.js';
 import { MAX_DEPTH, parseDocument } from './schema.js';
 import type { CalloutKind, DocNode, Mark } from './types.js';
 import { safeUrl } from './urls.js';
+import { parseVideoUrl, videoWatchUrl } from './video.js';
 
 export interface ImportedPage {
   /** From the front matter or a leading "# Title"; undefined if the file has neither. */
@@ -206,6 +208,27 @@ function convertInline(tokens: readonly Token[]): DocNode[] {
   return mergeText(out);
 }
 
+/**
+ * A YouTube or Vimeo link alone in its paragraph ("<https://youtu.be/…>",
+ * "[Title](https://vimeo.com/…)" or the bare address) is a video, as the
+ * exporter writes it. A link inside a sentence stays a link.
+ */
+function videoBlock(content: DocNode[]): DocNode | undefined {
+  const [only] = content;
+  if (content.length !== 1 || only?.type !== 'text') return undefined;
+  const text = only.text ?? '';
+  const marks = only.marks ?? [];
+  const link = marks.find((mark) => mark.type === 'link');
+  if (marks.length !== (link ? 1 : 0)) return undefined;
+  const linked = link?.attrs?.href;
+  const href = link ? (typeof linked === 'string' ? linked : '') : text;
+  if (!/^https?:\/\//i.test(href)) return undefined;
+  const ref = parseVideoUrl(href);
+  if (!ref) return undefined;
+  const title = link && text.trim() !== href ? text.trim() : '';
+  return { type: 'video', attrs: { url: videoWatchUrl(ref), title, thumbnail: '' } };
+}
+
 /** A paragraph's inline content, split around images (which are blocks here). */
 function paragraphs(inline: DocNode[]): DocNode[] {
   const out: DocNode[] = [];
@@ -214,7 +237,9 @@ function paragraphs(inline: DocNode[]): DocNode[] {
   const flush = (evenIfEmpty: boolean): void => {
     const content = trimInline(run);
     run = [];
-    if (content.length) out.push({ type: 'paragraph', content });
+    const video = videoBlock(content);
+    if (video) out.push(video);
+    else if (content.length) out.push({ type: 'paragraph', content });
     else if (evenIfEmpty) out.push({ type: 'paragraph' });
   };
   for (const node of inline) {

@@ -12,6 +12,7 @@ import { openDatabase, type Db } from '../../src/db/connection.js';
 import { loadMigrations, migrate } from '../../src/db/migrate.js';
 import { hashPassword } from '../../src/modules/auth/password.js';
 import type { OutgoingMail } from '../../src/modules/email/email.service.js';
+import type { WebFetch } from '../../src/modules/media/video-lookup.js';
 import { createUsersRepository } from '../../src/modules/users/users.repository.js';
 import { MIGRATIONS_DIR } from '../../src/shared/paths.js';
 import { fixedClock } from '../../src/shared/time.js';
@@ -68,6 +69,35 @@ export interface TestApp {
   outbox: OutgoingMail[];
   /** Make the next sends fail with this message (null: succeed). */
   failMail: { message: string | null };
+  /**
+   * The outside web, as the app sees it: URL → answer. Any other URL fails
+   * as if the network were down. Nothing in tests reaches the real internet.
+   */
+  web: Map<string, WebAnswer>;
+  /** Every URL the app asked for, in order. */
+  webRequests: string[];
+}
+
+export interface WebAnswer {
+  status: number;
+  body: string | Buffer;
+  type?: string;
+}
+
+/** A fetch that answers from `web` and records each request. */
+export function fakeFetch(web: Map<string, WebAnswer>, requests: string[]): WebFetch {
+  return (url, init) => {
+    requests.push(url);
+    if (init.redirect !== 'error') return Promise.reject(new Error('redirects must be refused'));
+    const answer = web.get(url);
+    if (!answer) return Promise.reject(new TypeError('fetch failed'));
+    return Promise.resolve(
+      new Response(typeof answer.body === 'string' ? answer.body : new Uint8Array(answer.body), {
+        status: answer.status,
+        headers: { 'content-type': answer.type ?? 'application/json' },
+      }),
+    );
+  };
 }
 
 /** SMTP settings that turn email on in tests (mail goes to the outbox). */
@@ -100,10 +130,13 @@ export async function createTestApp(
   const config = testConfig({ DATA_DIR: dataDir });
   const outbox: OutgoingMail[] = [];
   const failMail: { message: string | null } = { message: null };
+  const web = new Map<string, WebAnswer>();
+  const webRequests: string[] = [];
   const app = await buildApp({
     config,
     db,
     clock,
+    webFetch: fakeFetch(web, webRequests),
     mailTransport: () => ({
       send: (mail) => {
         if (failMail.message !== null) return Promise.reject(new Error(failMail.message));
@@ -115,5 +148,5 @@ export async function createTestApp(
   app.addHook('onClose', async () => {
     rmSync(dataDir, { recursive: true, force: true });
   });
-  return { app, config, db, clock, outbox, failMail };
+  return { app, config, db, clock, outbox, failMail, web, webRequests };
 }

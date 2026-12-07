@@ -69,6 +69,12 @@ Changes made while building (Phase 7b: users, email, settings, appearance):
 - The logo and favicon are resized to PNG and stored in `data/brand`, then served from `/media/brand/...`. `/favicon.ico` redirects to the small favicon.
 - The home page has three layouts: sections then latest pages, sections only, or latest pages first. The site description is no longer shown on the home page; it is used only for search engines and the RSS feed.
 
+Added after Phase 7b (asked for by the owner, not in the original spec):
+- Video block for YouTube and Vimeo ("/video" in the editor, or paste a link on an empty line). Only those two sites are accepted; links are reduced to the video id, an unlisted-video hash and a start time, and every address is rebuilt from those.
+- To keep "no tracking", readers see a thumbnail stored in our own media library and a play link. Nothing loads from the video site until they press play; then the player comes from youtube-nocookie.com, or from Vimeo with dnt=1. Without JavaScript the link opens the video's own page. The CSP's frame-src allows only those two player hosts.
+- When a video is added, the server asks the site's oEmbed endpoint for the title and fetches the thumbnail once (fixed hosts only, no redirects, 8-second timeout, size cap). The thumbnail is re-encoded like any upload and named `youtube-<id>` / `vimeo-<id>` in the library, so the same video reuses it. If the site can't be reached, the video is still added, with a plain play button.
+- Markdown: a video exports as a link on its own line, and a YouTube or Vimeo link alone on a line imports as a video (thumbnails aren't fetched on import; the editor offers "Get thumbnail").
+
 `docsite` is still a placeholder for the project name, CLI command and image name.
 
 ---

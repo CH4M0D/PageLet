@@ -8,6 +8,7 @@ import { codeBlock } from './code-block.js';
 import { bulletList, listItem, orderedList, taskItem, taskList } from './lists.js';
 import { image, table, tableCell, tableHeader, tableRow } from './media.js';
 import { blockquote, hardBreak, heading, horizontalRule, paragraph } from './text.js';
+import { video } from './video.js';
 
 export const BLOCKS: readonly BlockSpec[] = [
   paragraph,
@@ -26,6 +27,7 @@ export const BLOCKS: readonly BlockSpec[] = [
   detailsSummary,
   detailsContent,
   image,
+  video,
   table,
   tableRow,
   tableHeader,

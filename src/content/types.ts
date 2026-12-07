@@ -5,6 +5,7 @@
  * text nodes carry marks (bold, link…). The renderer never trusts this JSON:
  * it may have been edited by hand, imported, or sent by a modified client.
  */
+import type { VideoProvider } from './video.js';
 
 export interface Mark {
   type: string;
@@ -32,6 +33,12 @@ export type CalloutKind = (typeof CALLOUT_KINDS)[number];
 export interface RenderLabels {
   anchor: string;
   callout: Record<CalloutKind, string>;
+  video: {
+    /** "Play video" */
+    play: string;
+    /** "Plays from YouTube, which may set cookies." for each site. */
+    notice: Record<VideoProvider, string>;
+  };
 }
 
 /** Turns code into highlighted HTML, or returns undefined to show it plain. */

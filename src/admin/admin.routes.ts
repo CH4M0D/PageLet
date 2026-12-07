@@ -10,6 +10,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { AuthService } from '../modules/auth/auth.service.js';
 import { mediaRoutes } from '../modules/media/media.routes.js';
 import type { MediaService } from '../modules/media/media.service.js';
+import type { VideoLookup } from '../modules/media/video-lookup.js';
 import type { SettingsService } from '../modules/settings/settings.service.js';
 import { currentUser, requireUser } from '../modules/auth/session.js';
 import { editorRoutes } from '../modules/pages/editor.routes.js';
@@ -41,6 +42,7 @@ export interface AdminDeps {
   pages: PagesService;
   tags: TagsService;
   media: MediaService;
+  videos: VideoLookup;
   settings: SettingsService;
   publicSite: PublicService;
   users: UsersService;

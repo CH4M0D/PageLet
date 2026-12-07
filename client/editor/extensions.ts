@@ -16,6 +16,7 @@ import { blockCommands } from './block-commands.js';
 import { CodeHighlight } from './highlight.js';
 import { Callout, CodeBlockWithFilename, Figure, type CodeBlockOptions } from './nodes.js';
 import { slashMenu } from './slash-menu.js';
+import { Video, type VideoOptions } from './video.js';
 
 export function editorExtensions(options: {
   placeholder: string;
@@ -23,6 +24,7 @@ export function editorExtensions(options: {
   noResults: string;
   formatBar: HTMLElement;
   code: CodeBlockOptions;
+  video: VideoOptions;
 }): AnyExtension[] {
   return [
     StarterKit.configure({
@@ -59,13 +61,17 @@ export function editorExtensions(options: {
     TableHeader,
     TableCell,
     Figure,
+    Video.configure(options.video),
     Placeholder.configure({ placeholder: options.placeholder }),
     slashMenu(options.blocks, options.noResults),
     BubbleMenu.configure({
       element: options.formatBar,
       // Text formatting only makes sense on selected text outside code blocks.
       shouldShow: ({ editor, from, to }) =>
-        from !== to && !editor.isActive('codeBlock') && !editor.isActive('image'),
+        from !== to &&
+        !editor.isActive('codeBlock') &&
+        !editor.isActive('image') &&
+        !editor.isActive('video'),
     }),
     blockCommands,
   ];
