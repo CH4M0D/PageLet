@@ -94,22 +94,33 @@ test('table of contents follows the reader, and code can be copied', async ({ pa
   expect(await page.evaluate('navigator.clipboard.readText()')).toBe('echo copied');
 });
 
-test('theme button cycles and remembers the choice', async ({ page }) => {
+/** The theme on screen: the forced one, or else the device's. */
+const SHOWN_THEME = `document.documentElement.dataset.theme ||
+  (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')`;
+
+test('every click on the theme button switches light and dark, and it is remembered', async ({
+  page,
+}) => {
+  // A device in dark mode: the case where a three-way toggle seemed to skip clicks.
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   const button = page.locator('[data-theme-toggle]');
   const html = page.locator('html');
   await expect(button).toBeVisible();
-  await expect(button).toHaveAttribute('title', 'Theme: same as device');
+  await expect(button).toHaveAttribute('title', 'Switch to light theme');
+
+  for (const expected of ['light', 'dark', 'light', 'dark']) {
+    await button.click();
+    expect(await page.evaluate(SHOWN_THEME)).toBe(expected);
+  }
+  // Back to the device's own theme: follow the device again.
+  await expect(html).not.toHaveAttribute('data-theme', /./);
 
   await button.click();
   await expect(html).toHaveAttribute('data-theme', 'light');
-  await button.click();
-  await expect(html).toHaveAttribute('data-theme', 'dark');
   await page.reload();
-  await expect(html).toHaveAttribute('data-theme', 'dark');
-  await expect(button).toHaveAttribute('title', 'Theme: dark');
-  await button.click();
-  await expect(html).not.toHaveAttribute('data-theme', /./);
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(button).toHaveAttribute('title', 'Switch to dark theme');
 });
 
 test('on a 360px phone the page tree is a drawer and nothing scrolls sideways', async ({

@@ -33,7 +33,7 @@ Changes made while building (Phase 5):
 - "Powered by docsite" is plain text, not a link, until the project has a public home.
 - Tag names need at least one Latin letter or digit, because tag addresses use the same slug rules as pages. A tag written only in Sinhala, for example, is dropped. (Search itself works in any script.)
 - robots.txt, sitemap.xml and feed.xml always describe the site as an anonymous visitor sees it, so private spaces never appear in them.
-- The reader's theme choice (device / light / dark) is kept in the browser's localStorage and applied by a tiny script in `<head>`, so the page never flashes the wrong theme. Until a reader picks one, the site default from setup applies.
+- The theme button switches between light and dark on every click (a three-way device / light / dark cycle seemed to skip clicks when the device setting matched). Picking the device's own theme means "follow the device" again. The choice is kept in the browser's localStorage and applied by a tiny script in `<head>`, so the page never flashes the wrong theme. Until a reader picks one, the site default from setup applies.
 - Below 900 px the page tree is a slide-in drawer. Without JavaScript it stays above the content.
 
 `docsite` is still a placeholder for the project name, CLI command and image name.

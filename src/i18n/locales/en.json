@@ -383,9 +383,8 @@
     "tagTitle": "Tagged “{tag}”",
     "theme": {
       "label": "Colour theme",
-      "system": "Theme: same as device",
-      "light": "Theme: light",
-      "dark": "Theme: dark"
+      "toLight": "Switch to light theme",
+      "toDark": "Switch to dark theme"
     },
     "search": {
       "button": "Search",

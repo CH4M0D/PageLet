@@ -4,9 +4,8 @@ export interface Labels {
   copyLabel: string;
   copied: string;
   linkCopied: string;
-  themeSystem: string;
-  themeLight: string;
-  themeDark: string;
+  themeToLight: string;
+  themeToDark: string;
   noResults: string;
   inSpace: string;
 }
@@ -16,9 +15,8 @@ const FALLBACK: Labels = {
   copyLabel: 'Copy code',
   copied: 'Copied',
   linkCopied: 'Link copied',
-  themeSystem: 'Theme: same as device',
-  themeLight: 'Theme: light',
-  themeDark: 'Theme: dark',
+  themeToLight: 'Switch to light theme',
+  themeToDark: 'Switch to dark theme',
   noResults: 'Nothing found for “{query}”.',
   inSpace: 'in {space}',
 };
