@@ -6,7 +6,8 @@
   <body class="admin" data-label-show="<%= it.t('password.show') %>" data-label-hide="<%= it.t('password.hide') %>">
     <a class="skip-link" href="#main"><%= it.t('common.skipToContent') %></a>
     <header class="admin-bar">
-      <a class="admin-bar__brand" href="/admin">
+      <%/* Logo and site name lead to the public site, like "View site". The Dashboard tab leads home in the admin. */%>
+      <a class="admin-bar__brand" href="/">
         <%~ include('/partials/logo') %>
         <span><%= it.siteName %></span>
       </a>

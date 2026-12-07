@@ -58,6 +58,12 @@ describe('admin: spaces', () => {
     expect(response.headers.location).toBe('/admin/login?next=%2Fadmin%2Fspaces');
   });
 
+  it('links the logo and site name in the admin bar to the public site', async () => {
+    const browser = await signedIn();
+    const dashboard = await browser.get('/admin');
+    expect(dashboard.body).toMatch(/<a class="admin-bar__brand" href="\/">/);
+  });
+
   it('creates a space and lists it', async () => {
     const browser = await signedIn();
     await createSpace(browser);
