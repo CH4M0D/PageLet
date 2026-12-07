@@ -94,6 +94,20 @@ Changes made while building (Phase 8b: export and import):
 - Imported pages keep their creation and publishing dates. Video thumbnails, which Markdown doesn't carry, are found again among the imported images. An image's width (wide, full) is lost, as with single-page Markdown export; a backup keeps everything.
 - The upload is streamed to a temporary file (up to 2 GB), not held in memory.
 
+Changes made while building (Phase 8c/8d: image, compose, installer, `docsite`):
+- The image uses Node 24 (as agreed in Phase 0) rather than the spec's `node:22-slim`. The app runs as the `node` user, with only `/data` and `/backups` writable.
+- The image also carries `deploy/docker-compose.yml` and `cli/docsite`. The installer and `docsite update` copy them out of the image, so the compose file and the command always match the running version, and the installer needs no other downloads. The Caddyfile is written by the installer and `docsite domain`, not copied: it depends on whether there's a domain and an email.
+- The app's port is always published on `127.0.0.1` only (`APP_PORT`, default 3000). `docsite` uses it for health checks, and it is what your own reverse proxy points at. "Running behind an existing proxy" is `COMPOSE_PROFILES=` (empty) in `.env`, not a separate `BUNDLED_PROXY` variable. See docs/reverse-proxy.md.
+- `--yes` without `--domain` installs on the server's IP over HTTP, with the warning. In the installer, `--yes` accepts every default. In `docsite`, `--yes` answers yes, so `sudo docsite restore <file> --yes` doesn't stop to ask.
+- Supported systems: Ubuntu 22.04, 24.04 and 26.04, and Debian 12 and 13 (amd64 and arm64). Below 1 GB of memory the installer stops.
+- The firewall allows every port `sshd` listens on, not only 22, so a server with SSH on another port isn't locked out.
+- The setup token is 128 bits (32 hex characters), so the link fits an 80-column terminal. `APP_SECRET` is 256 bits.
+- `docsite update`: download the new image first (nothing changes if that fails), make a pre-update backup, switch, then wait for `/healthz` to report the new version. If it doesn't within 2 minutes, it puts back the old compose file, command and version, and leaves a restore marker for the pre-update backup. The old version restores it as it starts, so a database the new version had already migrated is replaced too.
+- `docsite restore` also takes a path to a backup copied from another server. That is how a site moves exactly, history and accounts included.
+- `docsite logs` shows readable lines (`--raw` for the JSON). `docsite uninstall` keeps `/opt/docsite` unless `--delete-data` is given and confirmed by typing "delete".
+- CI runs ShellCheck, builds the image, and runs the real installer on a fresh Ubuntu 24.04 runner, on every push and weekly. The run covers install, the setup token, `status`, `backup`, `logs`, running the installer again (repair keeps the secrets), an update, a broken update that must roll back, `restore` and `uninstall`. The domain and HTTPS path can only be tested on a real server.
+- The release workflow (on a `v*` tag) builds amd64 and arm64 images for GHCR and creates the GitHub Release. Pre-release tags such as `v0.1.0-rc.1` don't move `:latest`.
+
 `docsite` is still a placeholder for the project name, CLI command and image name.
 
 ---

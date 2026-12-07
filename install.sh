@@ -159,7 +159,8 @@ compose() {
   docker compose --project-directory "$DOCSITE_DIR" -f "$DOCSITE_DIR/docker-compose.yml" --env-file "$ENV_FILE" "$@"
 }
 
-random_hex() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
+# random_hex BYTES: that many random bytes, as hex.
+random_hex() { od -An -N"$1" -tx1 /dev/urandom | tr -d ' \n'; }
 
 # --- Checks -------------------------------------------------------------------
 
@@ -437,8 +438,9 @@ write_env() {
   local version=$1 app_secret setup_token public_url tmp
   app_secret=$(env_get APP_SECRET)
   setup_token=$(env_get SETUP_TOKEN)
-  [[ ${#app_secret} -ge 32 ]] || app_secret=$(random_hex)
-  [[ ${#setup_token} -ge 16 ]] || setup_token=$(random_hex)
+  [[ ${#app_secret} -ge 32 ]] || app_secret=$(random_hex 32)
+  # 128 bits: plenty for a one-time link, and short enough to fit the final box.
+  [[ ${#setup_token} -ge 16 ]] || setup_token=$(random_hex 16)
   if [[ -n $DOMAIN ]]; then public_url="https://$DOMAIN"; else public_url="http://${SERVER_IP:-$(server_ip)}"; fi
   tmp=$(mktemp "$DOCSITE_DIR/.env.XXXXXX")
   cat >"$tmp" <<EOF
@@ -536,18 +538,19 @@ wait_https() {
 }
 
 set_up() {
-  local version
+  local version existing=0
+  [[ -f $ENV_FILE ]] && existing=1
   title "Setting up docsite"
   mkdir -p "$DOCSITE_DIR/data" "$DOCSITE_DIR/backups"
   chmod 755 "$DOCSITE_DIR"
   chown "$APP_UID:$APP_UID" "$DOCSITE_DIR/data" "$DOCSITE_DIR/backups"
-  ok "Created $DOCSITE_DIR"
+  if ((existing)); then ok "Checked $DOCSITE_DIR"; else ok "Created $DOCSITE_DIR"; fi
 
   resolve_version
   version=$VERSION
   write_env "$version"
   write_caddyfile
-  ok "Generated secure secret keys"
+  if ((existing)); then ok "Kept your secret keys"; else ok "Generated secure secret keys"; fi
   setup_firewall
 
   local ref="$IMAGE:$version"
