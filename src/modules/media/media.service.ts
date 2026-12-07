@@ -1,0 +1,156 @@
+/**
+ * The media library: upload, list, describe (alt text) and delete images.
+ *
+ * Uploads are checked and re-encoded by image-processor.ts and stored under
+ * random names, so the name someone uploads with never becomes a path or a
+ * URL. Deleting an image that pages still use is allowed, but the library
+ * shows a warning first (see `usedBy`).
+ */
+import { randomBytes } from 'node:crypto';
+import { mediaFilenames } from '../../content/media-refs.js';
+import { AppError, notFound } from '../../shared/errors.js';
+import type { Clock } from '../../shared/time.js';
+import type { Actor } from '../../shared/types.js';
+import { assertCan } from '../auth/permissions.js';
+import { processImage } from './image-processor.js';
+import type { Media, MediaRepository, MediaUse } from './media.repository.js';
+import { thumbnailName, type MediaStorage } from './media.storage.js';
+
+export const MEDIA_PAGE_SIZE = 48;
+export const ALT_MAX = 500;
+const ORIGINAL_NAME_MAX = 200;
+
+export interface MediaView extends Media {
+  url: string;
+  thumbnailUrl: string;
+}
+
+export interface MediaPage {
+  items: MediaView[];
+  total: number;
+  page: number;
+  pages: number;
+}
+
+export interface MediaService {
+  upload(actor: Actor, file: { data: Buffer; originalName: string }): Promise<MediaView>;
+  get(id: number): MediaView;
+  list(query: string, page: number, pageSize?: number): MediaPage;
+  totals(): { count: number; bytes: number };
+  setAlt(actor: Actor, id: number, alt: string): MediaView;
+  usedBy(id: number): MediaUse[];
+  delete(actor: Actor, id: number): Promise<void>;
+  /** For the pages service: records the images a page's documents use. */
+  trackPage(pageId: number, docs: (string | null)[]): void;
+}
+
+export const mediaUrl = (filename: string): string => `/media/${filename}`;
+
+function toView(media: Media): MediaView {
+  return {
+    ...media,
+    url: mediaUrl(media.filename),
+    thumbnailUrl: `/media/thumbs/${thumbnailName(media.filename)}`,
+  };
+}
+
+/** A display name only: no folders, no control characters, not too long. */
+function cleanOriginalName(name: string): string {
+  const base = name.split(/[\\/]/).pop() ?? '';
+  // eslint-disable-next-line no-control-regex
+  const cleaned = base.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  return cleaned.slice(0, ORIGINAL_NAME_MAX) || 'image';
+}
+
+export function createMediaService(deps: {
+  repository: MediaRepository;
+  storage: MediaStorage;
+  clock: Clock;
+  /** Logs problems that shouldn't stop the request, like a file already gone. */
+  warn?: (message: string, error: unknown) => void;
+}): MediaService {
+  const { repository } = deps;
+
+  const find = (id: number): Media => {
+    const media = repository.findById(id);
+    if (!media) throw notFound();
+    return media;
+  };
+
+  return {
+    async upload(actor, file) {
+      assertCan(actor, 'media.manage');
+      const image = await processImage(file.data);
+      const filename = `${randomBytes(12).toString('hex')}.${image.ext}`;
+      await deps.storage.write(filename, image.data, image.thumbnail);
+      try {
+        const id = repository.create(
+          {
+            filename,
+            originalName: cleanOriginalName(file.originalName),
+            mime: image.mime,
+            size: image.data.length,
+            width: image.width,
+            height: image.height,
+            alt: '',
+            uploadedBy: actor.id,
+          },
+          deps.clock(),
+        );
+        return toView(find(id));
+      } catch (error) {
+        await deps.storage.remove(filename);
+        throw error;
+      }
+    },
+
+    get: (id) => toView(find(id)),
+
+    list(query, page, pageSize = MEDIA_PAGE_SIZE) {
+      const q = query.trim();
+      const total = repository.count(q);
+      const pages = Math.max(1, Math.ceil(total / pageSize));
+      const current = Math.min(Math.max(1, page), pages);
+      return {
+        items: repository.list(q, pageSize, (current - 1) * pageSize).map(toView),
+        total,
+        page: current,
+        pages,
+      };
+    },
+
+    totals: () => repository.totals(),
+
+    setAlt(actor, id, alt) {
+      assertCan(actor, 'media.manage');
+      find(id);
+      const text = alt.replace(/\s+/g, ' ').trim();
+      if (text.length > ALT_MAX) {
+        throw new AppError('VALIDATION', 'validation.tooLong', { params: { max: ALT_MAX } });
+      }
+      repository.setAlt(id, text);
+      return toView(find(id));
+    },
+
+    usedBy: (id) => {
+      find(id);
+      return repository.usedBy(id);
+    },
+
+    async delete(actor, id) {
+      assertCan(actor, 'media.manage');
+      const media = find(id);
+      repository.delete(id);
+      try {
+        await deps.storage.remove(media.filename);
+      } catch (error) {
+        // The record is gone either way; a leftover file only wastes space.
+        deps.warn?.(`could not delete ${media.filename}`, error);
+      }
+    },
+
+    trackPage(pageId, docs) {
+      repository.setPageUsage(pageId, mediaFilenames(docs));
+    },
+  };
+}

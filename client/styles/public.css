@@ -310,6 +310,22 @@ kbd {
 /* Article */
 .article {
   min-inline-size: 0;
+  /* Lets wide and full images size themselves to the article column (cqi). */
+  container-type: inline-size;
+}
+
+/* Text keeps a readable line length; wide and full images may use more of
+   the column. Never wider than the column itself. */
+.article .content .image--wide {
+  inline-size: min(100cqi, calc(var(--measure) + 16rem));
+}
+
+.article .content .image--full {
+  inline-size: 100cqi;
+}
+
+.article .content :is(.image--wide, .image--full) img {
+  inline-size: 100%;
 }
 
 .article__header {

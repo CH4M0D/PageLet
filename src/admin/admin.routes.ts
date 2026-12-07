@@ -8,6 +8,9 @@
  */
 import type { FastifyPluginAsync } from 'fastify';
 import type { AuthService } from '../modules/auth/auth.service.js';
+import { mediaRoutes } from '../modules/media/media.routes.js';
+import type { MediaService } from '../modules/media/media.service.js';
+import type { SettingsService } from '../modules/settings/settings.service.js';
 import { requireUser } from '../modules/auth/session.js';
 import { editorRoutes } from '../modules/pages/editor.routes.js';
 import { pagesRoutes } from '../modules/pages/pages.routes.js';
@@ -27,6 +30,8 @@ export interface AdminDeps {
   spaces: SpacesService;
   pages: PagesService;
   tags: TagsService;
+  media: MediaService;
+  settings: SettingsService;
   clock: Clock;
 }
 
@@ -55,5 +60,6 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
     await app.register(spacesRoutes(deps));
     await app.register(pagesRoutes(deps));
     await app.register(editorRoutes(deps));
+    await app.register(mediaRoutes(deps));
   };
 }

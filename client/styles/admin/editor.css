@@ -143,6 +143,22 @@
   position: relative;
 }
 
+/* Images fit the writing column, whatever their real size. Wide and full
+   only change the published page, where there is room for them. */
+.ProseMirror img:not(.ProseMirror-separator) {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-block: 0 var(--sp-4);
+  border-radius: var(--radius);
+  cursor: default;
+}
+
+.ProseMirror img.ProseMirror-selectednode {
+  outline: 3px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
 /* The basics Tiptap would inject as an inline <style>, which the CSP blocks. */
 .ProseMirror [contenteditable='false'] {
   white-space: normal;

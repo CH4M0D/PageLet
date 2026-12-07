@@ -12,5 +12,6 @@
 @import './admin/content.css';
 @import './admin/editor.css';
 @import './admin/editor-blocks.css';
+@import './admin/media.css';
 /* For the draft preview, so it matches the public site. */
 @import './content.css';

@@ -9,6 +9,7 @@ import { existsSync } from 'node:fs';
 import fastifyCookie from '@fastify/cookie';
 import fastifyFormbody from '@fastify/formbody';
 import fastifyHelmet from '@fastify/helmet';
+import fastifyMultipart from '@fastify/multipart';
 import fastifyRateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import fastifyView from '@fastify/view';
@@ -25,6 +26,10 @@ import { createAuthRepository } from './modules/auth/auth.repository.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { registerSession } from './modules/auth/session.js';
+import { createMediaRepository } from './modules/media/media.repository.js';
+import { createMediaService } from './modules/media/media.service.js';
+import { createMediaStorage } from './modules/media/media.storage.js';
+import { UPLOAD_LIMIT_CEILING_MB } from './modules/media/media.settings.js';
 import { createPagesRepository } from './modules/pages/pages.repository.js';
 import { createPagesService } from './modules/pages/pages.service.js';
 import { createRedirectsRepository } from './modules/redirects/redirects.repository.js';
@@ -97,6 +102,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clock,
   });
   const spaces = createSpacesService({ repository: spacesRepository, redirects, clock });
+  const media = createMediaService({
+    repository: createMediaRepository(db),
+    storage: createMediaStorage(config.mediaDir),
+    clock,
+    warn: (message, error) => {
+      app.log.warn({ err: error }, message);
+    },
+  });
   const pages = createPagesService({
     db,
     repository: pagesRepository,
@@ -105,6 +118,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     redirects,
     renderLabels: () => renderLabels(settings.get(siteLanguage)),
     highlight: serverHighlighter(),
+    trackMedia: (pageId, docs) => {
+      media.trackPage(pageId, docs);
+    },
     clock,
   });
   const publicSite = createPublicService({
@@ -153,6 +169,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerViewContext(app, locals);
   await app.register(fastifyCookie, { secret: cookieSecret });
   await app.register(fastifyFormbody);
+  // Upload routes read files with request.parts() and set their own, lower limit.
+  await app.register(fastifyMultipart, {
+    limits: { fileSize: UPLOAD_LIMIT_CEILING_MB * 1024 * 1024, files: 20, fields: 10 },
+  });
   await app.register(fastifyRateLimit, {
     global: false,
     errorResponseBuilder: () => new AppError('RATE_LIMITED', 'errors.rateLimited.message'),
@@ -193,6 +213,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   } else if (config.env !== 'test') {
     app.log.warn('Client assets are not built yet. Run "npm run build:client".');
   }
+  // Uploaded images. Names are random and never reused, so they cache forever.
+  await app.register(fastifyStatic, {
+    root: config.mediaDir,
+    prefix: '/media/',
+    decorateReply: false,
+    immutable: true,
+    maxAge: '365d',
+    index: false,
+    dotfiles: 'ignore',
+  });
 
   // --- Hooks (order matters: setup gate, then session, then CSRF) ----------
   registerErrorHandling(app, locals);
@@ -204,9 +234,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(appearanceRoutes(appearance));
   await app.register(setupRoutes({ setup, auth }));
   await app.register(authRoutes(auth));
-  await app.register(adminRoutes({ auth, account, dashboard, spaces, pages, tags, clock }), {
-    prefix: '/admin',
-  });
+  await app.register(
+    adminRoutes({ auth, account, dashboard, spaces, pages, tags, media, settings, clock }),
+    {
+      prefix: '/admin',
+    },
+  );
   await app.register(feedsRoutes({ publicSite, settings, publicUrl: config.publicUrl }));
   // Last: its /:space routes catch whatever the routes above don't.
   await app.register(publicRoutes({ publicSite, search, tags, settings }));

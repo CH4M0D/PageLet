@@ -23,6 +23,9 @@ const FLASH_KEYS = [
   'pages.published',
   'pages.unpublished',
   'pages.deleted',
+  'media.uploaded',
+  'media.saved',
+  'media.deleted',
 ] as const satisfies readonly MessageKey[];
 
 export type FlashKey = (typeof FLASH_KEYS)[number];

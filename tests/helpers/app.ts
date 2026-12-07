@@ -2,6 +2,9 @@
  * Builds a fully wired app on a fresh, migrated in-memory database.
  * Each call is isolated, so tests can run in parallel without sharing state.
  */
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../src/app.js';
 import { loadConfig, type Config } from '../../src/config.js';
@@ -57,6 +60,7 @@ export function completeSetup(db: Db): void {
 
 export interface TestApp {
   app: FastifyInstance;
+  config: Config;
   db: Db;
   clock: ReturnType<typeof fixedClock>;
 }
@@ -75,6 +79,12 @@ export async function createTestApp(
     );
   }
   const clock = fixedClock(START_TIME);
-  const app = await buildApp({ config: testConfig(), db, clock });
-  return { app, db, clock };
+  // Uploaded images go to a fresh temporary folder, removed when the app closes.
+  const dataDir = mkdtempSync(path.join(tmpdir(), 'docsite-test-'));
+  const config = testConfig({ DATA_DIR: dataDir });
+  const app = await buildApp({ config, db, clock });
+  app.addHook('onClose', async () => {
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  return { app, config, db, clock };
 }

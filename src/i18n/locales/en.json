@@ -140,6 +140,7 @@
       "label": "Admin",
       "dashboard": "Dashboard",
       "spaces": "Spaces",
+      "media": "Media",
       "account": "Your account",
       "menu": "Account menu"
     },
@@ -270,6 +271,60 @@
       "moveIntoItself": "A page can't go inside itself or one of its own pages."
     }
   },
+  "media": {
+    "title": "Media",
+    "intro": "Images you upload here can be added to any page. Each one is resized to at most 2400 pixels and cleaned of hidden details such as where a photo was taken.",
+    "upload": {
+      "label": "Choose images",
+      "submit": "Upload",
+      "hint": "PNG, JPEG, WebP or GIF, up to {max} MB each. You can also drop images on this page or paste them.",
+      "uploading": "Uploading {name}…",
+      "done": "Uploaded {name}",
+      "failed": "{name}: {message}",
+      "show": "Show uploaded images"
+    },
+    "usage": {
+      "one": "{count} image · {size}",
+      "other": "{count} images · {size}"
+    },
+    "searchLabel": "Search images",
+    "searchPlaceholder": "Search by file name or alt text",
+    "searchSubmit": "Search",
+    "clearSearch": "Show all",
+    "empty": "No images yet. Upload your first one above.",
+    "noMatches": "No images match “{query}”.",
+    "alt": "Alt text",
+    "altHint": "Describe the image for people who can't see it.",
+    "altMissing": "No alt text",
+    "saveAlt": "Save",
+    "copyUrl": "Copy link",
+    "copied": "Link copied",
+    "delete": "Delete",
+    "inUse": {
+      "one": "Used on {count} page",
+      "other": "Used on {count} pages"
+    },
+    "dimensions": "{width} × {height}",
+    "uploaded": "Images uploaded",
+    "saved": "Alt text saved",
+    "deleted": "Image deleted",
+    "previous": "Newer",
+    "next": "Older",
+    "pageOf": "Page {page} of {pages}",
+    "deleteConfirm": {
+      "title": "Delete {name}?",
+      "inUse": "This image is still used on these pages. After deleting it they will show a missing image until you remove or replace it:",
+      "unused": "No page uses this image.",
+      "untitled": "Untitled page",
+      "confirm": "Delete image"
+    },
+    "errors": {
+      "notAnImage": "This file isn't a PNG, JPEG, WebP or GIF image. SVG files aren't accepted.",
+      "tooLarge": "This file is larger than {max} MB. Make it smaller and try again.",
+      "tooMany": "Upload at most {max} images at a time.",
+      "noFile": "Choose an image to upload first."
+    }
+  },
   "editor": {
     "titleLabel": "Title",
     "titlePlaceholder": "Page title",
@@ -326,7 +381,22 @@
       "calloutWarning": "Warning",
       "calloutDanger": "Danger",
       "details": "Expandable section",
-      "table": "Table"
+      "table": "Table",
+      "image": "Image"
+    },
+    "image": {
+      "title": "Add an image",
+      "upload": "Upload from your computer",
+      "dropHint": "or drop an image here, or paste one",
+      "search": "Search your images",
+      "library": "Your images",
+      "empty": "No images yet. Upload one above.",
+      "noMatches": "No images match “{query}”.",
+      "loadMore": "Show more",
+      "uploading": "Uploading image…",
+      "uploaded": "Image added. Describe it in Alt text for people who can't see it.",
+      "failed": "Couldn't upload that image. Try again.",
+      "close": "Close"
     },
     "spoilerSummary": "Click to show",
     "block": {

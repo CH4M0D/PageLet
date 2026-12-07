@@ -12,6 +12,13 @@ import { attachBlockBar } from './block-bar.js';
 import { blockItems } from './blocks.js';
 import { editorExtensions } from './extensions.js';
 import { createFormatBar } from './format-bar.js';
+import { createMediaPicker } from './media-picker.js';
+import {
+  imageFiles,
+  uploadImage,
+  UploadError,
+  type UploadedMedia,
+} from '../shared/upload-image.js';
 
 const root = document.querySelector<HTMLElement>('[data-editor]');
 if (root) start(root);
@@ -93,13 +100,52 @@ function start(root: HTMLElement): void {
     viewLink.hidden = !published;
   };
 
+  // Images: chosen in a dialog from the "/" menu, or dropped or pasted in.
+  const picker = createMediaPicker({ csrf, label });
+  const imageNode = (media: UploadedMedia) => ({
+    type: 'image',
+    attrs: {
+      src: media.url,
+      alt: media.alt,
+      naturalWidth: media.width,
+      naturalHeight: media.height,
+    },
+  });
+  const uploadInto = async (files: File[], at?: number): Promise<void> => {
+    showMessage('');
+    for (const file of files) {
+      showNotice(label('image.uploading'), false);
+      try {
+        const media = await uploadImage(file, csrf);
+        const chain = editor.chain().focus();
+        (at === undefined
+          ? chain.insertContent(imageNode(media))
+          : chain.insertContentAt(at, imageNode(media))
+        ).run();
+        showNotice(label('image.uploaded'), false);
+      } catch (error) {
+        hideNotice();
+        showMessage(
+          error instanceof UploadError && error.message ? error.message : label('image.failed'),
+        );
+      }
+    }
+  };
+
   const languages = parse<Record<string, string>>(data.languages, {});
   const formatBar = createFormatBar(label);
   const editor = new Editor({
     element: $('[data-editor-surface]', HTMLElement),
     extensions: editorExtensions({
       placeholder: label('placeholder'),
-      blocks: blockItems(label),
+      blocks: blockItems(label, {
+        chooseImage: (target) => {
+          void picker.choose().then((media) => {
+            if (media) target.chain().focus().insertContent(imageNode(media)).run();
+            else target.commands.focus();
+          });
+        },
+      }),
       noResults: label('noResults'),
       formatBar: formatBar.element,
       code: {
@@ -115,6 +161,21 @@ function start(root: HTMLElement): void {
     // The CSP blocks inline <style>; editor.css carries these rules instead.
     injectCSS: false,
     editorProps: {
+      handlePaste: (_view, event) => {
+        const files = imageFiles(event.clipboardData?.files);
+        if (files.length === 0) return false;
+        void uploadInto(files);
+        return true;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        if (moved) return false;
+        const files = imageFiles(event.dataTransfer?.files);
+        if (files.length === 0) return false;
+        event.preventDefault();
+        const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+        void uploadInto(files, at);
+        return true;
+      },
       attributes: {
         'aria-label': label('contentLabel'),
         'aria-multiline': 'true',

@@ -76,7 +76,7 @@ export class TestClient {
   async postJson(
     url: string,
     body: unknown,
-    options: { csrf?: string | null; method?: 'POST' | 'PUT' } = {},
+    options: { csrf?: string | null; method?: 'POST' | 'PUT' | 'PATCH' | 'DELETE' } = {},
   ): Promise<LightMyRequestResponse> {
     const token = options.csrf === undefined ? this.csrf : options.csrf;
     const headers: Record<string, string> = {
@@ -91,6 +91,57 @@ export class TestClient {
       url,
       headers,
       payload: JSON.stringify(body),
+    });
+    return this.remember(response);
+  }
+
+  /**
+   * Uploads files as multipart/form-data. `csrf: 'field'` sends the token as
+   * the form's first field (a plain HTML form), `'header'` as the
+   * x-csrf-token header (our scripts), `'last'` as a field after the files,
+   * `'none'` not at all.
+   */
+  async upload(
+    url: string,
+    files: { name: string; data: Buffer; field?: string; type?: string }[],
+    options: { csrf?: 'field' | 'header' | 'last' | 'none'; accept?: string } = {},
+  ): Promise<LightMyRequestResponse> {
+    const mode = options.csrf ?? 'field';
+    const boundary = '----docsitetest7MA4YWxkTrZu0gW';
+    const chunks: Buffer[] = [];
+    const field = (name: string, value: string): void => {
+      chunks.push(
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`,
+        ),
+      );
+    };
+    if (mode === 'field' && this.csrf) field('_csrf', this.csrf);
+    for (const file of files) {
+      chunks.push(
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="${file.field ?? 'files'}"; filename="${file.name}"\r\n` +
+            `Content-Type: ${file.type ?? 'application/octet-stream'}\r\n\r\n`,
+        ),
+        file.data,
+        Buffer.from('\r\n'),
+      );
+    }
+    if (mode === 'last' && this.csrf) field('_csrf', this.csrf);
+    chunks.push(Buffer.from(`--${boundary}--\r\n`));
+
+    const headers: Record<string, string> = {
+      accept: options.accept ?? 'text/html',
+      'content-type': `multipart/form-data; boundary=${boundary}`,
+      cookie: this.cookieHeader(),
+      origin: TEST_ORIGIN,
+    };
+    if (mode === 'header' && this.csrf) headers['x-csrf-token'] = this.csrf;
+    const response = await this.app.inject({
+      method: 'POST',
+      url,
+      headers,
+      payload: Buffer.concat(chunks),
     });
     return this.remember(response);
   }
