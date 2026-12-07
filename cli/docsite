@@ -144,6 +144,12 @@ install_files_from() {
   rm -rf "$tmp"
 }
 
+# File names of the newest backups, newest first.
+newest_backups() {
+  { find "$DOCSITE_DIR/backups" -maxdepth 1 -name 'docsite-*.tar.gz' -printf '%T@ %f\n' 2>/dev/null || true; } |
+    sort -rn | head -n "$1" | cut -d' ' -f2 || true
+}
+
 latest_version() {
   curl -fsS --max-time 15 "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null |
     sed -nE 's/.*"tag_name": *"v?([^"]+)".*/\1/p' | head -n 1
@@ -180,7 +186,7 @@ cmd_status() {
       fail "The web server (Caddy) isn't running. Try:   sudo docsite restart"
     fi
   fi
-  last=$(find "$DOCSITE_DIR/backups" -maxdepth 1 -name 'docsite-*.tar.gz' -printf '%T@ %f\n' 2>/dev/null | sort -rn | head -n 1 | cut -d' ' -f2) || true
+  last=$(newest_backups 1)
   if [[ -n $last ]]; then
     say "Last backup:  $last"
   else
@@ -264,7 +270,7 @@ cmd_restore() {
   require_installed
   local given=${1:-} name out result
   [[ -n $given ]] || die "Which backup should be restored?" "Use:   sudo docsite restore <file>" \
-    "Your backups are in $DOCSITE_DIR/backups:" "$(cd "$DOCSITE_DIR/backups" 2>/dev/null && ls -1t docsite-*.tar.gz 2>/dev/null | head -n 5 | sed 's/^/  /')"
+    "The newest backups in $DOCSITE_DIR/backups:" "$(newest_backups 5 | sed 's/^/  /')"
   name=$(basename "$given")
   [[ $name =~ ^docsite-[0-9]{8}-[0-9]{6}-[a-z-]+\.tar\.gz$ ]] ||
     die "\"$name\" isn't a docsite backup file name." "Backup files look like docsite-20260115-120000-manual.tar.gz"
