@@ -517,7 +517,8 @@
     "notFound": {
       "search": "Try searching for it:",
       "home": "Or start from the home page."
-    }
+    },
+    "footerLinks": "Footer links"
   },
   "account": {
     "title": "Your account",
@@ -827,6 +828,100 @@
       "title": "Privacy",
       "body": "This site has no tracking and no analytics built in. It doesn't load anything from other websites: fonts, scripts and images all come from your own server. Nothing about your readers is sent anywhere.",
       "cookies": "Readers get no cookies. Signed-in people get one cookie to keep them signed in. A reader's light or dark choice is kept in their own browser."
+    }
+  },
+  "appearance": {
+    "title": "Appearance",
+    "intro": "How your site looks to readers. Changes show in the preview straight away; readers see them once you save.",
+    "save": "Save appearance",
+    "saved": "Appearance saved",
+    "fixErrors": "Some fields need your attention. Nothing was saved.",
+    "logo": {
+      "title": "Logo",
+      "current": "Current logo",
+      "none": "No logo yet: the site shows this mark.",
+      "choose": "Choose a logo",
+      "replace": "Choose a new logo",
+      "hint": "PNG, JPEG, WebP or GIF, up to 5 MB. It is shown about 32 px tall, so a wide, simple image works best. A transparent PNG looks right in both light and dark themes.",
+      "upload": "Upload logo",
+      "remove": "Remove logo"
+    },
+    "favicon": {
+      "title": "Favicon",
+      "current": "Current favicon",
+      "none": "No favicon yet. Browsers show a blank page icon in the tab.",
+      "choose": "Choose a favicon",
+      "replace": "Choose a new favicon",
+      "hint": "The small icon in browser tabs and on phone home screens. A square image, at least 180 × 180 px.",
+      "upload": "Upload favicon",
+      "remove": "Remove favicon"
+    },
+    "logoSaved": "Logo saved",
+    "logoRemoved": "Logo removed",
+    "faviconSaved": "Favicon saved",
+    "faviconRemoved": "Favicon removed",
+    "identity": {
+      "title": "Name",
+      "siteName": "Site name",
+      "showName": "Show the site name next to the logo",
+      "showNameHint": "Turn this off if your logo already includes the name."
+    },
+    "colours": {
+      "title": "Colours",
+      "accent": "Accent colour",
+      "accentHint": "Used for links, buttons and the reading-progress line. A darker and a lighter version are worked out for the light and dark themes, so text stays easy to read."
+    },
+    "fonts": {
+      "title": "Fonts",
+      "hyperlegible": "Hyperlegible",
+      "hyperlegibleHint": "Atkinson Hyperlegible Next and JetBrains Mono. Letters that are easy to tell apart, like I, l and 1. The default.",
+      "plex": "Plex",
+      "plexHint": "IBM Plex Sans and IBM Plex Mono. Neutral and technical.",
+      "classic": "Classic",
+      "classicHint": "Source Serif 4 for reading, with Source Code Pro. Feels like a book; menus stay in your device's font.",
+      "system": "System",
+      "systemHint": "Each reader's own device fonts. Nothing extra to download."
+    },
+    "home": {
+      "title": "Home page",
+      "overview": "Sections and latest pages",
+      "overviewHint": "Your spaces, then the most recently published pages.",
+      "spaces": "Sections only",
+      "spacesHint": "Just the list of spaces. Good for documentation.",
+      "latest": "Latest pages first",
+      "latestHint": "The newest pages at the top, like a blog, with the spaces below."
+    },
+    "footer": {
+      "title": "Footer",
+      "text": "Footer text",
+      "textHint": "A short line at the bottom of every page, like \"© 2026 Ada Lovelace\".",
+      "links": "Footer links",
+      "linksHint": "Up to 6, like your GitHub or a contact address. Use a full address (https://…), mailto:you@example.com, or a page on this site (/guides/intro).",
+      "label": "Text",
+      "url": "Address",
+      "labelN": "Link {n} text",
+      "urlN": "Link {n} address"
+    },
+    "css": {
+      "title": "Advanced: custom CSS",
+      "label": "Custom CSS",
+      "hint": "For people who know CSS. Added after the site's own styles, on the public site only: a mistake here can't break the admin. Fonts and images must come from this site."
+    },
+    "preview": {
+      "title": "Preview",
+      "show": "Show",
+      "home": "Home page",
+      "page": "A page",
+      "scheme": "Colour scheme",
+      "frameTitle": "Preview of your site with these changes",
+      "hint": "The preview shows your public site as visitors see it. Links in it open the site as it is now.",
+      "unsaved": "Changes not saved yet",
+      "invalid": "Some fields need fixing before the preview can update.",
+      "offline": "The preview couldn't update. Check your connection."
+    },
+    "errors": {
+      "notAnImage": "That file isn't an image we can use. Choose a PNG, JPEG, WebP or GIF.",
+      "badLink": "The address for \"{label}\" doesn't work. Use https://…, mailto:… or a path like /guides."
     }
   }
 }

@@ -8,8 +8,8 @@
     <header class="admin-bar">
       <%/* Logo and site name lead to the public site, like "View site". The Dashboard tab leads home in the admin. */%>
       <a class="admin-bar__brand" href="/">
-        <%~ include('/partials/logo') %>
-        <span><%= it.siteName %></span>
+        <%~ include('/partials/logo', it) %>
+        <% if (it.brand.showName || !it.brand.logo) { %><span><%= it.siteName %></span><% } %>
       </a>
       <nav class="admin-bar__nav" aria-label="<%= it.t('admin.nav.label') %>">
         <ul>

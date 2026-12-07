@@ -3,7 +3,9 @@
 <meta name="robots" content="noindex">
 <title><%= it.title %> · <%= it.siteName %></title>
 <link rel="stylesheet" href="<%= it.asset('admin.css') %>">
+<% if (it.fontsCssUrl) { %><link rel="stylesheet" href="<%= it.fontsCssUrl %>"><% } %>
 <link rel="stylesheet" href="<%= it.themeCssUrl %>">
+<%~ include('/partials/favicon', it) %>
 <script type="module" src="<%= it.asset('admin.js') %>"></script>
 <% (it.scripts || []).forEach(function (name) { %>
 <script type="module" src="<%= it.asset(name) %>"></script>

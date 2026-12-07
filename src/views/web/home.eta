@@ -1,10 +1,22 @@
-<% layout('/layouts/public', { title: '', description: it.siteDescription, spaces: it.spaces, currentSpace: null }) %>
+<%
+  layout('/layouts/public', { title: '', description: it.siteDescription, spaces: it.spaces, currentSpace: null });
+  /* Appearance → Home page: overview (sections, then latest pages),
+     spaces (sections only) or latest (latest pages, then sections). */
+  const showLatest = it.homeLayout !== 'spaces' && it.latest.length > 0;
+  const latestFirst = it.homeLayout === 'latest';
+%>
 <div class="home">
   <h1><%= it.siteName %></h1>
 
   <% if (it.spaces.length === 0) { %>
   <p class="muted"><%= it.t('public.emptySite') %></p>
-  <% } else { %>
+  <% } %>
+
+  <% if (showLatest && latestFirst) { %>
+  <%~ include('/partials/latest-pages', it) %>
+  <% } %>
+
+  <% if (it.spaces.length) { %>
   <section aria-labelledby="browse-title">
     <h2 id="browse-title"><%= it.t('public.browse') %></h2>
     <ul class="link-list">
@@ -18,17 +30,7 @@
   </section>
   <% } %>
 
-  <% if (it.latest.length) { %>
-  <section aria-labelledby="latest-title">
-    <h2 id="latest-title"><%= it.t('public.latest') %></h2>
-    <ul class="link-list">
-      <% it.latest.forEach(function (page) { %>
-      <li>
-        <a class="link-list__title" href="<%= page.href %>"><%= page.title %></a>
-        <p class="link-list__meta"><%= page.space.title %> · <time datetime="<%= new Date(page.publishedAt).toISOString() %>"><%= it.formatDate(page.publishedAt) %></time></p>
-      </li>
-      <% }) %>
-    </ul>
-  </section>
+  <% if (showLatest && !latestFirst) { %>
+  <%~ include('/partials/latest-pages', it) %>
   <% } %>
 </div>

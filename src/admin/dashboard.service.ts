@@ -44,7 +44,13 @@ export function createDashboardService(deps: {
           done: counts.publishedPages > 0,
           href: '/admin/spaces',
         },
-        { id: 'logo', label: 'admin.dashboard.steps.logo', done: deps.hasLogo() },
+        {
+          id: 'logo',
+          label: 'admin.dashboard.steps.logo',
+          done: deps.hasLogo(),
+          href: '/admin/appearance#logo',
+          capability: 'appearance.manage',
+        },
         {
           id: 'invite',
           label: 'admin.dashboard.steps.invite',

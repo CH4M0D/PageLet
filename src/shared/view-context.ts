@@ -6,7 +6,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { navFor, type NavItem } from '../admin/nav.js';
 import { createTranslator, type Locale, type Translate } from '../i18n/index.js';
-import type { AppearanceService } from '../modules/appearance/appearance.service.js';
+import type { AppearanceService, Brand } from '../modules/appearance/appearance.service.js';
+import type { FooterLink, HomeLayout } from '../modules/appearance/appearance.settings.js';
 import type { AuthContext } from '../modules/auth/auth.service.js';
 import type { SettingsService } from '../modules/settings/settings.service.js';
 import { hideFromSearchEngines, showPoweredBy } from '../modules/settings/seo.settings.js';
@@ -39,6 +40,13 @@ export interface ViewLocals {
   nav: NavItem[];
   /** A public date ("3 Dec 2026") in the site's language and time zone. */
   formatDate: (ms: number) => string;
+  /** The chosen font pairing's stylesheet. */
+  fontsCssUrl: string;
+  /** The Appearance screen's custom CSS (public site only), or null. */
+  customCssUrl: string | null;
+  brand: Brand;
+  footer: { text: string; links: FooterLink[] };
+  homeLayout: HomeLayout;
 }
 
 declare module 'fastify' {
@@ -70,7 +78,7 @@ export function createLocalsFactory(deps: ViewContextDeps): LocalsFactory {
   const translators = new Map<Locale, Translate>();
   const dateFormats = new Map<string, Intl.DateTimeFormat>();
   const dateFormat = (lang: Locale, timeZone: string): Intl.DateTimeFormat => {
-    const key = ` `;
+    const key = `${lang} ${timeZone}`;
     let format = dateFormats.get(key);
     if (!format) {
       format = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone });
@@ -93,6 +101,7 @@ export function createLocalsFactory(deps: ViewContextDeps): LocalsFactory {
     const flashKey = request.method === 'GET' ? takeFlash(request, reply) : undefined;
     const t = translatorFor(lang);
     const dates = dateFormat(lang, deps.settings.get(siteTimeZone));
+    const look = deps.appearance.look();
     return {
       t,
       lang,
@@ -110,6 +119,11 @@ export function createLocalsFactory(deps: ViewContextDeps): LocalsFactory {
       poweredBy: deps.settings.get(showPoweredBy),
       nav: request.auth ? navFor(request.auth.user.role) : [],
       formatDate: (ms) => dates.format(ms),
+      fontsCssUrl: deps.asset(`fonts-${look.fonts}.css`),
+      customCssUrl: deps.appearance.customCssUrl(),
+      brand: deps.appearance.brand(),
+      footer: { text: look.footerText, links: look.footerLinks },
+      homeLayout: look.home,
     };
   };
 }

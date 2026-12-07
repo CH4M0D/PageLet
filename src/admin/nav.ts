@@ -18,6 +18,11 @@ const NAV: readonly NavItem[] = [
   { href: '/admin/spaces', label: 'admin.nav.spaces', capability: 'content.edit' },
   { href: '/admin/media', label: 'admin.nav.media', capability: 'media.manage' },
   { href: '/admin/users', label: 'admin.nav.users', capability: 'users.manage' },
+  {
+    href: '/admin/appearance',
+    label: 'admin.nav.appearance',
+    capability: 'appearance.manage',
+  },
   { href: '/admin/settings', label: 'admin.nav.settings', capability: 'settings.manage' },
 ];
 

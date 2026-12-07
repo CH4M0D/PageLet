@@ -1,0 +1,11 @@
+<section aria-labelledby="latest-title">
+  <h2 id="latest-title"><%= it.t('public.latest') %></h2>
+  <ul class="link-list">
+    <% it.latest.forEach(function (page) { %>
+    <li>
+      <a class="link-list__title" href="<%= page.href %>"><%= page.title %></a>
+      <p class="link-list__meta"><%= page.space.title %> · <time datetime="<%= new Date(page.publishedAt).toISOString() %>"><%= it.formatDate(page.publishedAt) %></time></p>
+    </li>
+    <% }) %>
+  </ul>
+</section>

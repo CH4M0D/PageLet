@@ -63,6 +63,11 @@ Changes made while building (Phase 7b: users, email, settings, appearance):
 - "Forgot password" sends the email only when email is set up, and answers the same whether or not the address has an account. The email is sent after the page is returned, so timing doesn't tell either.
 - Email is plain text only (no HTML, no tracking). The SMTP password is encrypted with AES-256-GCM using a key derived from `APP_SECRET`. If `APP_SECRET` changes, the Settings screen asks for the password again instead of failing.
 - The site time zone (Settings → General) decides which day public dates fall on. Admin screens still show times in the browser's own zone.
+- Fonts come from the fontsource packages and are copied into the client build. Only the latin and latin-ext subsets are included, and the server only loads the chosen pairing's stylesheet. "Classic" uses Source Serif 4 for reading and the device's own sans-serif for menus. "System" downloads no fonts.
+- Custom CSS is served at `/custom.css` and loaded on the public site only, never on admin screens. That way a mistake in it can't lock anyone out of the screen that fixes it.
+- The live preview is an iframe of the public site as a signed-out reader sees it. Each preview is drawn from that admin's unsaved draft, which is kept in memory for their session only. Nothing is saved until "Save appearance".
+- The logo and favicon are resized to PNG and stored in `data/brand`, then served from `/media/brand/...`. `/favicon.ico` redirects to the small favicon.
+- The home page has three layouts: sections then latest pages, sections only, or latest pages first. The site description is no longer shown on the home page; it is used only for search engines and the RSS feed.
 
 `docsite` is still a placeholder for the project name, CLI command and image name.
 

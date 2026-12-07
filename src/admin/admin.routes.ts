@@ -25,6 +25,8 @@ import { usersRoutes } from '../modules/users/users.routes.js';
 import type { UsersService } from '../modules/users/users.service.js';
 import type { EmailService } from '../modules/email/email.service.js';
 import { settingsRoutes } from '../modules/settings/settings.routes.js';
+import { appearanceAdminRoutes } from '../modules/appearance/appearance.admin.routes.js';
+import type { AppearanceService } from '../modules/appearance/appearance.service.js';
 import type { SiteSettingsService } from '../modules/settings/site-settings.service.js';
 import type { AccountService } from '../modules/users/account.service.js';
 import type { Clock } from '../shared/time.js';
@@ -44,6 +46,7 @@ export interface AdminDeps {
   users: UsersService;
   email: EmailService;
   siteSettings: SiteSettingsService;
+  appearance: AppearanceService;
   publicUrl: string | undefined;
   clock: Clock;
 }
@@ -80,5 +83,6 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
     await app.register(mediaRoutes(deps));
     await app.register(usersRoutes(deps));
     await app.register(settingsRoutes(deps));
+    await app.register(appearanceAdminRoutes(deps));
   };
 }

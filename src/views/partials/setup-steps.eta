@@ -3,7 +3,7 @@
   const current = it.steps.indexOf(it.step);
 %>
 <header class="setup__header">
-  <p class="setup__brand"><%~ include('/partials/logo') %><span><%= it.t('setup.heading') %></span></p>
+  <p class="setup__brand"><%~ include('/partials/logo', it) %><span><%= it.t('setup.heading') %></span></p>
   <ol class="steps" aria-label="<%= it.t('setup.steps.label') %>">
     <% it.steps.forEach(function (name, index) { %>
     <li class="steps__item<%= index < current ? ' steps__item--done' : '' %>"<% if (index === current) { %> aria-current="step"<% } %>>
