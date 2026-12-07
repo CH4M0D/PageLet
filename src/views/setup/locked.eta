@@ -1,6 +1,6 @@
 <% layout('/layouts/minimal', { title: it.t('setup.locked.title'), bodyClass: 'auth' }) %>
 <div class="auth-card">
-  <%~ include('/partials/logo') %>
+  <%~ include('/partials/logo', it) %>
   <h1><%= it.t('setup.locked.title') %></h1>
   <% if (it.badToken) { %><p class="alert alert--danger" role="alert"><%= it.t('setup.locked.badToken') %></p><% } %>
   <p><%= it.t('setup.locked.message') %></p>

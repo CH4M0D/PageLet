@@ -185,6 +185,11 @@ input[type='checkbox'] {
   font-size: var(--fs-sm);
 }
 
+.copy-field .button {
+  flex: none;
+  white-space: nowrap;
+}
+
 .checkbox {
   display: flex;
   gap: var(--sp-2);

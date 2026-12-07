@@ -1,6 +1,6 @@
 <% layout('/layouts/minimal', { title: it.t('auth.forgot.title'), bodyClass: 'auth' }) %>
 <div class="auth-card">
-  <%~ include('/partials/logo') %>
+  <%~ include('/partials/logo', it) %>
   <h1><%= it.t('auth.forgot.title') %></h1>
   <% if (it.sent) { %>
   <p class="alert alert--success" role="status"><%= it.t('auth.forgot.sent', { email: it.values.email }) %></p>

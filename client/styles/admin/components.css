@@ -44,6 +44,14 @@
   fill: var(--c-accent);
 }
 
+/* An uploaded logo: shown at the height of the built-in mark, any width. */
+.logo--image {
+  block-size: 2rem;
+  inline-size: auto;
+  max-inline-size: 15rem;
+  object-fit: contain;
+}
+
 /* ---------- Buttons ---------- */
 .button {
   display: inline-flex;

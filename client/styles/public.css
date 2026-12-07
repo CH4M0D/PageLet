@@ -551,6 +551,44 @@ kbd {
   color: var(--c-muted);
 }
 
+/* Footer text and links from Appearance. */
+.site-footer__text {
+  flex-basis: 100%;
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+}
+
+.site-footer__links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer__links a {
+  color: var(--c-muted);
+}
+
+.site-footer__links a:hover {
+  color: var(--c-text);
+}
+
+/* The site's own furniture keeps the UI font; reading text uses the body font
+   (they differ in the "Classic" pairing: serif text, sans menus). */
+.site-header,
+.sidebar,
+.rail,
+.site-footer,
+.search-dialog,
+.breadcrumbs,
+.article__meta,
+.button,
+.input {
+  font-family: var(--font-ui);
+}
+
 /* Copy button added to code block headers by client/public/main.ts. */
 .code__copy {
   padding: 0 var(--sp-2);

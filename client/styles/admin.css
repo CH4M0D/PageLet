@@ -15,3 +15,14 @@
 @import './admin/media.css';
 /* For the draft preview, so it matches the public site. */
 @import './content.css';
+
+/* The admin is in the UI font; what you write is shown in the reading font. */
+body.admin,
+body.minimal {
+  font-family: var(--font-ui);
+}
+
+.editor__surface .ProseMirror,
+.preview-frame {
+  font-family: var(--font-body);
+}

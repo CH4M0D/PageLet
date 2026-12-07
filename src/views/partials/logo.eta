@@ -1,5 +1,5 @@
-<svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">
-  <rect x="5" y="4" width="20" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/>
-  <path d="M10 11h8M10 16h10M10 21h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-  <path class="logo__ribbon" d="M22 2h6v15l-3-2.5L22 17z"/>
-</svg>
+<%
+  /* The site logo from Appearance, or the built-in mark. When the site name
+     is hidden next to it, the logo itself carries the name for screen readers. */
+  const logo = it && it.brand ? it.brand.logo : null;
+%><% if (logo) { %><img class="logo logo--image" src="<%= logo.url %>" width="<%= Math.round(logo.width / 2) %>" height="<%= Math.round(logo.height / 2) %>" alt="<%= it.brand.showName ? '' : it.siteName %>"><% } else { %><%~ include('/partials/logo-mark') %><% } %>

@@ -40,7 +40,10 @@
     <meta name="twitter:card" content="summary">
     <link rel="alternate" type="application/rss+xml" title="<%= it.siteName %>" href="/feed.xml">
     <link rel="stylesheet" href="<%= it.asset('public.css') %>">
+    <link rel="stylesheet" href="<%= it.fontsCssUrl %>">
     <link rel="stylesheet" href="<%= it.themeCssUrl %>">
+    <% if (it.customCssUrl) { %><link rel="stylesheet" href="<%= it.customCssUrl %>"><% } %>
+    <%~ include('/partials/favicon', it) %>
     <script type="module" src="<%= it.asset('public.js') %>"></script>
   </head>
   <body class="site<%= hasSidebar ? ' site--with-sidebar' : '' %>" data-labels="<%= labels %>">
@@ -56,8 +59,8 @@
       </button>
       <% } %>
       <a class="site-header__brand" href="/">
-        <%~ include('/partials/logo') %>
-        <span><%= it.siteName %></span>
+        <%~ include('/partials/logo', it) %>
+        <% if (it.brand.showName || !it.brand.logo) { %><span><%= it.siteName %></span><% } %>
       </a>
       <% if (it.spaces && it.spaces.length) { %>
       <nav class="site-header__spaces" aria-label="<%= it.t('public.spacesLabel') %>">
@@ -115,6 +118,16 @@
     </div>
 
     <footer class="site-footer">
+      <% if (it.footer.text) { %><p class="site-footer__text"><%= it.footer.text %></p><% } %>
+      <% if (it.footer.links.length) { %>
+      <nav class="site-footer__links" aria-label="<%= it.t('public.footerLinks') %>">
+        <ul>
+          <% it.footer.links.forEach(function (link) { %>
+          <li><a href="<%= link.url %>"<% if (/^https?:/i.test(link.url)) { %> rel="noopener"<% } %>><%= link.label %></a></li>
+          <% }) %>
+        </ul>
+      </nav>
+      <% } %>
       <a class="site-footer__feed" href="/feed.xml"><%~ include('/partials/icon', { name: 'rss' }) %> <%= it.t('public.feed') %></a>
       <% if (it.poweredBy) { %>
       <p class="site-footer__powered"><%= it.t('public.poweredBy', { name: 'docsite' }) %></p>

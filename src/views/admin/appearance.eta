@@ -1,0 +1,213 @@
+<%
+  layout('/layouts/admin', { title: it.t('appearance.title'), scripts: ['appearance.js'] });
+  const v = it.values;
+  const b = it.brandInfo;
+  const imageError = function (kind) { return it.imageError && it.imageError.kind === kind ? it.imageError.message : ''; };
+%>
+<h1><%= it.t('appearance.title') %></h1>
+<p class="lead"><%= it.t('appearance.intro') %></p>
+
+<div class="brand-uploads">
+  <section class="panel" id="logo" aria-labelledby="logo-title">
+    <h2 id="logo-title"><%= it.t('appearance.logo.title') %></h2>
+    <div class="brand-current">
+      <% if (b.logo) { %>
+      <img src="<%= b.logo.url %>" width="<%= b.logo.width / 2 %>" height="<%= b.logo.height / 2 %>" alt="<%= it.t('appearance.logo.current') %>">
+      <% } else { %>
+      <%~ include('/partials/logo-mark') %><span class="muted"><%= it.t('appearance.logo.none') %></span>
+      <% } %>
+    </div>
+    <form class="form" method="post" action="/admin/appearance/logo" enctype="multipart/form-data">
+      <%~ include('/partials/csrf', it) %>
+      <div class="field<%= imageError('logo') ? ' field--error' : '' %>">
+        <label class="field__label" for="logo-file"><%= it.t(b.logo ? 'appearance.logo.replace' : 'appearance.logo.choose') %></label>
+        <p class="field__hint" id="logo-hint"><%= it.t('appearance.logo.hint') %></p>
+        <input class="input" id="logo-file" type="file" name="file" accept="image/png,image/jpeg,image/webp,image/gif" required aria-describedby="logo-hint">
+        <% if (imageError('logo')) { %><p class="field__error" role="alert"><%= imageError('logo') %></p><% } %>
+      </div>
+      <div class="form__actions"><button class="button" type="submit"><%= it.t('appearance.logo.upload') %></button></div>
+    </form>
+    <% if (b.logo) { %>
+    <form method="post" action="/admin/appearance/logo/remove">
+      <%~ include('/partials/csrf', it) %>
+      <button class="button button--small" type="submit"><%= it.t('appearance.logo.remove') %></button>
+    </form>
+    <% } %>
+  </section>
+
+  <section class="panel" id="favicon" aria-labelledby="favicon-title">
+    <h2 id="favicon-title"><%= it.t('appearance.favicon.title') %></h2>
+    <div class="brand-current">
+      <% if (b.favicon) { %>
+      <img src="/media/brand/<%= b.favicon.small %>" width="32" height="32" alt="<%= it.t('appearance.favicon.current') %>">
+      <% } else { %>
+      <span class="muted"><%= it.t('appearance.favicon.none') %></span>
+      <% } %>
+    </div>
+    <form class="form" method="post" action="/admin/appearance/favicon" enctype="multipart/form-data">
+      <%~ include('/partials/csrf', it) %>
+      <div class="field<%= imageError('favicon') ? ' field--error' : '' %>">
+        <label class="field__label" for="favicon-file"><%= it.t(b.favicon ? 'appearance.favicon.replace' : 'appearance.favicon.choose') %></label>
+        <p class="field__hint" id="favicon-hint"><%= it.t('appearance.favicon.hint') %></p>
+        <input class="input" id="favicon-file" type="file" name="file" accept="image/png,image/jpeg,image/webp,image/gif" required aria-describedby="favicon-hint">
+        <% if (imageError('favicon')) { %><p class="field__error" role="alert"><%= imageError('favicon') %></p><% } %>
+      </div>
+      <div class="form__actions"><button class="button" type="submit"><%= it.t('appearance.favicon.upload') %></button></div>
+    </form>
+    <% if (b.favicon) { %>
+    <form method="post" action="/admin/appearance/favicon/remove">
+      <%~ include('/partials/csrf', it) %>
+      <button class="button button--small" type="submit"><%= it.t('appearance.favicon.remove') %></button>
+    </form>
+    <% } %>
+  </section>
+</div>
+
+<form class="appearance" method="post" action="/admin/appearance" data-appearance-form>
+  <%~ include('/partials/csrf', it) %>
+  <div class="appearance__options">
+    <% if (Object.keys(it.errors).length) { %>
+    <p class="alert alert--danger" role="alert"><%= it.t('appearance.fixErrors') %></p>
+    <% } %>
+
+    <section class="panel" aria-labelledby="identity-title">
+      <h2 id="identity-title"><%= it.t('appearance.identity.title') %></h2>
+      <%~ include('/partials/field', { id: 'siteName', name: 'siteName', label: it.t('appearance.identity.siteName'), value: v.siteName, error: it.errors.siteName, required: true, maxlength: 80 }) %>
+      <% if (b.logo) { %>
+      <label class="checkbox">
+        <input type="checkbox" name="showName"<% if (v.showName) { %> checked<% } %>>
+        <span><%= it.t('appearance.identity.showName') %><br><span class="field__hint"><%= it.t('appearance.identity.showNameHint') %></span></span>
+      </label>
+      <% } else { %>
+      <input type="hidden" name="showName" value="on">
+      <% } %>
+    </section>
+
+    <section class="panel" aria-labelledby="colours-title">
+      <h2 id="colours-title"><%= it.t('appearance.colours.title') %></h2>
+      <fieldset class="field">
+        <legend class="field__label"><%= it.t('appearance.colours.accent') %></legend>
+        <div class="swatches">
+          <% it.presets.forEach(function (preset) { %>
+          <label class="swatch">
+            <input type="radio" name="accent" value="<%= preset.light %>"<% if (v.accent === preset.light) { %> checked<% } %>>
+            <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="<%= preset.light %>"/></svg>
+            <span><%= it.t('setup.presets.' + preset.id) %></span>
+          </label>
+          <% }) %>
+          <label class="swatch">
+            <input type="radio" name="accent" value="custom"<% if (v.accent === 'custom') { %> checked<% } %>>
+            <input type="color" name="customAccent" value="<%= v.customAccent || '#0f6e74' %>" aria-label="<%= it.t('setup.look.custom') %>">
+            <span><%= it.t('setup.look.custom') %></span>
+          </label>
+        </div>
+        <p class="field__hint"><%= it.t('appearance.colours.accentHint') %></p>
+        <p class="field__hint" data-adjusted role="status"<% if (!it.adjusted) { %> hidden<% } %>><%= it.t('setup.look.adjusted') %></p>
+        <% if (it.errors.accent) { %><p class="field__error"><%= it.errors.accent %></p><% } %>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend class="field__label"><%= it.t('setup.look.theme') %></legend>
+        <p class="field__hint"><%= it.t('setup.look.themeHint') %></p>
+        <% [['system', 'themeSystem'], ['light', 'themeLight'], ['dark', 'themeDark']].forEach(function (pair) { %>
+        <label class="radio">
+          <input type="radio" name="theme" value="<%= pair[0] %>"<% if (v.theme === pair[0]) { %> checked<% } %>>
+          <%= it.t('setup.look.' + pair[1]) %>
+        </label>
+        <% }) %>
+      </fieldset>
+    </section>
+
+    <section class="panel" aria-labelledby="fonts-title">
+      <h2 id="fonts-title"><%= it.t('appearance.fonts.title') %></h2>
+      <fieldset class="choices">
+        <legend class="visually-hidden"><%= it.t('appearance.fonts.title') %></legend>
+        <% it.fontPairings.forEach(function (id) { %>
+        <label class="choice">
+          <input type="radio" name="fonts" value="<%= id %>"<% if (v.fonts === id) { %> checked<% } %>>
+          <span class="choice__body">
+            <span class="choice__title"><%= it.t('appearance.fonts.' + id) %></span>
+            <span class="choice__hint"><%= it.t('appearance.fonts.' + id + 'Hint') %></span>
+          </span>
+        </label>
+        <% }) %>
+      </fieldset>
+    </section>
+
+    <section class="panel" aria-labelledby="home-title">
+      <h2 id="home-title"><%= it.t('appearance.home.title') %></h2>
+      <fieldset class="choices">
+        <legend class="visually-hidden"><%= it.t('appearance.home.title') %></legend>
+        <% it.homeLayouts.forEach(function (id) { %>
+        <label class="choice">
+          <input type="radio" name="home" value="<%= id %>"<% if (v.home === id) { %> checked<% } %>>
+          <span class="choice__body">
+            <span class="choice__title"><%= it.t('appearance.home.' + id) %></span>
+            <span class="choice__hint"><%= it.t('appearance.home.' + id + 'Hint') %></span>
+          </span>
+        </label>
+        <% }) %>
+      </fieldset>
+    </section>
+
+    <section class="panel" aria-labelledby="footer-title">
+      <h2 id="footer-title"><%= it.t('appearance.footer.title') %></h2>
+      <div class="field<%= it.errors.footerText ? ' field--error' : '' %>">
+        <label class="field__label" for="footerText"><%= it.t('appearance.footer.text') %> <span class="field__optional">(<%= it.t('common.optional') %>)</span></label>
+        <p class="field__hint" id="footerText-hint"><%= it.t('appearance.footer.textHint') %></p>
+        <textarea class="input" id="footerText" name="footerText" rows="2" maxlength="300" aria-describedby="footerText-hint"><%= v.footerText || '' %></textarea>
+        <% if (it.errors.footerText) { %><p class="field__error"><%= it.errors.footerText %></p><% } %>
+      </div>
+      <fieldset class="field">
+        <legend class="field__label"><%= it.t('appearance.footer.links') %> <span class="field__optional">(<%= it.t('common.optional') %>)</span></legend>
+        <p class="field__hint"><%= it.t('appearance.footer.linksHint') %></p>
+        <div class="footer-links">
+          <span class="footer-links__head" aria-hidden="true"><%= it.t('appearance.footer.label') %></span>
+          <span class="footer-links__head" aria-hidden="true"><%= it.t('appearance.footer.url') %></span>
+          <% for (let i = 0; i < it.linkRows; i++) { const le = it.errors['linkLabel' + i]; const ue = it.errors['linkUrl' + i]; %>
+          <div class="footer-links__cell">
+            <input class="input input--small<%= le ? ' input--error' : '' %>" name="linkLabel<%= i %>" value="<%= v['linkLabel' + i] || '' %>" maxlength="60" aria-label="<%= it.t('appearance.footer.labelN', { n: i + 1 }) %>"<% if (le) { %> aria-invalid="true"<% } %>>
+            <% if (le) { %><p class="field__error"><%= le %></p><% } %>
+          </div>
+          <div class="footer-links__cell">
+            <input class="input input--small<%= ue ? ' input--error' : '' %>" name="linkUrl<%= i %>" value="<%= v['linkUrl' + i] || '' %>" maxlength="500" placeholder="https://" aria-label="<%= it.t('appearance.footer.urlN', { n: i + 1 }) %>"<% if (ue) { %> aria-invalid="true"<% } %>>
+            <% if (ue) { %><p class="field__error"><%= ue %></p><% } %>
+          </div>
+          <% } %>
+        </div>
+      </fieldset>
+    </section>
+
+    <details class="panel advanced"<% if (v.customCss || it.errors.customCss) { %> open<% } %>>
+      <summary><h2><%= it.t('appearance.css.title') %></h2></summary>
+      <div class="field<%= it.errors.customCss ? ' field--error' : '' %>">
+        <label class="field__label" for="customCss"><%= it.t('appearance.css.label') %></label>
+        <p class="field__hint" id="customCss-hint"><%= it.t('appearance.css.hint') %></p>
+        <textarea class="input input--code" id="customCss" name="customCss" rows="10" spellcheck="false" aria-describedby="customCss-hint"><%= v.customCss || '' %></textarea>
+        <% if (it.errors.customCss) { %><p class="field__error"><%= it.errors.customCss %></p><% } %>
+      </div>
+    </details>
+
+    <div class="form__actions appearance__actions">
+      <button class="button button--primary" type="submit"><%= it.t('appearance.save') %></button>
+      <span class="muted" data-preview-note hidden><%= it.t('appearance.preview.unsaved') %></span>
+    </div>
+  </div>
+
+  <aside class="appearance__preview" aria-labelledby="preview-title" data-preview-panel hidden>
+    <div class="appearance__preview-bar">
+      <h2 id="preview-title"><%= it.t('appearance.preview.title') %></h2>
+      <div class="segmented" role="group" aria-label="<%= it.t('appearance.preview.show') %>">
+        <button class="button button--small" type="button" data-preview-view="home" aria-pressed="true"><%= it.t('appearance.preview.home') %></button>
+        <button class="button button--small" type="button" data-preview-view="page" aria-pressed="false"><%= it.t('appearance.preview.page') %></button>
+      </div>
+      <div class="segmented" role="group" aria-label="<%= it.t('appearance.preview.scheme') %>">
+        <button class="button button--small" type="button" data-preview-scheme="light" aria-pressed="false"><%= it.t('setup.look.themeLight') %></button>
+        <button class="button button--small" type="button" data-preview-scheme="dark" aria-pressed="false"><%= it.t('setup.look.themeDark') %></button>
+      </div>
+    </div>
+    <%/* No scripts run inside: sandbox without allow-scripts. Same origin, so it is signed in. */%>
+    <iframe class="appearance__frame" title="<%= it.t('appearance.preview.frameTitle') %>" sandbox="allow-same-origin" data-preview-frame></iframe>
+    <p class="field__hint" data-preview-status role="status" data-invalid="<%= it.t('appearance.preview.invalid') %>" data-offline="<%= it.t('appearance.preview.offline') %>"><%= it.t('appearance.preview.hint') %></p>
+  </aside>
+</form>

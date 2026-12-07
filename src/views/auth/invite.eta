@@ -1,6 +1,6 @@
 <% layout('/layouts/minimal', { title: it.t('invite.title', { site: it.siteName }), bodyClass: 'auth', scripts: it.invite ? ['password-meter.js'] : [] }) %>
 <div class="auth-card">
-  <%~ include('/partials/logo') %>
+  <%~ include('/partials/logo', it) %>
   <% if (it.invite) { %>
   <h1><%= it.t('invite.title', { site: it.siteName }) %></h1>
   <p><%= it.t('invite.intro', { role: it.t('users.roles.' + it.invite.role) }) %></p>

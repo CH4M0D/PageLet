@@ -1,0 +1,5 @@
+<svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">
+  <rect x="5" y="4" width="20" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/>
+  <path d="M10 11h8M10 16h10M10 21h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  <path class="logo__ribbon" d="M22 2h6v15l-3-2.5L22 17z"/>
+</svg>

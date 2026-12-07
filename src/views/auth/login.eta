@@ -1,6 +1,6 @@
 <% layout('/layouts/minimal', { title: it.t('auth.login.title'), bodyClass: 'auth' }) %>
 <div class="auth-card">
-  <%~ include('/partials/logo') %>
+  <%~ include('/partials/logo', it) %>
   <h1><%= it.t('auth.login.heading', { site: it.siteName }) %></h1>
   <% if (it.flash) { %><p class="flash" role="status"><%= it.flash %></p><% } %>
   <% if (it.error) { %><p class="alert alert--danger" role="alert"><%= it.error %></p><% } %>

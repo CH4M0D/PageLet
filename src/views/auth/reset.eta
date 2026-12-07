@@ -1,6 +1,6 @@
 <% layout('/layouts/minimal', { title: it.t('auth.reset.title'), bodyClass: 'auth', scripts: it.valid ? ['password-meter.js'] : [] }) %>
 <div class="auth-card">
-  <%~ include('/partials/logo') %>
+  <%~ include('/partials/logo', it) %>
   <% if (it.valid) { %>
   <h1><%= it.t('auth.reset.title') %></h1>
   <form class="form" method="post" action="/admin/reset">

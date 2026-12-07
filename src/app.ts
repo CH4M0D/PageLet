@@ -22,6 +22,8 @@ import type { Config } from './config.js';
 import type { Db } from './db/connection.js';
 import { appearanceRoutes } from './modules/appearance/appearance.routes.js';
 import { createAppearanceService } from './modules/appearance/appearance.service.js';
+import { createBrandImages } from './modules/appearance/brand-images.js';
+import path from 'node:path';
 import { createAuthRepository } from './modules/auth/auth.repository.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { createAuthService } from './modules/auth/auth.service.js';
@@ -103,7 +105,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   // --- Services -----------------------------------------------------------
   const settings = createSettingsService(createSettingsRepository(db), clock);
-  const appearance = createAppearanceService(settings);
+  const brandDir = path.join(config.dataDir, 'brand');
+  const appearance = createAppearanceService({ settings, images: createBrandImages(brandDir) });
   const users = createUsersRepository(db);
   const auth = createAuthService({ repository: createAuthRepository(db), users, clock });
   const spacesRepository = createSpacesRepository(db);
@@ -174,7 +177,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   const dashboard = createDashboardService({
     repository: createDashboardRepository(db),
-    hasLogo: () => false,
+    hasLogo: () => appearance.hasLogo(),
   });
   const system = createSystemService({
     repository: createSystemRepository(db),
@@ -247,7 +250,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   // --- Routes -------------------------------------------------------------
   await app.register(systemRoutes(system));
-  await app.register(appearanceRoutes(appearance));
+  await app.register(appearanceRoutes({ appearance, brandDir }));
   await app.register(setupRoutes({ setup, auth }));
   await app.register(authRoutes({ auth, email, publicUrl: config.publicUrl }));
   await app.register(inviteRoutes({ users: people, auth }));
@@ -265,6 +268,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       users: people,
       email,
       siteSettings: createSiteSettingsService(settings),
+      appearance,
       publicUrl: config.publicUrl,
       clock,
     }),

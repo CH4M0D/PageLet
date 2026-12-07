@@ -27,6 +27,12 @@ const ENTRIES: Record<string, string> = {
   'editor.js': 'client/editor/main.ts',
   'password-meter.js': 'client/shared/password-meter.ts',
   'setup-look.js': 'client/setup/look.ts',
+  'appearance.js': 'client/admin/appearance.ts',
+  // One stylesheet per font pairing (Appearance); pages link only the chosen one.
+  'fonts-hyperlegible.css': 'client/styles/fonts/hyperlegible.css',
+  'fonts-plex.css': 'client/styles/fonts/plex.css',
+  'fonts-classic.css': 'client/styles/fonts/classic.css',
+  'fonts-system.css': 'client/styles/fonts/system.css',
 };
 
 function writeManifest(result: esbuild.BuildResult): void {
@@ -49,6 +55,9 @@ const options: esbuild.BuildOptions = {
   // Code loaded with import() becomes its own file, fetched only when needed.
   splitting: true,
   chunkNames: 'chunks/[name]-[hash]',
+  // Font files referenced from the pairing stylesheets.
+  assetNames: 'fonts/[name]-[hash]',
+  loader: { '.woff2': 'file' },
   bundle: true,
   format: 'esm',
   target: ['es2022', 'chrome111', 'firefox113', 'safari16'],

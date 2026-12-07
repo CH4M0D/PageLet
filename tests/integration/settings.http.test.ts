@@ -63,6 +63,32 @@ describe('settings', () => {
     expect((await new TestClient(t.app).get('/')).body).toContain('<h1>Field Notes</h1>');
   });
 
+  it('dates public pages in the site time zone', async () => {
+    await browser.get('/admin/spaces/new');
+    await browser.post('/admin/spaces', {
+      title: 'Guides',
+      slug: '',
+      description: '',
+      icon: '',
+      visibility: 'public',
+    });
+    await browser.get('/admin/spaces/1/pages');
+    const created = await browser.post('/admin/spaces/1/pages', { title: 'Intro', parentId: '' });
+    const id = /(\d+)/.exec(created.headers.location ?? '')?.[1] ?? '';
+    await browser.get(`/admin/pages/${id}/edit`);
+    await browser.postJson(`/admin/api/pages/${id}/publish`, {});
+    // Published at noon UTC on 15 January: already the 16th in Kiritimati (UTC+14).
+    expect((await new TestClient(t.app).get('/guides/intro')).body).toContain('Jan 15, 2026');
+    await browser.get('/admin/settings');
+    await browser.post('/admin/settings/general', {
+      name: 'docsite',
+      description: '',
+      language: 'en',
+      timeZone: 'Pacific/Kiritimati',
+    });
+    expect((await new TestClient(t.app).get('/guides/intro')).body).toContain('Jan 16, 2026');
+  });
+
   it('shows problems next to the fields and keeps what was typed', async () => {
     const response = await browser.post('/admin/settings/general', {
       name: '',
