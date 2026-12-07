@@ -22,6 +22,96 @@
   outline-offset: 2px;
 }
 
+/* Video blocks: a link box until there's a video, then its thumbnail and title. */
+.editor__surface .video-block {
+  margin-block: 0 var(--sp-4);
+  padding: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.video-block__ask,
+.video-block__video {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.video-block [hidden] {
+  display: none;
+}
+
+.video-block__label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.video-block__row {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.video-block__row .button {
+  flex: none;
+}
+
+.video-block__hint,
+.video-block__meta,
+.video-block__message {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: var(--fs-sm);
+}
+
+.video-block__message--error {
+  color: var(--c-danger);
+}
+
+.video-block__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  align-items: center;
+}
+
+.video-block__frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-inline-size: 32rem;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: linear-gradient(135deg, #1b1f24, #2c323a);
+}
+
+.video-block__thumb {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.video-block__play {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.65);
+}
+
+.video-block__play::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 55%;
+  translate: -50% -50%;
+  border-block: 0.7rem solid transparent;
+  border-inline-start: 1.1rem solid #ffffff;
+}
+
 /* Code blocks: a header with file name and language, as on the published page. */
 .editor__surface .code-block {
   margin-block: 0 var(--sp-4);

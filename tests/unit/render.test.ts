@@ -7,6 +7,7 @@ import { safeUrl } from '../../src/content/urls.js';
 const labels: RenderLabels = {
   anchor: 'Link to this section',
   callout: { info: 'Info', tip: 'Tip', warning: 'Warning', danger: 'Danger' },
+  video: { play: 'Play video', notice: { youtube: 'From YouTube.', vimeo: 'From Vimeo.' } },
 };
 
 const text = (value: string, marks?: DocNode['marks']): DocNode =>

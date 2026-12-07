@@ -14,6 +14,8 @@ import { editorExtensions } from './extensions.js';
 import { createFormatBar } from './format-bar.js';
 import { createMediaPicker } from './media-picker.js';
 import { createScheduleDialog, formatDateTime } from './schedule.js';
+import type { VideoDetails } from './video.js';
+import { parseVideoUrl } from '../../src/content/video.js';
 import {
   imageFiles,
   uploadImage,
@@ -174,15 +176,34 @@ function start(root: HTMLElement): void {
           filenamePlaceholder: label('block.filenamePlaceholder'),
         },
       },
+      video: {
+        label,
+        lookup: async (url) =>
+          (await callApi<{ video: VideoDetails }>('POST', '/admin/api/videos', csrf, { url }))
+            .video,
+      },
     }),
     content: parse<object>(data.doc, { type: 'doc', content: [] }),
     // The CSP blocks inline <style>; editor.css carries these rules instead.
     injectCSS: false,
     editorProps: {
-      handlePaste: (_view, event) => {
+      handlePaste: (view, event) => {
         const files = imageFiles(event.clipboardData?.files);
-        if (files.length === 0) return false;
-        void uploadInto(files);
+        if (files.length > 0) {
+          void uploadInto(files);
+          return true;
+        }
+        // A video link pasted on an empty line becomes a video block.
+        const text = event.clipboardData?.getData('text/plain').trim() ?? '';
+        const { $from, empty } = view.state.selection;
+        const emptyLine =
+          empty && $from.parent.type.name === 'paragraph' && $from.parent.content.size === 0;
+        if (!emptyLine || !/^https?:\/\//i.test(text) || !parseVideoUrl(text)) return false;
+        editor
+          .chain()
+          .focus()
+          .insertContent({ type: 'video', attrs: { url: text, lookup: true } })
+          .run();
         return true;
       },
       handleDrop: (view, event, _slice, moved) => {

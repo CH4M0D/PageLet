@@ -251,6 +251,82 @@
   font-size: var(--fs-sm);
 }
 
+/* Videos: a local thumbnail and a play button until the reader presses play. */
+.content .video {
+  margin-inline: 0;
+}
+
+.content .video__player {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: linear-gradient(135deg, #1b1f24, #2c323a);
+}
+
+.content .video__thumb,
+.content .video__frame {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}
+
+.content .video__thumb {
+  object-fit: cover;
+}
+
+.content .video__play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 600;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+}
+
+.content .video__icon {
+  display: grid;
+  place-items: center;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.65);
+  transition: background-color 0.15s ease;
+}
+
+/* A triangle, pointing right. */
+.content .video__icon::before {
+  content: '';
+  margin-inline-start: 0.3rem;
+  border-block: 0.85rem solid transparent;
+  border-inline-start: 1.4rem solid #ffffff;
+}
+
+.content .video__play:is(:hover, :focus-visible) .video__icon {
+  background: var(--c-accent);
+}
+
+.content .video__play:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -4px;
+}
+
+.content .video__title {
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+.content .video__note {
+  display: block;
+}
+
 .content .table-wrap {
   overflow-x: auto;
 }

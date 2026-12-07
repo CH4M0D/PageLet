@@ -124,6 +124,13 @@ export function blockItems(label: Label, actions: BlockActions = {}): BlockItem[
         ]
       : []),
     {
+      id: 'video',
+      label: label('blocks.video'),
+      keywords: 'video youtube vimeo embed movie clip watch',
+      icon: '▶',
+      run: (editor) => editor.chain().focus().insertVideo().run(),
+    },
+    {
       id: 'horizontalRule',
       label: label('blocks.horizontalRule'),
       keywords: 'divider separator line hr rule',
