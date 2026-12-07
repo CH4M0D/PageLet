@@ -1,0 +1,20 @@
+# Caddy in front of docsite: automatic HTTPS from Let's Encrypt, and
+# compression. The app sets its own cache headers (built assets have hashed
+# names and are cached for a year), so nothing about caching is needed here.
+#
+# The installer writes this file for you, and `sudo docsite domain` rewrites
+# it. Running by hand? Replace docs.example.com and the email below.
+
+{
+	email you@example.com
+}
+
+docs.example.com {
+	encode zstd gzip
+	reverse_proxy app:3000
+}
+
+# Also answer on www. and send visitors to the address without it:
+# www.docs.example.com {
+# 	redir https://docs.example.com{uri} permanent
+# }
