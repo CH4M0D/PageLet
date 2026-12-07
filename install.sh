@@ -22,7 +22,7 @@ DOCS="https://github.com/$REPO/blob/main/docs"
 
 # --- Options ------------------------------------------------------------------
 
-OPT_DOMAIN='' OPT_DOMAIN_SET=0 OPT_EMAIL='' OPT_YES=0 OPT_FIREWALL='' OPT_BACKUPS='' OPT_VERSION=''
+OPT_DOMAIN='' OPT_DOMAIN_SET=0 OPT_IP='' OPT_EMAIL='' OPT_YES=0 OPT_FIREWALL='' OPT_BACKUPS='' OPT_VERSION=''
 
 usage() {
   cat <<EOF
@@ -35,6 +35,7 @@ Usage: sudo bash install.sh [options]
   --yes              Accept every default without asking (and stop instead of waiting for DNS)
   --no-firewall      Don't turn on the firewall
   --no-backups       Don't make daily backups (they can be turned on later in the admin)
+  --ip ADDRESS       Without a domain: the address people open the site with (default: found by itself)
   --version X.Y.Z    Install this version instead of the newest
   --help             This help
 
@@ -52,6 +53,8 @@ while (($#)); do
     --yes | -y) OPT_YES=1 ;;
     --no-firewall) OPT_FIREWALL=n ;;
     --no-backups) OPT_BACKUPS=n ;;
+    --ip) OPT_IP=${2:-}; shift ;;
+    --ip=*) OPT_IP=${1#*=} ;;
     --version) OPT_VERSION=${2:-}; shift ;;
     --version=*) OPT_VERSION=${1#*=} ;;
     --help | -h) usage; exit 0 ;;
@@ -347,7 +350,7 @@ ask_questions() {
       EMAIL=$(ask_text 'Your email address' "Only used by Let's Encrypt to warn you if your HTTPS certificate has a problem." "$default_email")
     done
   else
-    SERVER_IP=$(server_ip)
+    choose_ip
     warn "No domain given. Your site will be at http://${SERVER_IP:-this-server} without HTTPS."
     say "This is fine for trying docsite out, but don't use it for a real site:" \
       "passwords would travel unencrypted. You can add a domain later with" \
@@ -374,6 +377,32 @@ ask_questions() {
   else
     BACKUPS=n
   fi
+}
+
+# The addresses on this server's own network interfaces.
+local_ips() { hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9]+(\.[0-9]+){3}$' || true; }
+
+# Without a domain, the site's address is an IP. Behind a router or cloud NAT
+# the public IP isn't on this server, so ask which one people will use: forms
+# only work when the browser's address matches it.
+choose_ip() {
+  if [[ -n $OPT_IP ]]; then
+    SERVER_IP=$OPT_IP
+    return 0
+  fi
+  local public local_ip choice
+  public=$(server_ip)
+  local_ip=$(local_ips | head -n 1)
+  SERVER_IP=${public:-$local_ip}
+  if [[ -z $public || -z $local_ip ]] || grep -qxF "$public" <<<"$(local_ips)"; then
+    return 0
+  fi
+  [[ $OPT_YES == 1 ]] && return 0
+  choice=$(ask_choice "This server is behind a router or NAT. Which address will you open the site with?" \
+    "$public   (the public address: needs ports 80 and 443 to reach this server)" \
+    "$local_ip   (this server's address on its own network, for example a VM at home)")
+  [[ $choice == 2 ]] && SERVER_IP=$local_ip
+  return 0
 }
 
 check_dns() {
@@ -649,7 +678,12 @@ existing_install() {
       EMAIL=$(env_get ACME_EMAIL)
       BACKUPS=$([[ $(env_get AUTO_BACKUPS) == false ]] && echo n || echo y)
       FIREWALL=n
-      [[ -z $DOMAIN ]] && SERVER_IP=$(server_ip)
+      # Keep the address chosen when installing.
+      if [[ -z $DOMAIN ]]; then
+        SERVER_IP=$(env_get PUBLIC_URL)
+        SERVER_IP=${SERVER_IP#http://}
+        SERVER_IP=${SERVER_IP%%/*}
+      fi
       OPT_VERSION=${OPT_VERSION:-$version}
       install_docker
       set_up
