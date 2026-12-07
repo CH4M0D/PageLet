@@ -1,0 +1,581 @@
+#!/usr/bin/env bash
+# docsite: look after a docsite server without touching Docker.
+#
+# Installed to /usr/local/bin/docsite by install.sh. Every command is a few
+# docker compose calls on /opt/docsite, explained in plain English.
+# Run "sudo docsite help" for the list.
+
+set -Eeuo pipefail
+
+DOCSITE_DIR="${DOCSITE_DIR:-/opt/docsite}"
+ENV_FILE="$DOCSITE_DIR/.env"
+REPO="CH4M0D/docsite"
+DEFAULT_IMAGE="ghcr.io/ch4m0d/docsite"
+HEALTH_TIMEOUT="${DOCSITE_HEALTH_TIMEOUT:-120}"
+APP_UID=1000
+
+# --- Output -----------------------------------------------------------------
+
+if [[ -t 1 ]]; then
+  GREEN=$'\e[32m' RED=$'\e[31m' YELLOW=$'\e[33m' BOLD=$'\e[1m' DIM=$'\e[2m' RESET=$'\e[0m'
+else
+  GREEN='' RED='' YELLOW='' BOLD='' DIM='' RESET=''
+fi
+
+ok() { printf '  %s✓%s %s\n' "$GREEN" "$RESET" "$*"; }
+warn() { printf '  %s!%s %s\n' "$YELLOW" "$RESET" "$*"; }
+fail() { printf '  %s✗%s %s\n' "$RED" "$RESET" "$*" >&2; }
+say() { printf '    %s\n' "$@"; }
+title() { printf '\n%s%s%s\n' "$BOLD" "$*" "$RESET"; }
+
+# fail, explain, exit: die "what went wrong" "what to do" ...
+die() {
+  fail "$1"
+  shift
+  local line
+  for line in "$@"; do printf '    %s\n' "$line" >&2; done
+  exit 1
+}
+
+# ask_yes_no "Question?" default(y|n)
+ask_yes_no() {
+  local question=$1 default=$2 hint answer
+  if [[ $default == y ]]; then hint='[Y/n]'; else hint='[y/N]'; fi
+  # --yes answers yes, even where the safe default is no.
+  [[ ${ASSUME_YES:-0} == 1 ]] && return 0
+  if [[ ! -r /dev/tty ]]; then
+    die "Can't ask \"$question\" without a terminal." "Run the command again with --yes to accept."
+  fi
+  printf '  %s?%s %s %s ' "$BOLD" "$RESET" "$question" "$hint"
+  read -r answer </dev/tty || answer=''
+  answer=${answer,,}
+  [[ -z $answer ]] && answer=$default
+  [[ $answer == y || $answer == yes ]]
+}
+
+# --- Settings in .env ---------------------------------------------------------
+
+require_root() {
+  [[ $EUID -eq 0 ]] || die "This command needs to run as root." "Run it again with sudo in front:   sudo docsite ${COMMAND:-help}"
+}
+
+require_installed() {
+  [[ -f $ENV_FILE ]] || die "docsite isn't installed on this server ($ENV_FILE is missing)." \
+    "To install it, follow the guide: https://github.com/$REPO#install"
+}
+
+env_get() {
+  local key=$1 line
+  line=$(grep -E "^${key}=" "$ENV_FILE" 2>/dev/null | tail -n 1) || true
+  printf '%s' "${line#*=}"
+}
+
+# Sets KEY=value in .env, keeping the file private.
+env_set() {
+  local key=$1 value=$2 tmp
+  tmp=$(mktemp "$DOCSITE_DIR/.env.XXXXXX")
+  grep -vE "^${key}=" "$ENV_FILE" >"$tmp" || true
+  printf '%s=%s\n' "$key" "$value" >>"$tmp"
+  chmod 600 "$tmp"
+  mv "$tmp" "$ENV_FILE"
+}
+
+image() { printf '%s' "$(env_get DOCSITE_IMAGE)"; }
+image_name() { local i; i=$(image); printf '%s' "${i:-$DEFAULT_IMAGE}"; }
+current_version() { env_get DOCSITE_VERSION; }
+app_port() { local p; p=$(env_get APP_PORT); printf '%s' "${p:-3000}"; }
+
+compose() {
+  docker compose --project-directory "$DOCSITE_DIR" -f "$DOCSITE_DIR/docker-compose.yml" --env-file "$ENV_FILE" "$@"
+}
+
+app_running() {
+  [[ -n $(compose ps --status running -q app 2>/dev/null) ]]
+}
+
+# Runs a command in the app: inside the running container, or a one-off one.
+app_exec() {
+  if app_running; then
+    compose exec -T app "$@"
+  else
+    compose run --rm -T --no-deps app "$@"
+  fi
+}
+
+# Prints the app's health answer, or nothing if it doesn't answer.
+healthz() {
+  curl -fsS --max-time 5 "http://127.0.0.1:$(app_port)/healthz" 2>/dev/null || true
+}
+
+health_version() {
+  sed -nE 's/.*"version":"([^"]*)".*/\1/p' <<<"$1"
+}
+
+# Waits until the app answers as healthy (and, if given, with this version).
+wait_healthy() {
+  local want=${1:-} waited=0 answer
+  while ((waited < HEALTH_TIMEOUT)); do
+    answer=$(healthz)
+    if [[ $answer == *'"ok":true'* ]] && { [[ -z $want ]] || [[ $(health_version "$answer") == "$want" ]]; }; then
+      return 0
+    fi
+    sleep 3
+    waited=$((waited + 3))
+  done
+  return 1
+}
+
+show_recent_logs() {
+  say "Here are the last lines of its log:"
+  compose logs --no-log-prefix --tail 15 app 2>&1 | sed 's/^/      /' >&2 || true
+}
+
+# Copies the compose file and this command out of an image, so each version
+# brings its own.
+install_files_from() {
+  local from=$1 tmp
+  tmp=$(mktemp -d)
+  docker run --rm --entrypoint cat "$from" /app/deploy/docker-compose.yml >"$tmp/docker-compose.yml"
+  docker run --rm --entrypoint cat "$from" /app/cli/docsite >"$tmp/docsite"
+  install -m 644 "$tmp/docker-compose.yml" "$DOCSITE_DIR/docker-compose.yml"
+  # A new file then a rename: this script may be the one running.
+  install -m 755 "$tmp/docsite" /usr/local/bin/.docsite.new
+  mv /usr/local/bin/.docsite.new /usr/local/bin/docsite
+  rm -rf "$tmp"
+}
+
+latest_version() {
+  curl -fsS --max-time 15 "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null |
+    sed -nE 's/.*"tag_name": *"v?([^"]+)".*/\1/p' | head -n 1
+}
+
+setup_pending() {
+  # Until setup is done, every page sends visitors to /setup.
+  local location
+  location=$(curl -s -o /dev/null --max-time 5 -w '%{redirect_url}' "http://127.0.0.1:$(app_port)/" 2>/dev/null) || true
+  [[ $location == */setup* ]]
+}
+
+# --- Commands -------------------------------------------------------------------
+
+cmd_status() {
+  require_root
+  require_installed
+  local answer url last
+  url=$(env_get PUBLIC_URL)
+  title "docsite status"
+  answer=$(healthz)
+  if [[ $answer == *'"ok":true'* ]]; then
+    ok "Your site is running (docsite $(health_version "$answer"))"
+  elif app_running; then
+    fail "docsite is running but not healthy. Try:   sudo docsite restart"
+  else
+    fail "docsite isn't running. Start it with:   sudo docsite start"
+  fi
+  say "Address:  ${url:-not set}"
+  if [[ $(env_get COMPOSE_PROFILES) == *caddy* ]]; then
+    if [[ -n $(compose ps --status running -q caddy 2>/dev/null) ]]; then
+      ok "Web server (Caddy) is running"
+    else
+      fail "The web server (Caddy) isn't running. Try:   sudo docsite restart"
+    fi
+  fi
+  last=$(find "$DOCSITE_DIR/backups" -maxdepth 1 -name 'docsite-*.tar.gz' -printf '%T@ %f\n' 2>/dev/null | sort -rn | head -n 1 | cut -d' ' -f2) || true
+  if [[ -n $last ]]; then
+    say "Last backup:  $last"
+  else
+    warn "No backups yet. Make one with:   sudo docsite backup"
+  fi
+  say "Disk:  $(df -h --output=avail "$DOCSITE_DIR" | tail -n 1 | tr -d ' ') free"
+  say "Data:  $(du -sh "$DOCSITE_DIR/data" 2>/dev/null | cut -f1) in $DOCSITE_DIR/data"
+  say "Backups:  $(du -sh "$DOCSITE_DIR/backups" 2>/dev/null | cut -f1) in $DOCSITE_DIR/backups"
+  if setup_pending; then
+    warn "Setup isn't finished yet. Show the setup link with:   sudo docsite setup-link"
+  fi
+}
+
+cmd_start() {
+  require_root
+  require_installed
+  compose up -d --remove-orphans
+  if wait_healthy; then ok "docsite is running"; else
+    fail "docsite didn't start within $((HEALTH_TIMEOUT / 60)) minutes."
+    show_recent_logs
+    exit 1
+  fi
+}
+
+cmd_stop() {
+  require_root
+  require_installed
+  compose stop
+  ok "docsite is stopped. Start it again with:   sudo docsite start"
+}
+
+cmd_restart() {
+  require_root
+  require_installed
+  compose up -d --remove-orphans
+  compose restart
+  if wait_healthy; then ok "docsite restarted and is running"; else
+    fail "docsite didn't come back within $((HEALTH_TIMEOUT / 60)) minutes."
+    show_recent_logs
+    exit 1
+  fi
+}
+
+cmd_logs() {
+  require_root
+  require_installed
+  local follow=() raw=0 arg
+  for arg in "$@"; do
+    case $arg in
+      -f | --follow) follow=(--follow) ;;
+      --raw) raw=1 ;;
+      *) die "Unknown option: $arg" "Use:   sudo docsite logs [--follow] [--raw]" ;;
+    esac
+  done
+  if ((raw)); then
+    compose logs --no-log-prefix --tail 200 "${follow[@]}" app
+  else
+    compose logs --no-log-prefix --tail 200 "${follow[@]}" app 2>&1 |
+      docker run --rm -i --entrypoint node "$(image_name):$(current_version)" dist/bin/format-logs.js
+  fi
+}
+
+cmd_backup() {
+  require_root
+  require_installed
+  local out file errors
+  title "Making a backup"
+  errors=$(mktemp)
+  if ! out=$(app_exec node dist/bin/backups.js create manual 2>"$errors"); then
+    die "The backup didn't work." "$(tail -n 5 "$errors")"
+  fi
+  rm -f "$errors"
+  file=$(tail -n 1 <<<"$out")
+  ok "Backup ready: $DOCSITE_DIR/backups/$file"
+  say "Keep a copy somewhere else too, for example with:"
+  say "  scp root@this-server:$DOCSITE_DIR/backups/$file ."
+}
+
+cmd_restore() {
+  require_root
+  require_installed
+  local given=${1:-} name out result
+  [[ -n $given ]] || die "Which backup should be restored?" "Use:   sudo docsite restore <file>" \
+    "Your backups are in $DOCSITE_DIR/backups:" "$(cd "$DOCSITE_DIR/backups" 2>/dev/null && ls -1t docsite-*.tar.gz 2>/dev/null | head -n 5 | sed 's/^/  /')"
+  name=$(basename "$given")
+  [[ $name =~ ^docsite-[0-9]{8}-[0-9]{6}-[a-z-]+\.tar\.gz$ ]] ||
+    die "\"$name\" isn't a docsite backup file name." "Backup files look like docsite-20260115-120000-manual.tar.gz"
+  if [[ $given == */* && $(realpath -m "$given") != "$(realpath -m "$DOCSITE_DIR/backups/$name")" ]]; then
+    # A backup brought from elsewhere (e.g. moving servers): copy it in first.
+    [[ -f $given ]] || die "There is no file at $given."
+    install -m 640 -o "$APP_UID" -g "$APP_UID" "$given" "$DOCSITE_DIR/backups/$name"
+    ok "Copied $name into $DOCSITE_DIR/backups"
+  fi
+  [[ -f $DOCSITE_DIR/backups/$name ]] || die "There is no backup named $name in $DOCSITE_DIR/backups."
+
+  title "Restoring $name"
+  say "Everything on the site will go back to how it was when this backup was made."
+  say "A backup of the site as it is now is made first, so you can go back."
+  ask_yes_no "Restore it now? The site is offline for about a minute." n || {
+    say "Nothing was changed."
+    exit 0
+  }
+  if ! out=$(app_exec node dist/bin/backups.js restore "$name" 2>&1); then
+    die "The backup can't be restored." "$out"
+  fi
+  ok "Safety backup made"
+  compose restart app
+  if ! wait_healthy; then
+    fail "docsite didn't come back after the restore."
+    show_recent_logs
+    exit 1
+  fi
+  result=$(cat "$DOCSITE_DIR/data/restore-result.json" 2>/dev/null || true)
+  if [[ $result == *'"ok":true'* ]]; then
+    ok "Restored $name. Your site is running."
+  else
+    fail "The restore didn't work, so the site is as it was before."
+    say "$(sed -nE 's/.*"error":"([^"]*)".*/\1/p' <<<"$result")"
+    exit 1
+  fi
+}
+
+cmd_reset_password() {
+  require_root
+  require_installed
+  local email=${1:-}
+  [[ -n $email ]] || die "Whose password should be reset?" "Use:   sudo docsite reset-password you@example.com"
+  app_exec node dist/bin/reset-password.js "$email"
+}
+
+cmd_setup_link() {
+  require_root
+  require_installed
+  if setup_pending; then
+    title "Finish setting up docsite"
+    say "Open this link in your browser. It works once, and only for you:"
+    say ""
+    say "  $(env_get PUBLIC_URL)/setup?token=$(env_get SETUP_TOKEN)"
+  else
+    ok "Setup is already finished. Sign in at $(env_get PUBLIC_URL)/admin"
+  fi
+}
+
+# Writes the Caddyfile for a domain, or for plain HTTP on the server's IP.
+write_caddyfile() {
+  local domain=$1 email=$2 file="$DOCSITE_DIR/Caddyfile"
+  {
+    printf '# Written by docsite. "sudo docsite domain" rewrites it.\n\n'
+    if [[ -n $domain ]]; then
+      [[ -n $email ]] && printf '{\n\temail %s\n}\n\n' "$email"
+      printf '%s {\n\tencode zstd gzip\n\treverse_proxy app:3000\n}\n' "$domain"
+    else
+      printf ':80 {\n\tencode zstd gzip\n\treverse_proxy app:3000\n}\n'
+    fi
+  } >"$file"
+  chmod 644 "$file"
+}
+
+server_ip() {
+  curl -4 -fsS --max-time 10 https://api.ipify.org 2>/dev/null ||
+    curl -4 -fsS --max-time 10 https://icanhazip.com 2>/dev/null | tr -d '[:space:]' ||
+    true
+}
+
+valid_domain() {
+  [[ $1 =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]]
+}
+
+cmd_domain() {
+  require_root
+  require_installed
+  local domain=${1:-} email ip points
+  domain=${domain,,}
+  domain=${domain#http://}
+  domain=${domain#https://}
+  domain=${domain%%/*}
+  [[ -n $domain ]] || die "Which domain should docsite use?" "Use:   sudo docsite domain docs.example.com"
+  valid_domain "$domain" || die "\"$domain\" doesn't look like a domain name." "It should look like docs.example.com, without https:// or a path."
+  [[ $(env_get COMPOSE_PROFILES) == *caddy* ]] ||
+    die "This site runs behind your own reverse proxy, so its domain is set there." \
+      "Change PUBLIC_URL in $ENV_FILE, then run:   sudo docsite restart"
+
+  title "Changing the domain to $domain"
+  ip=$(server_ip)
+  points=$(getent ahostsv4 "$domain" 2>/dev/null | awk '{ print $1; exit }') || true
+  if [[ -n $ip && $points != "$ip" ]]; then
+    warn "$domain doesn't point to this server ($ip) yet${points:+, it points to $points}."
+    say "Add an A record for it at your domain company. HTTPS starts working once it does."
+    ask_yes_no "Change the domain anyway?" n || exit 0
+  fi
+  email=$(env_get ACME_EMAIL)
+  if [[ -z $email ]]; then
+    if [[ ${ASSUME_YES:-0} == 1 || ! -r /dev/tty ]]; then
+      die "An email address is needed for HTTPS certificates." "Run:   sudo docsite domain $domain --email you@example.com"
+    fi
+    printf '  %s?%s Your email address (Let'"'"'s Encrypt writes here if a certificate has a problem)\n    > ' "$BOLD" "$RESET"
+    read -r email </dev/tty
+  fi
+  env_set DOMAIN "$domain"
+  env_set ACME_EMAIL "$email"
+  env_set PUBLIC_URL "https://$domain"
+  write_caddyfile "$domain" "$email"
+  ok "Saved"
+  compose up -d --remove-orphans
+  compose restart caddy
+  wait_healthy || true
+  ok "docsite now answers at https://$domain"
+  say "The certificate can take a minute. Check with:   sudo docsite status"
+}
+
+cmd_update() {
+  require_root
+  require_installed
+  local target='' force=0 current backup_out backup image_ref errors
+  while (($#)); do
+    case $1 in
+      --version) target=${2:-}; shift ;;
+      --version=*) target=${1#*=} ;;
+      --force) force=1 ;;
+      *) die "Unknown option: $1" "Use:   sudo docsite update [--version X.Y.Z]" ;;
+    esac
+    shift
+  done
+  current=$(current_version)
+  title "Updating docsite"
+  if [[ -z $target ]]; then
+    target=$(latest_version || true)
+    [[ -n $target ]] || die "Couldn't find out the newest version (GitHub didn't answer)." \
+      "Check the server's internet connection and try again, or name a version:   sudo docsite update --version 0.2.0"
+  fi
+  target=${target#v}
+  if [[ $target == "$current" && $force == 0 ]]; then
+    ok "You already have the newest version ($current)."
+    return 0
+  fi
+  say "From $current to $target"
+  image_ref="$(image_name):$target"
+
+  if ! docker image inspect "$image_ref" >/dev/null 2>&1; then
+    docker pull -q "$image_ref" >/dev/null ||
+      die "Couldn't download docsite $target." "Check the version number and the internet connection. Nothing was changed."
+  fi
+  ok "Downloaded docsite $target"
+
+  errors=$(mktemp)
+  if ! backup_out=$(app_exec node dist/bin/backups.js create pre-update 2>"$errors"); then
+    die "The backup before updating didn't work, so nothing was changed." "$(tail -n 5 "$errors")"
+  fi
+  rm -f "$errors"
+  backup=$(tail -n 1 <<<"$backup_out")
+  ok "Backup made ($backup)"
+
+  cp "$DOCSITE_DIR/docker-compose.yml" "$DOCSITE_DIR/docker-compose.yml.previous"
+  cp /usr/local/bin/docsite "$DOCSITE_DIR/docsite.previous"
+  install_files_from "$image_ref"
+  env_set DOCSITE_VERSION "$target"
+  compose up -d --remove-orphans
+  if wait_healthy "$target"; then
+    ok "docsite $target is running"
+    rm -f "$DOCSITE_DIR/docker-compose.yml.previous" "$DOCSITE_DIR/docsite.previous"
+    return 0
+  fi
+
+  # --- Roll back: the old version, and the data as it was before updating ---
+  fail "docsite $target didn't start properly, so going back to $current."
+  show_recent_logs
+  compose stop app || true
+  install -m 644 "$DOCSITE_DIR/docker-compose.yml.previous" "$DOCSITE_DIR/docker-compose.yml"
+  install -m 755 "$DOCSITE_DIR/docsite.previous" /usr/local/bin/.docsite.new
+  mv /usr/local/bin/.docsite.new /usr/local/bin/docsite
+  env_set DOCSITE_VERSION "$current"
+  # The new version may have changed the database; the old one restores the
+  # backup when it starts (see restore.ts).
+  printf '{"filename":"%s"}\n' "$backup" >"$DOCSITE_DIR/data/restore-pending.json"
+  chown "$APP_UID:$APP_UID" "$DOCSITE_DIR/data/restore-pending.json"
+  compose up -d --remove-orphans --force-recreate app
+  if wait_healthy "$current"; then
+    ok "Back on docsite $current, with your data as it was before the update."
+    say "Nothing was lost. Please report the problem: https://github.com/$REPO/issues"
+    exit 1
+  fi
+  die "docsite $current didn't start either." "Your data is safe in $DOCSITE_DIR/backups/$backup." \
+    "Please open an issue with the output of:   sudo docsite status   and   sudo docsite logs" \
+    "https://github.com/$REPO/issues"
+}
+
+cmd_uninstall() {
+  require_root
+  require_installed
+  local delete=0 arg answer
+  for arg in "$@"; do
+    case $arg in
+      --delete-data) delete=1 ;;
+      *) die "Unknown option: $arg" "Use:   sudo docsite uninstall [--delete-data]" ;;
+    esac
+  done
+  title "Uninstalling docsite"
+  if ((delete)); then
+    warn "This deletes your site for good: every page, image, account and backup in $DOCSITE_DIR."
+    if [[ ${ASSUME_YES:-0} != 1 ]]; then
+      [[ -r /dev/tty ]] || die "Can't confirm without a terminal." "Run it again with --yes as well."
+      printf '  %s?%s Type delete to confirm: ' "$BOLD" "$RESET"
+      read -r answer </dev/tty || answer=''
+      [[ $answer == delete ]] || {
+        say "Nothing was changed."
+        exit 0
+      }
+    fi
+  else
+    say "Your pages, images and backups stay in $DOCSITE_DIR."
+    ask_yes_no "Stop docsite and remove it?" n || exit 0
+  fi
+  if ((delete)); then compose down --volumes --remove-orphans || true; else compose down --remove-orphans || true; fi
+  docker image ls -q "$(image_name)" | xargs -r docker image rm -f >/dev/null 2>&1 || true
+  if ((delete)); then
+    rm -rf "$DOCSITE_DIR"
+    ok "docsite and all its data are removed"
+  else
+    ok "docsite is removed. Your data is still in $DOCSITE_DIR."
+    say "To install it again later, run the installer: it finds your data and keeps it."
+  fi
+  rm -f /usr/local/bin/docsite
+}
+
+cmd_version() {
+  require_installed
+  printf 'docsite %s\n' "$(current_version)"
+}
+
+cmd_help() {
+  cat <<EOF
+
+${BOLD}docsite${RESET}: look after your docsite server. Run each command with sudo.
+
+  ${BOLD}sudo docsite status${RESET}              Is everything OK? Version, address, backups, disk space.
+  ${BOLD}sudo docsite update${RESET}              Install the newest version. Makes a backup first, and goes
+                                   back to the current version by itself if the new one fails.
+  ${BOLD}sudo docsite backup${RESET}              Make a backup now (they are in $DOCSITE_DIR/backups).
+  ${BOLD}sudo docsite restore${RESET} <file>      Put a backup back. Asks first. Also works with a backup
+                                   copied from another server.
+  ${BOLD}sudo docsite logs${RESET} [--follow]     What docsite has been doing (newest at the bottom).
+  ${BOLD}sudo docsite reset-password${RESET} <email>
+                                   Get a link to choose a new password, when email isn't set up.
+  ${BOLD}sudo docsite domain${RESET} <domain>     Move the site to another domain, with HTTPS.
+  ${BOLD}sudo docsite setup-link${RESET}          Show the link that finishes setup in the browser.
+  ${BOLD}sudo docsite restart${RESET} | ${BOLD}stop${RESET} | ${BOLD}start${RESET}
+  ${BOLD}sudo docsite uninstall${RESET}           Remove docsite but keep your data.
+                                   Add --delete-data to remove everything.
+  ${BOLD}sudo docsite help${RESET}                This list.
+
+${DIM}Add --yes to any command to answer yes to its questions.${RESET}
+${DIM}Guides: https://github.com/$REPO/tree/main/docs${RESET}
+
+EOF
+}
+
+# --- Main -----------------------------------------------------------------------
+
+main() {
+  local args=() arg
+  ASSUME_YES=0
+  for arg in "$@"; do
+    if [[ $arg == --yes || $arg == -y ]]; then ASSUME_YES=1; else args+=("$arg"); fi
+  done
+  set -- "${args[@]+"${args[@]}"}"
+  COMMAND=${1:-help}
+  shift || true
+  case $COMMAND in
+    status) cmd_status "$@" ;;
+    update) cmd_update "$@" ;;
+    backup) cmd_backup "$@" ;;
+    restore) cmd_restore "$@" ;;
+    logs) cmd_logs "$@" ;;
+    reset-password) cmd_reset_password "$@" ;;
+    domain)
+      if [[ ${2:-} == --email && -n ${3:-} ]]; then
+        require_root
+        require_installed
+        env_set ACME_EMAIL "$3"
+      fi
+      cmd_domain "${1:-}"
+      ;;
+    setup-link) cmd_setup_link ;;
+    restart) cmd_restart ;;
+    stop) cmd_stop ;;
+    start) cmd_start ;;
+    uninstall) cmd_uninstall "$@" ;;
+    version | --version) cmd_version ;;
+    help | --help | -h) cmd_help ;;
+    *)
+      fail "Unknown command: $COMMAND"
+      cmd_help
+      exit 2
+      ;;
+  esac
+}
+
+main "$@"

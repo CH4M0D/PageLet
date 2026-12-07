@@ -1,0 +1,56 @@
+# docsite: the app and Caddy (automatic HTTPS) in front of it.
+#
+# The installer puts this file in /opt/docsite with a .env next to it (see
+# .env.example) and a Caddyfile. Every setting comes from .env, so this file
+# can be replaced as is by a newer version.
+#
+# Behind your own reverse proxy instead of Caddy? Set COMPOSE_PROFILES= (empty)
+# in .env; the app is then reachable on 127.0.0.1:3000 only.
+
+name: docsite
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  app:
+    image: ${DOCSITE_IMAGE:-ghcr.io/ch4m0d/docsite}:${DOCSITE_VERSION:-latest}
+    restart: unless-stopped
+    init: true
+    environment:
+      APP_SECRET: ${APP_SECRET:?APP_SECRET is missing from .env}
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      AUTO_BACKUPS: ${AUTO_BACKUPS:-true}
+      # Requests reach the app only through a proxy on this machine.
+      TRUST_PROXY: 'true'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - ./data:/data
+      - ./backups:/backups
+    ports:
+      # Local only: for `docsite status` and for a reverse proxy of your own.
+      - 127.0.0.1:${APP_PORT:-3000}:3000
+    logging: *logging
+
+  caddy:
+    image: caddy:2.10-alpine
+    profiles: [caddy]
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - 80:80
+      - 443:443
+      - 443:443/udp
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
