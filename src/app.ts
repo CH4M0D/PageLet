@@ -314,7 +314,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         baseUri: ["'self'"],
         formAction: ["'self'"],
         frameAncestors: ["'none'"],
-        upgradeInsecureRequests: config.isProduction ? [] : null,
+        // Only when the site is served over HTTPS. On an http:// site (an
+        // IP address, before a domain is added) the browser would move every
+        // stylesheet, script and form to an https:// address that doesn't exist.
+        upgradeInsecureRequests: config.publicUrl?.startsWith('https://') ? [] : null,
       },
     },
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
