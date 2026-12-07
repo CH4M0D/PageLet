@@ -36,6 +36,16 @@ Changes made while building (Phase 5):
 - The theme button switches between light and dark on every click (a three-way device / light / dark cycle seemed to skip clicks when the device setting matched). Picking the device's own theme means "follow the device" again. The choice is kept in the browser's localStorage and applied by a tiny script in `<head>`, so the page never flashes the wrong theme. Until a reader picks one, the site default from setup applies.
 - Below 900 px the page tree is a slide-in drawer. Without JavaScript it stays above the content.
 
+Changes made while building (Phase 6):
+- Uploads keep their format (PNG stays PNG, an animated GIF stays animated) rather than being converted to WebP. Each is still re-encoded by sharp: turned the right way up, all metadata removed (EXIF, GPS, camera details), scaled to at most 2400 px, and refused if it would unpack into more than 60 megapixels.
+- A 480 px WebP thumbnail is made for each image, for the library grid and the editor's picker.
+- The upload limit (default 10 MB, at most 50 MB) is a setting like "hide from search engines". Its switch arrives with the Settings screen in Phase 7.
+- Plain HTML upload forms send the CSRF token inside the multipart body, which is only read after the usual check has run. Such routes must opt in, and the token must be the form's first field. It is checked before any file is read, so an upload with a missing or late token is refused before anything is stored. Scripts send the token in a header as usual.
+- Uploaded images are public to anyone who has their address, even when used on a page in a private space. Their names are 24 random characters, so they can't be guessed or listed.
+- "In use" counts both the draft and the published version of every page. Deleting an image that is still in use is allowed after a warning that lists those pages.
+- Alt text in the library is the default when an image is inserted. Each page can then describe the image its own way in the block bar, and that doesn't change the library.
+- Wide and full images use more of the article column on the published page. The editor always shows images at the column width.
+
 `docsite` is still a placeholder for the project name, CLI command and image name.
 
 ---

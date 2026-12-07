@@ -7,6 +7,10 @@
  *  2. Token: the form field `_csrf` or the `x-csrf-token` header must match
  *     the session's CSRF token. Before sign-in (login and setup forms) the
  *     token comes from a random cookie instead.
+ *
+ * File upload forms (multipart) are read as a stream, so their `_csrf` field
+ * isn't known when the hooks run. Routes that accept such forms opt in, and
+ * src/shared/uploads.ts checks the token before reading any file.
  */
 import type { FastifyRequest } from 'fastify';
 import { safeEqual } from './crypto.js';
@@ -50,23 +54,44 @@ function submittedToken(request: FastifyRequest): string | undefined {
   return undefined;
 }
 
+function failer(request: FastifyRequest) {
+  // The reason is logged (never the tokens themselves) because a wrong
+  // PUBLIC_URL or a proxy rewriting Host looks exactly like an attack here.
+  return (details: Record<string, unknown>): never => {
+    request.log.warn({ url: request.url, ...details }, 'CSRF check failed');
+    throw new AppError('FORBIDDEN', 'errors.csrf.message');
+  };
+}
+
+/** Throws a 403 AppError unless the request comes from this site. */
+export function verifyOrigin(request: FastifyRequest, publicUrl: string | undefined): void {
+  const origin = requestOrigin(request);
+  const expected = expectedOrigin(request, publicUrl);
+  if (origin !== expected) failer(request)({ reason: 'origin', origin: origin ?? null, expected });
+}
+
+/** Throws a 403 AppError unless `token` matches the expected one. */
+export function verifyToken(
+  request: FastifyRequest,
+  token: string | undefined,
+  expectedToken: string | undefined,
+): void {
+  const fail = failer(request);
+  if (!expectedToken) fail({ reason: 'no-expected-token' });
+  if (!token) fail({ reason: 'no-submitted-token' });
+  if (!safeEqual(token ?? '', expectedToken ?? '')) fail({ reason: 'token-mismatch' });
+}
+
 /** Throws a 403 AppError unless the request passes both checks. */
 export function verifyCsrf(
   request: FastifyRequest,
   expectedToken: string | undefined,
   publicUrl: string | undefined,
 ): void {
-  // The reason is logged (never the tokens themselves) because a wrong
-  // PUBLIC_URL or a proxy rewriting Host looks exactly like an attack here.
-  const fail = (details: Record<string, unknown>): never => {
-    request.log.warn({ url: request.url, ...details }, 'CSRF check failed');
-    throw new AppError('FORBIDDEN', 'errors.csrf.message');
-  };
-  const origin = requestOrigin(request);
-  const expected = expectedOrigin(request, publicUrl);
-  if (origin !== expected) fail({ reason: 'origin', origin: origin ?? null, expected });
-  const token = submittedToken(request);
-  if (!expectedToken) fail({ reason: 'no-expected-token' });
-  if (!token) fail({ reason: 'no-submitted-token' });
-  if (!safeEqual(token ?? '', expectedToken ?? '')) fail({ reason: 'token-mismatch' });
+  verifyOrigin(request, publicUrl);
+  verifyToken(request, submittedToken(request), expectedToken);
 }
+
+/** True when the token came in the x-csrf-token header (requests made by our scripts). */
+export const hasCsrfHeader = (request: FastifyRequest): boolean =>
+  typeof request.headers[CSRF_HEADER] === 'string';

@@ -10,7 +10,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { randomToken } from '../../shared/crypto.js';
-import { isSafeMethod, verifyCsrf } from '../../shared/csrf.js';
+import { hasCsrfHeader, isSafeMethod, verifyCsrf, verifyOrigin } from '../../shared/csrf.js';
 import { AppError } from '../../shared/errors.js';
 import { wantsJson } from '../../shared/error-handler.js';
 import { SESSION_TTL, type AuthContext, type AuthService } from './auth.service.js';
@@ -19,6 +19,12 @@ declare module 'fastify' {
   interface FastifyRequest {
     auth: AuthContext | null;
     csrfToken: string;
+    /** A multipart form whose `_csrf` field still has to be checked (see uploads.ts). */
+    csrfPending: boolean;
+  }
+  interface FastifyContextConfig {
+    /** Accepts plain HTML upload forms (multipart with a `_csrf` field first). */
+    multipartForm?: boolean;
   }
 }
 
@@ -45,6 +51,7 @@ export function registerSession(
 ): void {
   app.decorateRequest('auth', null);
   app.decorateRequest('csrfToken', '');
+  app.decorateRequest('csrfPending', false);
 
   app.addHook('onRequest', async (request, reply) => {
     const token = request.cookies[SESSION_COOKIE];
@@ -68,6 +75,17 @@ export function registerSession(
 
   app.addHook('preHandler', async (request) => {
     if (isSafeMethod(request.method)) return;
+    // A plain upload form: its token is the form's first field, checked by
+    // readUploads() before any file is read. Only routes that opt in.
+    if (
+      request.isMultipart() &&
+      !hasCsrfHeader(request) &&
+      request.routeOptions.config.multipartForm === true
+    ) {
+      verifyOrigin(request, deps.publicUrl);
+      request.csrfPending = true;
+      return;
+    }
     verifyCsrf(request, request.csrfToken || undefined, deps.publicUrl);
   });
 }

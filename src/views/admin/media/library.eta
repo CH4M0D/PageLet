@@ -1,0 +1,83 @@
+<%
+  layout('/layouts/admin', { title: it.t('media.title'), scripts: ['media.js'], wide: true });
+  const fmt = it.formatBytes;
+  const result = it.result;
+  const pageHref = function (page) {
+    const params = new URLSearchParams();
+    if (it.query) params.set('q', it.query);
+    if (page > 1) params.set('page', String(page));
+    const qs = params.toString();
+    return '/admin/media' + (qs ? '?' + qs : '');
+  };
+%>
+<div class="page-header">
+  <h1><%= it.t('media.title') %></h1>
+  <p class="muted" data-media-usage><%= it.t('media.usage', { count: it.totals.count, size: fmt(it.totals.bytes, it.lang) }) %></p>
+</div>
+<p class="lead"><%= it.t('media.intro') %></p>
+
+<% if (it.error) { %><p class="alert alert--danger" role="alert"><%= it.error %></p><% } %>
+
+<%/* The CSRF field must come before the files: it is checked before any file is read. */%>
+<form class="panel media-upload" method="post" action="/admin/media" enctype="multipart/form-data" data-media-upload data-csrf="<%= it.csrfToken %>"
+  data-label-uploading="<%= it.t('media.upload.uploading') %>" data-label-done="<%= it.t('media.upload.done') %>"
+  data-label-failed="<%= it.t('media.upload.failed') %>" data-label-error="<%= it.t('errors.internal.message') %>"
+  data-label-show="<%= it.t('media.upload.show') %>">
+  <%~ include('/partials/csrf', it) %>
+  <label class="field__label" for="media-files"><%= it.t('media.upload.label') %></label>
+  <div class="media-upload__row">
+    <input class="input" id="media-files" type="file" name="files" multiple accept="image/png,image/jpeg,image/webp,image/gif" aria-describedby="media-files-hint">
+    <button class="button button--primary" type="submit"><%= it.t('media.upload.submit') %></button>
+  </div>
+  <p class="field__hint" id="media-files-hint"><%= it.t('media.upload.hint', { max: it.maxUploadMb }) %></p>
+  <ul class="media-upload__status" aria-live="polite" data-upload-status></ul>
+</form>
+
+<form class="media-search" method="get" action="/admin/media" role="search">
+  <label class="visually-hidden" for="media-q"><%= it.t('media.searchLabel') %></label>
+  <input class="input" id="media-q" type="search" name="q" value="<%= it.query %>" placeholder="<%= it.t('media.searchPlaceholder') %>" maxlength="200">
+  <button class="button" type="submit"><%= it.t('media.searchSubmit') %></button>
+  <% if (it.query) { %><a class="button" href="/admin/media"><%= it.t('media.clearSearch') %></a><% } %>
+</form>
+
+<% if (result.items.length === 0) { %>
+<p class="muted"><%= it.query ? it.t('media.noMatches', { query: it.query }) : it.t('media.empty') %></p>
+<% } else { %>
+<ul class="media-grid">
+  <% result.items.forEach(function (item) { %>
+  <li class="media-card" id="media-<%= item.id %>">
+    <a class="media-card__thumb" href="<%= item.url %>" target="_blank" rel="noopener">
+      <img src="<%= item.thumbnailUrl %>" alt="<%= item.alt %>" width="<%= item.width %>" height="<%= item.height %>" loading="lazy" decoding="async">
+    </a>
+    <div class="media-card__body">
+      <p class="media-card__name" title="<%= item.originalName %>"><%= item.originalName %></p>
+      <p class="media-card__meta">
+        <%= it.t('media.dimensions', { width: item.width, height: item.height }) %> · <%= fmt(item.size, it.lang) %>
+        <% if (item.useCount > 0) { %><br><span class="badge"><%= it.t('media.inUse', { count: item.useCount }) %></span><% } %>
+      </p>
+      <form class="media-card__alt" method="post" action="/admin/media/<%= item.id %>">
+        <%~ include('/partials/csrf', it) %>
+        <label class="field__label" for="alt-<%= item.id %>"><%= it.t('media.alt') %></label>
+        <div class="media-card__alt-row">
+          <input class="input input--small" id="alt-<%= item.id %>" name="alt" value="<%= item.alt %>" maxlength="500" placeholder="<%= it.t('media.altMissing') %>" title="<%= it.t('media.altHint') %>">
+          <button class="button button--small" type="submit"><%= it.t('media.saveAlt') %></button>
+        </div>
+      </form>
+      <div class="media-card__actions">
+        <button class="button button--small" type="button" data-copy-url="<%= item.url %>" hidden><%= it.t('media.copyUrl') %></button>
+        <a class="button button--small button--danger-text" href="/admin/media/<%= item.id %>/delete"><%= it.t('media.delete') %></a>
+      </div>
+    </div>
+  </li>
+  <% }) %>
+</ul>
+
+<% if (result.pages > 1) { %>
+<nav class="pager-admin" aria-label="<%= it.t('media.pageOf', { page: result.page, pages: result.pages }) %>">
+  <% if (result.page > 1) { %><a class="button button--small" href="<%= pageHref(result.page - 1) %>" rel="prev"><%= it.t('media.previous') %></a><% } %>
+  <span class="muted"><%= it.t('media.pageOf', { page: result.page, pages: result.pages }) %></span>
+  <% if (result.page < result.pages) { %><a class="button button--small" href="<%= pageHref(result.page + 1) %>" rel="next"><%= it.t('media.next') %></a><% } %>
+</nav>
+<% } %>
+<% } %>
+<p class="visually-hidden" role="status" aria-live="polite" data-media-toast data-copied="<%= it.t('media.copied') %>"></p>

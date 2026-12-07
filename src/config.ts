@@ -41,6 +41,8 @@ export interface Config {
   dataDir: string;
   backupDir: string;
   databaseFile: string;
+  /** Uploaded images (inside dataDir, so backups take them along). */
+  mediaDir: string;
   publicUrl: string | undefined;
   appSecret: string | undefined;
   setupToken: string | undefined;
@@ -81,6 +83,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     dataDir,
     backupDir: path.resolve(e.BACKUP_DIR),
     databaseFile: path.join(dataDir, 'docsite.db'),
+    mediaDir: path.join(dataDir, 'media'),
     publicUrl: e.PUBLIC_URL?.replace(/\/+$/, ''),
     appSecret: e.APP_SECRET,
     setupToken: e.SETUP_TOKEN,

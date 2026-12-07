@@ -1,0 +1,22 @@
+<% layout('/layouts/admin', { title: it.t('media.deleteConfirm.title', { name: it.media.originalName }) }) %>
+<h1><%= it.t('media.deleteConfirm.title', { name: it.media.originalName }) %></h1>
+<img class="media-delete__preview" src="<%= it.media.thumbnailUrl %>" alt="<%= it.media.alt %>" width="<%= it.media.width %>" height="<%= it.media.height %>">
+<% if (it.usedBy.length > 0) { %>
+<div class="alert alert--danger">
+  <p><%= it.t('media.deleteConfirm.inUse') %></p>
+  <ul>
+    <% it.usedBy.forEach(function (use) { %>
+    <li><a href="/admin/pages/<%= use.pageId %>/edit"><%= use.title || it.t('media.deleteConfirm.untitled') %></a> <span class="muted">(<%= use.spaceTitle %>)</span></li>
+    <% }) %>
+  </ul>
+</div>
+<% } else { %>
+<p><%= it.t('media.deleteConfirm.unused') %></p>
+<% } %>
+<form class="form" method="post" action="/admin/media/<%= it.media.id %>/delete">
+  <%~ include('/partials/csrf', it) %>
+  <div class="form__actions">
+    <button class="button button--danger" type="submit"><%= it.t('media.deleteConfirm.confirm') %></button>
+    <a class="button" href="/admin/media#media-<%= it.media.id %>"><%= it.t('common.cancel') %></a>
+  </div>
+</form>

@@ -25,7 +25,12 @@ const callout = (kind: CalloutKind, label: string, icon: string): BlockItem => (
   run: (editor) => editor.chain().focus().setCallout(kind).run(),
 });
 
-export function blockItems(label: Label): BlockItem[] {
+/** Blocks that need more than the editor, like a dialog to choose an image. */
+export interface BlockActions {
+  chooseImage?: (editor: Editor) => void;
+}
+
+export function blockItems(label: Label, actions: BlockActions = {}): BlockItem[] {
   const heading = (level: 2 | 3 | 4, key: string, icon: string): BlockItem => ({
     id: `heading${level}`,
     label: label(key),
@@ -107,6 +112,17 @@ export function blockItems(label: Label): BlockItem[] {
       run: (editor) =>
         editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
     },
+    ...(actions.chooseImage
+      ? [
+          {
+            id: 'image',
+            label: label('blocks.image'),
+            keywords: 'image picture photo screenshot diagram upload media',
+            icon: '▣',
+            run: actions.chooseImage,
+          },
+        ]
+      : []),
     {
       id: 'horizontalRule',
       label: label('blocks.horizontalRule'),

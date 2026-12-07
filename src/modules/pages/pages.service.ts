@@ -55,6 +55,11 @@ export interface PagesServiceDeps {
   renderLabels: () => RenderLabels;
   /** Colours code blocks; without it they render plain. */
   highlight?: Highlighter;
+  /**
+   * Records which uploaded images a page uses (draft and published), so the
+   * media library can warn before deleting one. Runs inside the save.
+   */
+  trackMedia?: (pageId: number, docs: (string | null)[]) => void;
   clock: Clock;
 }
 
@@ -158,12 +163,15 @@ export function createPagesService(deps: PagesServiceDeps): PagesService {
       // Versions must always move forward, even for two saves in the same millisecond.
       const version = Math.max(deps.clock(), page.draftUpdatedAt + 1);
       const json = JSON.stringify(parseDocument(input.doc));
-      pages.saveDraft(
-        id,
-        { title: input.title, description: input.description, json },
-        actor.id,
-        version,
-      );
+      db.transaction(() => {
+        pages.saveDraft(
+          id,
+          { title: input.title, description: input.description, json },
+          actor.id,
+          version,
+        );
+        deps.trackMedia?.(id, [json, page.publishedJson]);
+      })();
       return version;
     },
 
@@ -207,6 +215,7 @@ export function createPagesService(deps: PagesServiceDeps): PagesService {
           now,
         );
         deps.revisions.prune(id);
+        deps.trackMedia?.(id, [page.draftJson, json]);
       })();
     },
 

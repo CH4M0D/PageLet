@@ -23,6 +23,7 @@ const ENTRIES: Record<string, string> = {
   // Loaded as a classic script in <head>; it has no imports, so it stays one file.
   'theme-init.js': 'client/public/theme-init.ts',
   'page-tree.js': 'client/admin/page-tree.ts',
+  'media.js': 'client/admin/media.ts',
   'editor.js': 'client/editor/main.ts',
   'password-meter.js': 'client/shared/password-meter.ts',
   'setup-look.js': 'client/setup/look.ts',

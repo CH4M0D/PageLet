@@ -29,6 +29,8 @@ export interface Page extends PageSummary {
   publishedTitle: string | null;
   publishedDescription: string | null;
   publishedHtml: string | null;
+  /** What readers see, as Tiptap JSON (null until first published). */
+  publishedJson: string | null;
   tocJson: string | null;
   readingMinutes: number | null;
   createdAt: number;
@@ -103,7 +105,7 @@ export function createPagesRepository(db: Db): PagesRepository {
     byId: db.prepare<[number], Page>(
       `SELECT ${SUMMARY_COLUMNS}, p.description, p.draft_json AS draftJson,
          p.published_title AS publishedTitle, p.published_description AS publishedDescription,
-         p.published_html AS publishedHtml, p.toc_json AS tocJson, p.reading_minutes AS readingMinutes,
+         p.published_html AS publishedHtml, p.published_json AS publishedJson, p.toc_json AS tocJson, p.reading_minutes AS readingMinutes,
          p.created_at AS createdAt, p.updated_at AS updatedAt
        FROM pages p WHERE p.id = ?`,
     ),

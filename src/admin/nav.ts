@@ -16,6 +16,7 @@ export interface NavItem {
 const NAV: readonly NavItem[] = [
   { href: '/admin', label: 'admin.nav.dashboard' },
   { href: '/admin/spaces', label: 'admin.nav.spaces', capability: 'content.edit' },
+  { href: '/admin/media', label: 'admin.nav.media', capability: 'media.manage' },
 ];
 
 export function navFor(role: Role): NavItem[] {

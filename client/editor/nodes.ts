@@ -200,17 +200,40 @@ export const CodeBlockWithFilename = CodeBlock.extend<CodeBlockOptions & CodeBlo
 });
 
 /**
- * Images, as a block with caption and width. Inserting images arrives with
- * the media library (Phase 6); this keeps existing images editable.
+ * Images, as a block with caption and width. They come from the media
+ * library: the "/" menu's Image item, or an image dropped or pasted in.
  */
 export const Figure = Image.extend({
   addAttributes() {
+    const pixels = (value: string | null): number | null => {
+      const n = Number(value);
+      return Number.isInteger(n) && n > 0 ? n : null;
+    };
     return {
       ...this.parent?.(),
-      caption: { default: '' },
-      width: { default: 'normal' },
-      naturalWidth: { default: null },
-      naturalHeight: { default: null },
+      // Kept out of the <img> tag as data-*: "width" here is the layout
+      // (normal / wide / full), not pixels.
+      caption: {
+        default: '',
+        parseHTML: (el) => el.getAttribute('data-caption') ?? '',
+        renderHTML: (attrs) => ({ 'data-caption': String(attrs.caption ?? '') }),
+      },
+      width: {
+        default: 'normal',
+        parseHTML: (el) => el.getAttribute('data-width') ?? 'normal',
+        renderHTML: (attrs) => ({ 'data-width': String(attrs.width ?? 'normal') }),
+      },
+      // The real size, as width/height, so the browser keeps the space.
+      naturalWidth: {
+        default: null,
+        parseHTML: (el) => pixels(el.getAttribute('width')),
+        renderHTML: (attrs) => (attrs.naturalWidth ? { width: String(attrs.naturalWidth) } : {}),
+      },
+      naturalHeight: {
+        default: null,
+        parseHTML: (el) => pixels(el.getAttribute('height')),
+        renderHTML: (attrs) => (attrs.naturalHeight ? { height: String(attrs.naturalHeight) } : {}),
+      },
     };
   },
 }).configure({ inline: false, allowBase64: false });
