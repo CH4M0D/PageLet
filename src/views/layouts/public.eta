@@ -1,25 +1,57 @@
 <%
-  /* The reader-facing layout: header with section tabs, an optional page
-     tree on the left, the content, and an optional right rail (the TOC).
-     Args: title, description, spaces, currentSpace, tree, currentId, href, toc */
+  /* The reader-facing layout: header with section tabs, search and theme
+     buttons; an optional page tree on the left (a drawer on phones); the
+     content; and an optional right rail with the table of contents.
+     Args: title, description, spaces, currentSpace, tree, currentId, href,
+     toc, ogType, noCanonical, noindex (this page only) */
   const hasSidebar = it.currentSpace && it.tree;
   /* Only h2 and h3 are listed, and only when there are two or more.
      (No apostrophes in template comments: the Eta parser reads them as strings.) */
   const toc = (it.toc || []).filter(function (entry) { return entry.level <= 3; });
+  const pageTitle = it.title ? it.title + ' · ' + it.siteName : it.siteName;
+  const url = it.origin + it.path;
+  const labels = JSON.stringify({
+    copy: it.t('public.copy.code'),
+    copyLabel: it.t('public.copy.codeLabel'),
+    copied: it.t('public.copy.copied'),
+    linkCopied: it.t('public.copy.linkCopied'),
+    themeSystem: it.t('public.theme.system'),
+    themeLight: it.t('public.theme.light'),
+    themeDark: it.t('public.theme.dark'),
+    noResults: it.t('public.search.noResults', { query: '{query}' }),
+    inSpace: it.t('public.search.inSpace', { space: '{space}' })
+  });
 %>
 <!doctype html>
-<html lang="<%= it.lang %>"<% if (it.theme) { %> data-theme="<%= it.theme %>"<% } %>>
+<html lang="<%= it.lang %>"<% if (it.theme) { %> data-theme="<%= it.theme %>"<% } %> data-site-theme="<%= it.theme || 'system' %>">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><% if (it.title) { %><%= it.title %> · <% } %><%= it.siteName %></title>
+    <%/* Applies the reader saved theme before anything is drawn, so the page never flashes. */%>
+    <script src="<%= it.asset('theme-init.js') %>"></script>
+    <title><%= pageTitle %></title>
     <% if (it.description) { %><meta name="description" content="<%= it.description %>"><% } %>
+    <% if (it.noindex) { %><meta name="robots" content="noindex"><% } %>
+    <% if (!it.noCanonical) { %><link rel="canonical" href="<%= url %>"><% } %>
+    <meta property="og:site_name" content="<%= it.siteName %>">
+    <meta property="og:title" content="<%= it.title || it.siteName %>">
+    <% if (it.description) { %><meta property="og:description" content="<%= it.description %>"><% } %>
+    <meta property="og:type" content="<%= it.ogType || 'website' %>">
+    <meta property="og:url" content="<%= url %>">
+    <meta name="twitter:card" content="summary">
+    <link rel="alternate" type="application/rss+xml" title="<%= it.siteName %>" href="/feed.xml">
     <link rel="stylesheet" href="<%= it.asset('public.css') %>">
     <link rel="stylesheet" href="<%= it.themeCssUrl %>">
+    <script type="module" src="<%= it.asset('public.js') %>"></script>
   </head>
-  <body class="site<%= hasSidebar ? ' site--with-sidebar' : '' %>">
+  <body class="site<%= hasSidebar ? ' site--with-sidebar' : '' %>" data-labels="<%= labels %>">
     <a class="skip-link" href="#main"><%= it.t('common.skipToContent') %></a>
     <header class="site-header">
+      <% if (hasSidebar) { %>
+      <button class="icon-button site-header__menu" type="button" aria-controls="sidebar" aria-expanded="false" data-drawer-open hidden>
+        <%~ include('/partials/icon', { name: 'menu' }) %><span class="visually-hidden"><%= it.t('public.menu') %></span>
+      </button>
+      <% } %>
       <a class="site-header__brand" href="/">
         <%~ include('/partials/logo') %>
         <span><%= it.siteName %></span>
@@ -34,38 +66,73 @@
       </nav>
       <% } %>
       <div class="site-header__end">
+        <a class="search-trigger" href="/search" data-search-open>
+          <%~ include('/partials/icon', { name: 'search' }) %>
+          <span class="search-trigger__text"><%= it.t('public.search.placeholder') %></span>
+          <kbd class="search-trigger__key" data-search-key hidden>Ctrl K</kbd>
+          <span class="visually-hidden"><%= it.t('public.search.button') %></span>
+        </a>
+        <button class="icon-button" type="button" data-theme-toggle hidden>
+          <%~ include('/partials/icon', { name: 'theme' }) %><span class="visually-hidden" data-theme-label><%= it.t('public.theme.label') %></span>
+        </button>
         <% if (it.user) { %>
-        <a href="/admin"><%= it.t('public.admin') %></a>
+        <a class="site-header__admin" href="/admin"><%= it.t('public.admin') %></a>
         <% } %>
       </div>
     </header>
 
     <div class="site-body">
       <% if (hasSidebar) { %>
-      <nav class="sidebar" aria-label="<%= it.t('public.sidebarLabel') %>">
-        <p class="sidebar__space"><a href="/<%= it.currentSpace.slug %>"><%= it.currentSpace.title %></a></p>
+      <nav class="sidebar" id="sidebar" aria-label="<%= it.t('public.sidebarLabel') %>" data-drawer>
+        <div class="sidebar__top">
+          <p class="sidebar__space"><a href="/<%= it.currentSpace.slug %>"><%= it.currentSpace.title %></a></p>
+          <button class="icon-button sidebar__close" type="button" data-drawer-close hidden>
+            <%~ include('/partials/icon', { name: 'close' }) %><span class="visually-hidden"><%= it.t('public.closeMenu') %></span>
+          </button>
+        </div>
         <%~ include('/partials/public-tree', { nodes: it.tree, href: it.href, currentId: it.currentId }) %>
       </nav>
+      <div class="drawer-backdrop" data-drawer-backdrop hidden></div>
       <% } %>
       <main class="site-main" id="main">
         <%~ it.body %>
       </main>
       <% if (toc.length > 1) { %>
       <aside class="rail">
-        <nav class="toc" aria-labelledby="toc-title">
+        <nav class="toc" aria-labelledby="toc-title" data-toc>
           <p class="toc__title" id="toc-title"><%= it.t('public.onThisPage') %></p>
-          <ol>
-            <% toc.forEach(function (entry) { %>
-            <li class="toc__item toc__item--<%= entry.level %>"><a href="#<%= entry.id %>"><%= entry.text %></a></li>
-            <% }) %>
-          </ol>
+          <div class="toc__track">
+            <%/* The margin thread: fills as you read and ends beside the current section. */%>
+            <span class="toc__thread" aria-hidden="true" data-toc-thread></span>
+            <%~ include('/partials/toc', { entries: toc }) %>
+          </div>
         </nav>
       </aside>
       <% } %>
     </div>
 
     <footer class="site-footer">
-      <p><%= it.t('public.poweredBy') %></p>
+      <a class="site-footer__feed" href="/feed.xml"><%~ include('/partials/icon', { name: 'rss' }) %> <%= it.t('public.feed') %></a>
+      <% if (it.poweredBy) { %>
+      <p class="site-footer__powered"><%= it.t('public.poweredBy', { name: 'docsite' }) %></p>
+      <% } %>
     </footer>
+
+    <dialog class="search-dialog" aria-labelledby="search-dialog-title" data-search-dialog>
+      <form class="search-dialog__form" method="get" action="/search" role="search">
+        <h2 class="visually-hidden" id="search-dialog-title"><%= it.t('public.search.title') %></h2>
+        <%~ include('/partials/icon', { name: 'search' }) %>
+        <input class="search-dialog__input" type="search" name="q" autocomplete="off" spellcheck="false"
+          placeholder="<%= it.t('public.search.placeholder') %>" aria-label="<%= it.t('public.search.label') %>"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" data-search-input>
+        <button class="icon-button" type="button" data-search-close>
+          <%~ include('/partials/icon', { name: 'close' }) %><span class="visually-hidden"><%= it.t('public.search.close') %></span>
+        </button>
+      </form>
+      <ul class="search-dialog__results" id="search-results" role="listbox" aria-label="<%= it.t('public.search.title') %>" data-search-results></ul>
+      <p class="search-dialog__status" role="status" aria-live="polite" data-search-status></p>
+      <p class="search-dialog__hint"><%= it.t('public.search.hint') %></p>
+    </dialog>
+    <p class="toast" role="status" aria-live="polite" data-toast></p>
   </body>
 </html>

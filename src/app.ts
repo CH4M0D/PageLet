@@ -53,6 +53,11 @@ import { systemClock, type Clock } from './shared/time.js';
 import { createLocalsFactory, registerViewContext } from './shared/view-context.js';
 import { serverHighlighter } from './content/highlight.server.js';
 import { renderLabels } from './content/labels.js';
+import { createSearchRepository } from './modules/search/search.repository.js';
+import { createSearchService } from './modules/search/search.service.js';
+import { createTagsRepository } from './modules/tags/tags.repository.js';
+import { createTagsService } from './modules/tags/tags.service.js';
+import { feedsRoutes } from './web/feeds.routes.js';
 import { createPublicService } from './web/public.service.js';
 import { publicRoutes } from './web/public.routes.js';
 
@@ -108,6 +113,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     redirects,
     clock,
   });
+  const search = createSearchService({
+    repository: createSearchRepository(db),
+    publicSite,
+    clock,
+  });
+  const tags = createTagsService({ repository: createTagsRepository(db), publicSite });
   const setup = createSetupService({
     db,
     settings,
@@ -134,6 +145,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     settings,
     appearance,
     asset: createAssetResolver(ASSETS_DIR, config.isProduction),
+    publicUrl: config.publicUrl,
   });
 
   // --- Plugins ------------------------------------------------------------
@@ -192,11 +204,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(appearanceRoutes(appearance));
   await app.register(setupRoutes({ setup, auth }));
   await app.register(authRoutes(auth));
-  await app.register(adminRoutes({ auth, account, dashboard, spaces, pages, clock }), {
+  await app.register(adminRoutes({ auth, account, dashboard, spaces, pages, tags, clock }), {
     prefix: '/admin',
   });
+  await app.register(feedsRoutes({ publicSite, settings, publicUrl: config.publicUrl }));
   // Last: its /:space routes catch whatever the routes above don't.
-  await app.register(publicRoutes({ publicSite }));
+  await app.register(publicRoutes({ publicSite, search, tags, settings }));
 
   if (!setup.isComplete() && !config.setupToken && config.env !== 'test') {
     // Printed as plain text too: people read this in `docker compose logs`,

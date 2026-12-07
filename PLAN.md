@@ -27,6 +27,15 @@ Changes made while building (Phase 4):
 - Code highlighting (planned for Phase 5) arrived early, at your request, in both the editor and the published page. Each code block has its own header with the file name and a language picker. Shiki's colours are turned into `tok-*` classes (its CSS-variables theme), because the CSP forbids the inline `style` attributes Shiki normally writes. The colours are tokens in `tokens.css`, AA for light and dark. The server loads each grammar the first time a page uses it, and the editor downloads each one as a separate file. Loading the C++ grammar takes about 1 s the first time.
 - Browser tests (Playwright, Chromium) cover writing, the "/" menu, the block bar, formatting, autosave, publishing and the two-tab conflict. They run in CI as a separate job.
 
+Changes made while building (Phase 5):
+- Tags are page details, like the address. They change as soon as the page settings are saved, without publishing again.
+- "Hide from search engines" and the "Powered by" line already work: defaults are visible to search engines and line shown. Their switches arrive with the Settings screen in Phase 7. A hidden site answers robots.txt with `Disallow: /`, has no sitemap, and sends `X-Robots-Tag: noindex`.
+- "Powered by docsite" is plain text, not a link, until the project has a public home.
+- Tag names need at least one Latin letter or digit, because tag addresses use the same slug rules as pages. A tag written only in Sinhala, for example, is dropped. (Search itself works in any script.)
+- robots.txt, sitemap.xml and feed.xml always describe the site as an anonymous visitor sees it, so private spaces never appear in them.
+- The reader's theme choice (device / light / dark) is kept in the browser's localStorage and applied by a tiny script in `<head>`, so the page never flashes the wrong theme. Until a reader picks one, the site default from setup applies.
+- Below 900 px the page tree is a slide-in drawer. Without JavaScript it stays above the content.
+
 `docsite` is still a placeholder for the project name, CLI command and image name.
 
 ---

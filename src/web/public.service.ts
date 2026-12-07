@@ -37,11 +37,22 @@ export interface PageView extends SpaceView {
   next: PublicNode | undefined;
 }
 
+/** A page the reader may see, with its space and address. */
+export interface VisibleEntry extends VisiblePage {
+  space: Space;
+  href: string;
+}
+
 export interface PublicService {
   spaces(reader: Reader): Space[];
+  /**
+   * Every page the reader may see, by id. The one source for search, tags,
+   * the sitemap and the feed, so none of them can show a hidden page.
+   */
+  visible(reader: Reader): Map<number, VisibleEntry>;
   space(reader: Reader, slug: string): SpaceView | undefined;
   page(reader: Reader, spaceSlug: string, slugs: readonly string[]): PageView | undefined;
-  latest(reader: Reader, limit: number): (VisiblePage & { space: Space; href: string })[];
+  latest(reader: Reader, limit: number): VisibleEntry[];
   /** Where an old URL now lives, if it still points at a page the reader may see. */
   redirect(reader: Reader, path: string): string | undefined;
 }
@@ -104,26 +115,23 @@ export function createPublicService(deps: {
       };
     },
 
-    latest(reader, limit) {
-      const spaces = service.spaces(reader);
-      const byId = new Map(spaces.map((space) => [space.id, space]));
-      // Paths need each page's ancestors, so they come from the visible tree.
-      const paths = new Map<number, string>();
-      for (const space of spaces) {
-        for (const node of flattenTree(
-          buildTree(deps.pages.listVisibleForSpace(space.id, deps.clock())),
-        )) {
-          paths.set(node.id, pageHref(space, node));
+    visible(reader) {
+      const entries = new Map<number, VisibleEntry>();
+      // Built from each space's visible tree: that drops pages under a
+      // hidden parent, and gives every page its full path.
+      for (const space of service.spaces(reader)) {
+        const tree = buildTree(deps.pages.listVisibleForSpace(space.id, deps.clock()));
+        for (const node of flattenTree(tree)) {
+          const { children: _children, path: _path, ...page } = node;
+          entries.set(node.id, { ...page, space, href: pageHref(space, node) });
         }
       }
-      return deps.pages
-        .latestVisible([...byId.keys()], limit * 2, deps.clock())
-        .flatMap((page) => {
-          const space = byId.get(page.spaceId);
-          const href = paths.get(page.id);
-          // Skips pages hidden by a draft parent.
-          return space && href ? [{ ...page, space, href }] : [];
-        })
+      return entries;
+    },
+
+    latest(reader, limit) {
+      return [...service.visible(reader).values()]
+        .sort((a, b) => b.publishedAt - a.publishedAt || b.id - a.id)
         .slice(0, limit);
     },
 

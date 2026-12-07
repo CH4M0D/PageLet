@@ -1,16 +1,31 @@
 /**
  * The public site: home, space pages and nested page URLs like
- * /tutorials/linux/permissions. Thin: the public service decides what a
- * reader may see; these routes only pick the template.
+ * /tutorials/linux/permissions, plus search and tag lists. Thin: the
+ * services decide what a reader may see; these routes only pick the template.
  *
- * Static routes (/admin, /healthz, /theme.css…) win over these parametric
- * ones in Fastify's router, and space slugs can't use those names anyway.
+ * Static routes (/admin, /healthz, /search, /tags…) win over the parametric
+ * /:space ones in Fastify's router, and space slugs can't use those names.
  */
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { SEARCH_QUERY_MAX, type SearchService } from '../modules/search/search.service.js';
+import type { SettingsService } from '../modules/settings/settings.service.js';
+import { hideFromSearchEngines } from '../modules/settings/seo.settings.js';
+import { siteDescription } from '../modules/settings/site.settings.js';
+import type { TagsService } from '../modules/tags/tags.service.js';
 import { notFound } from '../shared/errors.js';
 import { pageHref, type PublicService, type Reader } from './public.service.js';
 
 const LATEST_COUNT = 8;
+/** Results in the Ctrl+K box; the full results page shows more. */
+const QUICK_RESULTS = 8;
+
+const searchQuery = z.object({
+  q: z
+    .string()
+    .max(SEARCH_QUERY_MAX * 2)
+    .default(''),
+});
 
 const readerOf = (request: FastifyRequest): Reader => ({ signedIn: request.auth !== null });
 
@@ -22,16 +37,65 @@ function setCaching(request: FastifyRequest, reply: FastifyReply): void {
   );
 }
 
-export function publicRoutes(deps: { publicSite: PublicService }): FastifyPluginAsync {
+export function publicRoutes(deps: {
+  publicSite: PublicService;
+  search: SearchService;
+  tags: TagsService;
+  settings: SettingsService;
+}): FastifyPluginAsync {
   const site = deps.publicSite;
 
   return async (app) => {
+    // Also covers files like images that robots.txt can't reach in every crawler.
+    app.addHook('onSend', async (_request, reply) => {
+      if (deps.settings.get(hideFromSearchEngines)) reply.header('x-robots-tag', 'noindex');
+    });
+
     app.get('/', async (request, reply) => {
       const reader = readerOf(request);
       setCaching(request, reply);
       return reply.view('web/home.eta', {
+        siteDescription: deps.settings.get(siteDescription),
         spaces: site.spaces(reader),
         latest: site.latest(reader, LATEST_COUNT),
+        currentSpace: null,
+      });
+    });
+
+    // The full results page; works without JavaScript.
+    app.get('/search', async (request, reply) => {
+      const reader = readerOf(request);
+      const { q } = searchQuery.parse(request.query);
+      const query = q.trim().slice(0, SEARCH_QUERY_MAX);
+      setCaching(request, reply);
+      return reply.view('web/search.eta', {
+        spaces: site.spaces(reader),
+        currentSpace: null,
+        query,
+        results: query ? deps.search.search(reader, query) : [],
+      });
+    });
+
+    // Instant results for the Ctrl+K box.
+    app.get(
+      '/api/search',
+      { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } },
+      async (request, reply) => {
+        const { q } = searchQuery.parse(request.query);
+        setCaching(request, reply);
+        return { results: deps.search.search(readerOf(request), q, QUICK_RESULTS) };
+      },
+    );
+
+    app.get('/tags/:tag', async (request, reply) => {
+      const { tag: slug } = request.params as { tag: string };
+      const reader = readerOf(request);
+      const view = deps.tags.publicTag(reader, slug);
+      if (!view) throw notFound();
+      setCaching(request, reply);
+      return reply.view('web/tag.eta', {
+        ...view,
+        spaces: site.spaces(reader),
         currentSpace: null,
       });
     });
@@ -65,6 +129,7 @@ export function publicRoutes(deps: { publicSite: PublicService }): FastifyPlugin
       setCaching(request, reply);
       return reply.view('web/page.eta', {
         ...view,
+        tags: deps.tags.forPage(view.page.id),
         spaces: site.spaces(reader),
         currentSpace: view.space,
         href: (node: { path: string[] }) => pageHref(view.space, node),

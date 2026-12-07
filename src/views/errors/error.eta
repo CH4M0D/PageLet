@@ -2,4 +2,13 @@
 <p class="minimal__status"><%= it.statusLabel %></p>
 <h1><%= it.title %></h1>
 <p><%= it.message %></p>
+<% if (it.search) { %>
+<form class="error-search" method="get" action="/search" role="search">
+  <label for="error-search-q"><%= it.search.prompt %></label>
+  <div class="error-search__row">
+    <input class="input" id="error-search-q" type="search" name="q" placeholder="<%= it.search.placeholder %>" maxlength="200">
+    <button class="button" type="submit"><%= it.search.submit %></button>
+  </div>
+</form>
+<% } %>
 <p><a href="/"><%= it.homeLabel %></a></p>

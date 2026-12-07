@@ -13,6 +13,7 @@ import { editorRoutes } from '../modules/pages/editor.routes.js';
 import { pagesRoutes } from '../modules/pages/pages.routes.js';
 import type { PagesService } from '../modules/pages/pages.service.js';
 import { spacesRoutes } from '../modules/spaces/spaces.routes.js';
+import type { TagsService } from '../modules/tags/tags.service.js';
 import type { SpacesService } from '../modules/spaces/spaces.service.js';
 import { accountRoutes } from '../modules/users/account.routes.js';
 import type { AccountService } from '../modules/users/account.service.js';
@@ -25,6 +26,7 @@ export interface AdminDeps {
   dashboard: DashboardService;
   spaces: SpacesService;
   pages: PagesService;
+  tags: TagsService;
   clock: Clock;
 }
 

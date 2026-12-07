@@ -1,13 +1,15 @@
 /*
- * The reader-facing site: header with section tabs, page tree on the left,
- * content in the middle, table of contents on the right. Below 1200px the
- * TOC rail is hidden; below 900px the tree moves above the content.
- * (Phase 5 adds the mobile drawer, search and the reading-progress thread.)
+ * The reader-facing site: header with section tabs, search and theme;
+ * page tree on the left, content in the middle, table of contents on the
+ * right. Below 1200px the TOC rail gives way to a collapsible "On this page";
+ * below 900px the tree becomes a drawer (or, without JavaScript, sits above
+ * the content).
  */
 @import './tokens.css';
 @import './base.css';
-/* Skip link, logo and small helpers are shared with the admin. */
+/* Skip link, logo, buttons, inputs and small helpers are shared with the admin. */
 @import './admin/components.css';
+@import './admin/forms.css';
 @import './content.css';
 
 .site {
@@ -61,7 +63,104 @@
 }
 
 .site-header__end {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
   margin-inline-start: auto;
+}
+
+.site-header__admin {
+  margin-inline-start: var(--sp-2);
+}
+
+/* Square buttons holding one icon: menu, theme, close. */
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--c-muted);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+
+.icon {
+  flex: none;
+}
+
+/* The search box in the header: a link to /search that JavaScript turns
+   into the Ctrl+K dialog. */
+.search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 14rem;
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  color: var(--c-muted);
+  text-decoration: none;
+}
+
+.search-trigger:hover {
+  border-color: var(--c-muted);
+  color: var(--c-text);
+}
+
+.search-trigger__key {
+  margin-inline-start: auto;
+}
+
+kbd {
+  padding: 0 var(--sp-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-bg);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+@media (max-width: 720px) {
+  .search-trigger {
+    min-inline-size: 0;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .search-trigger__text,
+  .search-trigger__key {
+    display: none;
+  }
+
+  /* Section tabs get their own row and scroll sideways if they must. */
+  .site-header__spaces {
+    order: 10;
+    flex-basis: 100%;
+    overflow-x: auto;
+  }
+
+  .site-header__spaces ul {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+}
+
+/* The menu button opens the drawer on narrow screens only. */
+@media (min-width: 900px) {
+  .site-header__menu,
+  .sidebar__close {
+    display: none;
+  }
 }
 
 .site-body {
@@ -113,9 +212,60 @@
   }
 }
 
+.sidebar__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-block-end: var(--sp-2);
+}
+
 .sidebar__space {
-  margin: 0 0 var(--sp-2);
+  margin: 0;
   font-weight: 700;
+}
+
+/* Below 900px, with JavaScript, the tree slides in from the side. Without
+   JavaScript it stays above the content, where it always works. */
+@media (max-width: 899.98px) {
+  .js .sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 50;
+    inline-size: min(20rem, 85vw);
+    padding: var(--sp-4);
+    overflow-y: auto;
+    background: var(--c-bg);
+    border-inline-end: 1px solid var(--c-border);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 0.2s ease,
+      visibility 0.2s;
+  }
+
+  .js .sidebar:dir(rtl) {
+    transform: translateX(100%);
+  }
+
+  .js .sidebar.sidebar--open {
+    transform: none;
+    visibility: visible;
+  }
+
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgb(0 0 0 / 0.45);
+  }
+}
+
+@media (min-width: 900px) {
+  .drawer-backdrop {
+    display: none;
+  }
 }
 
 .sidebar__space a {
@@ -237,26 +387,101 @@
   font-weight: 700;
 }
 
-.toc ol {
+.toc__list {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+.toc__track {
+  position: relative;
   border-inline-start: 2px solid var(--c-border);
 }
 
-.toc a {
+.toc a,
+.toc-mobile a {
   display: block;
   padding: var(--sp-1) var(--sp-3);
   color: var(--c-muted);
   text-decoration: none;
 }
 
-.toc a:hover {
+.toc a:hover,
+.toc-mobile a:hover {
   color: var(--c-text);
 }
 
 .toc__item--3 a {
   padding-inline-start: var(--sp-5);
+}
+
+.toc a[aria-current='true'] {
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+/* The margin thread: an accent line over the rail border that fills as you
+   read and ends in a notch beside the current section. Drawn by
+   client/public/toc.ts; without JavaScript it isn't shown at all. */
+.toc__thread {
+  display: none;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: -2px;
+  inline-size: 2px;
+  block-size: var(--thread-length, 0px);
+  background: var(--c-accent);
+  transition: block-size 0.15s ease-out;
+}
+
+.toc__thread::after {
+  content: '';
+  position: absolute;
+  inset-block-end: -1px;
+  inset-inline-start: 0;
+  inline-size: 8px;
+  block-size: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--c-accent);
+}
+
+.js .toc__thread {
+  display: block;
+}
+
+/* Below 1200px: "On this page" folds up at the top of the article. */
+.toc-mobile {
+  margin-block-start: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
+}
+
+.toc-mobile summary {
+  padding: var(--sp-2) var(--sp-3);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.toc-mobile .toc__list {
+  padding-block-end: var(--sp-2);
+}
+
+@media (min-width: 1200px) {
+  .site--with-sidebar .toc-mobile {
+    display: none;
+  }
+}
+
+/* Tags in the article meta line. */
+.tag {
+  color: var(--c-muted);
+  text-decoration: none;
+}
+
+.tag:hover {
+  color: var(--c-accent);
+  text-decoration: underline;
 }
 
 /* Home and space overview */
@@ -288,6 +513,11 @@
 }
 
 .site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
   padding: var(--sp-4) var(--sp-5);
   border-block-start: 1px solid var(--c-border);
   color: var(--c-muted);
@@ -296,4 +526,237 @@
 
 .site-footer p {
   margin: 0;
+}
+
+.site-footer__feed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--c-muted);
+}
+
+/* Copy button added to code block headers by client/public/main.ts. */
+.code__copy {
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-bg);
+  color: var(--c-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.code__copy:hover {
+  color: var(--c-text);
+}
+
+/* Short confirmation ("Copied") at the bottom of the screen. */
+.toast {
+  position: fixed;
+  inset-block-end: var(--sp-5);
+  inset-inline-start: 50%;
+  z-index: 60;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--radius);
+  background: var(--c-text);
+  color: var(--c-bg);
+  font-size: var(--fs-sm);
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.toast.toast--shown {
+  opacity: 1;
+}
+
+/* Ctrl+K search dialog. */
+.search-dialog {
+  inline-size: min(40rem, calc(100vw - 2 * var(--sp-4)));
+  max-block-size: min(36rem, calc(100vh - 2 * var(--sp-8)));
+  margin-block-start: var(--sp-8);
+  padding: 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-bg);
+  color: var(--c-text);
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.25);
+}
+
+.search-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.search-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.search-dialog__form {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-block-end: 1px solid var(--c-border);
+  color: var(--c-muted);
+}
+
+.search-dialog__input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: var(--sp-2) 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-h4);
+}
+
+.search-dialog__input:focus {
+  outline: none;
+}
+
+.search-dialog__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-dialog__results {
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: var(--sp-1);
+  overflow-y: auto;
+}
+
+.search-dialog__results:empty {
+  display: none;
+}
+
+.search-option {
+  display: block;
+  padding: var(--sp-2) var(--sp-3);
+  border-inline-start: 2px solid transparent;
+  border-radius: var(--radius);
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.search-option[aria-selected='true'] {
+  border-color: var(--c-accent);
+  background: var(--c-surface);
+}
+
+.search-option__title {
+  display: block;
+  font-weight: 600;
+}
+
+.search-option__space,
+.search-option__snippet {
+  display: block;
+  color: var(--c-muted);
+  font-size: var(--fs-sm);
+}
+
+.search-dialog__status {
+  margin: 0;
+  padding: var(--sp-3);
+  color: var(--c-muted);
+}
+
+.search-dialog__status:empty {
+  display: none;
+}
+
+.search-dialog__hint {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-block-start: 1px solid var(--c-border);
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+}
+
+@media (max-width: 720px) {
+  .search-dialog {
+    inline-size: 100vw;
+    max-inline-size: 100vw;
+    block-size: 100dvh;
+    max-block-size: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .search-dialog__hint {
+    display: none;
+  }
+}
+
+/* The /search page. */
+.search-page {
+  max-inline-size: var(--measure);
+}
+
+.search-page__form {
+  display: flex;
+  gap: var(--sp-2);
+  margin-block-end: var(--sp-5);
+}
+
+.search-page__form .input {
+  flex: 1;
+}
+
+.search-results mark,
+.search-option mark {
+  background: color-mix(in srgb, var(--c-accent) 22%, transparent);
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js .sidebar,
+  .toc__thread,
+  .toast {
+    transition: none;
+  }
+}
+
+/* Printing: just the article. */
+@media print {
+  .site-header,
+  .sidebar,
+  .drawer-backdrop,
+  .rail,
+  .toc-mobile,
+  .pager,
+  .site-footer,
+  .skip-link,
+  .search-dialog,
+  .toast,
+  .code__copy,
+  .anchor {
+    display: none !important;
+  }
+
+  .site-body {
+    display: block;
+    max-inline-size: none;
+    padding: 0;
+  }
+
+  .content a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: var(--fs-xs);
+    word-break: break-all;
+  }
+
+  .content .code__pre {
+    white-space: pre-wrap;
+  }
+
+  .content :is(h2, h3, h4, .code, figure, table) {
+    break-inside: avoid;
+  }
 }

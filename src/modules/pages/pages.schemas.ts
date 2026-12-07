@@ -28,6 +28,11 @@ export const pageMetaForm = z.object({
 
 export type PageMetaInput = z.infer<typeof pageMetaForm>;
 
+/** The page settings screen: details plus tags ("linux, basics"). */
+export const pageSettingsForm = pageMetaForm.extend({
+  tags: z.string().max(600, 'validation.tooLong').default(''),
+});
+
 /**
  * What the editor autosaves. The title may be empty while someone is typing
  * (publishing checks it); the content is cleaned by parseDocument.

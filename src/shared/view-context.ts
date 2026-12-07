@@ -9,6 +9,7 @@ import { createTranslator, type Locale, type Translate } from '../i18n/index.js'
 import type { AppearanceService } from '../modules/appearance/appearance.service.js';
 import type { AuthContext } from '../modules/auth/auth.service.js';
 import type { SettingsService } from '../modules/settings/settings.service.js';
+import { hideFromSearchEngines, showPoweredBy } from '../modules/settings/seo.settings.js';
 import { siteLanguage, siteName } from '../modules/settings/site.settings.js';
 import type { AssetResolver } from './assets.js';
 import { CSRF_FIELD } from './csrf.js';
@@ -28,6 +29,12 @@ export interface ViewLocals {
   theme: '' | 'light' | 'dark';
   flash: string | undefined;
   path: string;
+  /** Scheme and host of the site ("https://docs.example.com"), for absolute links. */
+  origin: string;
+  /** Search engines are asked not to index the site. */
+  noindex: boolean;
+  /** Show "Powered by docsite" in the public footer. */
+  poweredBy: boolean;
   /** Admin sections this user may open; empty when signed out. */
   nav: NavItem[];
 }
@@ -42,6 +49,17 @@ export interface ViewContextDeps {
   settings: SettingsService;
   appearance: AppearanceService;
   asset: AssetResolver;
+  /** PUBLIC_URL, when set; otherwise links use the address the request came to. */
+  publicUrl?: string | undefined;
+}
+
+/**
+ * The site's own address for absolute links (canonical URLs, sitemap, RSS).
+ * PUBLIC_URL wins; otherwise the request's scheme and host, which honour
+ * X-Forwarded-* only when TRUST_PROXY is on.
+ */
+export function siteOrigin(request: FastifyRequest, publicUrl: string | undefined): string {
+  return publicUrl ?? `${request.protocol}://${request.host}`;
 }
 
 export type LocalsFactory = (request: FastifyRequest, reply: FastifyReply) => ViewLocals;
@@ -74,6 +92,9 @@ export function createLocalsFactory(deps: ViewContextDeps): LocalsFactory {
       theme: theme === 'system' ? '' : theme,
       flash: flashKey && t(flashKey),
       path: request.url.split('?')[0] ?? '/',
+      origin: siteOrigin(request, deps.publicUrl),
+      noindex: deps.settings.get(hideFromSearchEngines),
+      poweredBy: deps.settings.get(showPoweredBy),
       nav: request.auth ? navFor(request.auth.user.role) : [],
     };
   };
