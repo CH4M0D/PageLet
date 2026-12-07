@@ -48,18 +48,47 @@ function start(root: HTMLElement): void {
   const unpublishButton = $('[data-unpublish]', HTMLButtonElement);
   const viewLink = $('[data-view]', HTMLAnchorElement);
 
+  const notice = $('[data-notice]', HTMLElement);
+  const noticeText = $('[data-notice-text]', HTMLElement);
+  const noticeView = $('[data-notice-view]', HTMLAnchorElement);
+
   const showMessage = (text: string): void => {
     message.textContent = text;
     message.hidden = text === '';
   };
 
+  // A short confirmation after publishing or unpublishing. It goes away by
+  // itself, or as soon as the page is edited again.
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+  const hideNotice = (): void => {
+    clearTimeout(noticeTimer);
+    notice.hidden = true;
+  };
+  const showNotice = (text: string, withViewLink: boolean): void => {
+    noticeText.textContent = text;
+    noticeView.hidden = !withViewLink;
+    notice.hidden = false;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(hideNotice, 8000);
+  };
+
+  let state: PageStatus['state'] = 'draft';
+  /** The publish button says what it would do, or that there's nothing to do. */
+  const labelPublishButton = (hasUnsavedEdits: boolean): void => {
+    const upToDate = state === 'published' && !hasUnsavedEdits;
+    publishButton.textContent = label(
+      state === 'draft' ? 'publish' : upToDate ? 'upToDate' : 'publishChanges',
+    );
+    publishButton.disabled = upToDate;
+  };
+
   const showState = (status: PageStatus): void => {
     version = status.version;
+    state = status.state;
     stateLabel.className = `status status--${status.state}`;
     stateLabel.textContent = stateLabels[status.state] ?? status.state;
     const published = status.state !== 'draft';
-    publishButton.textContent = label(published ? 'publishChanges' : 'publish');
-    publishButton.disabled = status.state === 'published';
+    labelPublishButton(false);
     unpublishButton.hidden = !published;
     viewLink.hidden = !published;
   };
@@ -129,7 +158,8 @@ function start(root: HTMLElement): void {
       saveStatus.dataset.status = status;
       if (status === 'unsaved') {
         // New edits are something to publish (publishing saves them first).
-        publishButton.disabled = false;
+        labelPublishButton(true);
+        hideNotice();
       } else if (status === 'conflict') {
         // Freeze this tab: saving now would overwrite the other changes.
         showMessage(label('status.conflict'));
@@ -162,24 +192,35 @@ function start(root: HTMLElement): void {
     grow();
   }
 
-  const act = async (action: 'publish' | 'unpublish', doneKey: string): Promise<void> => {
+  const act = async (action: 'publish' | 'unpublish'): Promise<void> => {
     showMessage('');
+    hideNotice();
+    const button = action === 'publish' ? publishButton : unpublishButton;
+    const idleText = button.textContent;
+    button.textContent = label(action === 'publish' ? 'publishing' : 'unpublishing');
+    button.setAttribute('aria-busy', 'true');
     publishButton.disabled = true;
     unpublishButton.disabled = true;
     try {
       await autosave.flush();
+      button.textContent = idleText;
       showState(await callApi<PageStatus>('POST', `/admin/api/pages/${pageId}/${action}`, csrf));
-      saveStatus.textContent = label(doneKey);
+      showNotice(
+        label(action === 'publish' ? 'publishedNow' : 'unpublishedNow'),
+        action === 'publish',
+      );
     } catch (error) {
+      button.textContent = idleText;
       if (error instanceof ApiError) showMessage(error.message);
       else if (!(error instanceof ConflictError)) showMessage(label('status.failed'));
-      publishButton.disabled = false;
+      if (!(error instanceof ConflictError)) labelPublishButton(true);
     } finally {
+      button.removeAttribute('aria-busy');
       unpublishButton.disabled = false;
     }
   };
-  publishButton.addEventListener('click', () => void act('publish', 'publishedNow'));
-  unpublishButton.addEventListener('click', () => void act('unpublish', 'unpublishedNow'));
+  publishButton.addEventListener('click', () => void act('publish'));
+  unpublishButton.addEventListener('click', () => void act('unpublish'));
 
   document.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {

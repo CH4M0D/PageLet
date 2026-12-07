@@ -281,8 +281,11 @@
     "publish": "Publish",
     "publishChanges": "Publish changes",
     "unpublish": "Unpublish",
-    "publishedNow": "Published",
-    "unpublishedNow": "Unpublished. Readers can't see this page now.",
+    "publishing": "Publishing…",
+    "unpublishing": "Unpublishing…",
+    "upToDate": "Published",
+    "publishedNow": "Published. Readers now see this version.",
+    "unpublishedNow": "Unpublished. Readers can't see this page now; it's a draft again.",
     "status": {
       "saved": "Saved",
       "saving": "Saving…",
