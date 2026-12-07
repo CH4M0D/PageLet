@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # docsite installer.
 #
-#   curl -fsSL https://raw.githubusercontent.com/CH4M0D/docsite/main/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/CH4M0D/docsite/main/install.sh -o install.sh
+#   sudo bash install.sh
+#
+# (Not "curl … | sudo bash": on current Ubuntu, sudo then runs the script in
+# the background, where it can't ask questions. That form works only with
+# --yes and every answer given as options.)
 #
 # Checks the server, installs Docker if needed, asks four questions, and
 # starts docsite in /opt/docsite with automatic HTTPS. Safe to run again:
@@ -101,7 +106,25 @@ trap 'on_error $LINENO' ERR
 TTY=''
 if [[ -r /dev/tty ]] && (: </dev/tty) 2>/dev/null; then TTY=/dev/tty; fi
 
+# Piped into sudo ("curl … | sudo bash"), the script runs in the background of
+# sudo's terminal: asking a question would stop it for good, and Ctrl+C can't
+# reach it. /proc/self/stat tells: our process group vs the terminal's.
+in_background() {
+  local stat fields
+  stat=$(</proc/$$/stat) || return 1
+  # After "(name) ": state ppid pgrp session tty_nr tpgid
+  read -r -a fields <<<"${stat##*) }"
+  [[ -n ${fields[5]:-} && ${fields[5]} != -1 && ${fields[5]} != "${fields[2]:-}" ]]
+}
+
 need_tty() {
+  if [[ $OPT_YES != 1 && -n $TTY ]] && in_background; then
+    die "The installer can't ask its questions when it is piped into sudo: it would stop and not respond." \
+      "Download it first, then run it (add any options after install.sh):" \
+      "  curl -fsSL https://raw.githubusercontent.com/$REPO/main/install.sh -o install.sh" \
+      "  sudo bash install.sh" \
+      "Or give every answer as options and add --yes (see --help)."
+  fi
   [[ $OPT_YES == 1 || -n $TTY ]] && return 0
   die "The installer needs to ask a few questions, but there is no terminal to ask them in." \
     "Give the answers as options instead, for example:" \
