@@ -30,6 +30,13 @@ const EnvSchema = z.object({
   SETUP_TOKEN: z.string().min(16, 'must be at least 16 characters').optional(),
   /** Set when running behind a reverse proxy, so client IPs come from X-Forwarded-For. */
   TRUST_PROXY: envFlag.default(false),
+  /** The installer's "back up every day?" answer; the Backups screen can change it later. */
+  AUTO_BACKUPS: envFlag.default(true),
+  /**
+   * Something starts the app again when it exits (Docker does; the image sets
+   * this). Then a restore can restart the app by itself.
+   */
+  DOCSITE_SUPERVISED: envFlag.default(false),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -47,6 +54,8 @@ export interface Config {
   appSecret: string | undefined;
   setupToken: string | undefined;
   trustProxy: boolean;
+  autoBackups: boolean;
+  supervised: boolean;
   logLevel: z.infer<typeof EnvSchema>['LOG_LEVEL'];
 }
 
@@ -88,6 +97,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     appSecret: e.APP_SECRET,
     setupToken: e.SETUP_TOKEN,
     trustProxy: e.TRUST_PROXY,
+    autoBackups: e.AUTO_BACKUPS,
+    supervised: e.DOCSITE_SUPERVISED,
     logLevel: e.LOG_LEVEL,
   };
 }

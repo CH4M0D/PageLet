@@ -76,6 +76,8 @@ export interface TestApp {
   web: Map<string, WebAnswer>;
   /** Every URL the app asked for, in order. */
   webRequests: string[];
+  /** How many times the app asked to be restarted (e.g. to apply a restore). */
+  restarts: { count: number };
 }
 
 export interface WebAnswer {
@@ -127,7 +129,8 @@ export async function createTestApp(
   const clock = fixedClock(START_TIME);
   // Uploaded images go to a fresh temporary folder, removed when the app closes.
   const dataDir = mkdtempSync(path.join(tmpdir(), 'docsite-test-'));
-  const config = testConfig({ DATA_DIR: dataDir });
+  const config = testConfig({ DATA_DIR: dataDir, BACKUP_DIR: path.join(dataDir, 'backups') });
+  const restarts = { count: 0 };
   const outbox: OutgoingMail[] = [];
   const failMail: { message: string | null } = { message: null };
   const web = new Map<string, WebAnswer>();
@@ -137,6 +140,9 @@ export async function createTestApp(
     db,
     clock,
     webFetch: fakeFetch(web, webRequests),
+    requestRestart: () => {
+      restarts.count += 1;
+    },
     mailTransport: () => ({
       send: (mail) => {
         if (failMail.message !== null) return Promise.reject(new Error(failMail.message));
@@ -148,5 +154,5 @@ export async function createTestApp(
   app.addHook('onClose', async () => {
     rmSync(dataDir, { recursive: true, force: true });
   });
-  return { app, config, db, clock, outbox, failMail, web, webRequests };
+  return { app, config, db, clock, outbox, failMail, web, webRequests, restarts };
 }

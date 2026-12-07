@@ -20,9 +20,10 @@ import type { Actor } from '../../shared/types.js';
 import { assertCan } from '../auth/permissions.js';
 import { VIDEO_TITLE_MAX } from '../../content/blocks/video.js';
 import { parseVideoUrl, videoWatchUrl, type VideoRef } from '../../content/video.js';
+import type { WebFetch } from '../../shared/web.js';
 import type { MediaService } from './media.service.js';
 
-export type WebFetch = (url: string, init: RequestInit) => Promise<Response>;
+export type { WebFetch } from '../../shared/web.js';
 
 export interface VideoDetails {
   /** The link, tidied (e.g. a youtu.be link becomes a youtube.com one). */

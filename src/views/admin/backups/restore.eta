@@ -1,0 +1,39 @@
+<% layout('/layouts/admin', { title: it.t('backups.restore.title') }) %>
+<h1><%= it.t('backups.restore.title') %></h1>
+
+<% if (it.unusable) { %>
+<p class="alert alert--danger" role="alert"><%= it.unusable %></p>
+<p><a class="button" href="/admin/backups"><%= it.t('backups.restore.back') %></a></p>
+<% } else { %>
+<dl class="facts">
+  <dt><%= it.t('backups.restore.made') %></dt>
+  <dd><%~ include('/partials/datetime', { ms: it.manifest.createdAt, lang: it.lang }) %></dd>
+  <dt><%= it.t('backups.restore.kind') %></dt>
+  <dd><%= it.t('backups.kinds.' + it.manifest.kind) %></dd>
+  <dt><%= it.t('backups.restore.version') %></dt>
+  <dd><%= it.manifest.version %></dd>
+  <% if (it.backup) { %>
+  <dt><%= it.t('backups.restore.size') %></dt>
+  <dd><%= it.formatBytes(it.backup.size, it.lang) %></dd>
+  <% } %>
+</dl>
+
+<div class="alert alert--danger">
+  <p><strong><%= it.t('backups.restore.warning') %></strong></p>
+  <p><%= it.t('backups.restore.safety') %></p>
+  <p><%= it.t('backups.restore.downtime') %></p>
+</div>
+
+<% if (it.error) { %>
+<p class="alert alert--danger" role="alert"><%= it.error %></p>
+<% } %>
+
+<form class="form form--apart" method="post" action="/admin/backups/<%= it.backup ? it.backup.filename : '' %>/restore">
+  <%~ include('/partials/csrf', it) %>
+  <%~ include('/partials/field', { id: 'restore-password', name: 'password', type: 'password', label: it.t('backups.restore.password'), hint: it.t('backups.restore.passwordHint'), required: true, autocomplete: 'current-password' }) %>
+  <div class="form__actions">
+    <button class="button button--danger" type="submit"><%= it.t('backups.restore.confirm') %></button>
+    <a class="button" href="/admin/backups"><%= it.t('common.cancel') %></a>
+  </div>
+</form>
+<% } %>

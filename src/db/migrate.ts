@@ -11,6 +11,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { MIGRATIONS_DIR } from '../shared/paths.js';
 import type { Db } from './connection.js';
 
 export interface Migration {
@@ -63,6 +64,14 @@ export function loadMigrations(dir: string): Migration[] {
     }
   });
   return migrations;
+}
+
+let latestKnown: number | undefined;
+
+/** The newest schema version this build knows (from the migration files). */
+export function latestSchemaVersion(dir: string = MIGRATIONS_DIR): number {
+  latestKnown ??= loadMigrations(dir).at(-1)?.version ?? 0;
+  return latestKnown;
 }
 
 function ensureMigrationsTable(db: Db): void {

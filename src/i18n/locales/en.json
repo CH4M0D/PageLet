@@ -153,7 +153,9 @@
       "menu": "Account menu",
       "users": "Users",
       "appearance": "Appearance",
-      "settings": "Settings"
+      "settings": "Settings",
+      "backups": "Backups",
+      "system": "System"
     },
     "welcome": {
       "title": "Your site is ready",
@@ -173,6 +175,12 @@
         "logo": "Add your logo",
         "invite": "Invite someone to help",
         "backups": "Check that backups are working"
+      },
+      "notices": {
+        "update": "docsite {version} is available.",
+        "backups": "Backups aren't working: the last one failed, or none has worked for two days.",
+        "disk": "The server is almost out of disk space. The site may stop saving changes.",
+        "open": "See details"
       }
     }
   },
@@ -947,6 +955,114 @@
     "errors": {
       "unsupported": "Paste a link to a YouTube or Vimeo video.",
       "notFound": "That video can't be found or can't be embedded. Check that it's public or unlisted, and that its owner allows embedding."
+    }
+  },
+  "backups": {
+    "title": "Backups",
+    "intro": "A backup holds everything: pages, history, settings, accounts and images. Keep a copy somewhere other than this server, too.",
+    "created": "Backup created",
+    "scheduleSaved": "Backup schedule saved",
+    "kinds": {
+      "auto": "Daily backup",
+      "manual": "Made by hand",
+      "pre-migration": "Before an upgrade of the database",
+      "pre-update": "Before an update",
+      "pre-restore": "Before a restore"
+    },
+    "last": {
+      "ok": "Last backup worked ({kind}):",
+      "failed": "The last backup failed ({kind}): {reason}",
+      "none": "No backups yet."
+    },
+    "lastRestore": {
+      "ok": "The site was restored from {file}.",
+      "failed": "Restoring {file} didn't work, and nothing was changed: {reason}"
+    },
+    "now": {
+      "title": "Back up now",
+      "explain": "Takes a few seconds, longer if you have many images. The site keeps working meanwhile.",
+      "submit": "Create backup now"
+    },
+    "schedule": {
+      "title": "Automatic backups",
+      "enabled": "Make a backup every day",
+      "keep": "How many daily backups to keep",
+      "keepHint": "Older daily backups are deleted. Backups made by hand, before updates or before restores are kept until you delete them."
+    },
+    "list": {
+      "title": "Your backups",
+      "empty": "There are no backups yet.",
+      "download": "Download",
+      "restore": "Restore…",
+      "where": "On a server installed with the installer, backups are in /opt/docsite/backups."
+    },
+    "restore": {
+      "title": "Restore a backup",
+      "made": "Made",
+      "kind": "Kind",
+      "version": "docsite version",
+      "size": "Size",
+      "warning": "Everything on the site will go back to how it was when this backup was made. Pages, images, settings and accounts changed since then will be replaced.",
+      "safety": "A backup of the site as it is now is made first, so you can go back.",
+      "downtime": "The site restarts and is unavailable for about a minute. Everyone, you included, may need to sign in again.",
+      "password": "Your password",
+      "passwordHint": "To make sure it's really you.",
+      "wrongPassword": "That password isn't right.",
+      "confirm": "Restore this backup",
+      "back": "Back to backups"
+    },
+    "restarting": {
+      "title": "Restoring…",
+      "waiting": "The site is restarting to restore the backup. This page will continue by itself when it's back, usually within a minute.",
+      "signIn": "If you're asked to sign in, use your password as it was when the backup was made.",
+      "manual": "The backup is ready to restore. It will be applied the next time docsite starts. Restart it now (on the server: sudo docsite restart).",
+      "continue": "Go to backups"
+    },
+    "errors": {
+      "failed": "The backup couldn't be made: {reason}",
+      "unusable": "This backup can't be used. {reason}",
+      "tooNew": "This backup was made by a newer version of docsite ({version}). Update docsite first, then restore it."
+    }
+  },
+  "system": {
+    "title": "System",
+    "updates": {
+      "title": "Updates",
+      "running": "This site runs docsite {version}.",
+      "available": "Version {version} is available.",
+      "how": "To update, run this on your server:",
+      "safe": "It makes a backup first, and if the new version doesn't start, it goes back to this one by itself.",
+      "notes": "What's new",
+      "onGithub": "Read the release on GitHub",
+      "upToDate": "You have the newest version.",
+      "failed": "Couldn't check for updates: {reason}",
+      "lastChecked": "Last checked",
+      "checkNow": "Check now",
+      "checked": "Checked for updates",
+      "saved": "Update check saved",
+      "daily": "Check for updates once a day",
+      "dailyHint": "Asks GitHub for the newest release. Nothing about your site is sent."
+    },
+    "health": {
+      "title": "Health",
+      "ok": "Everything is working.",
+      "bad": "The database isn't responding. Try sudo docsite restart on the server."
+    },
+    "disk": {
+      "low": "The disk is almost full. Delete old backups (on the server, in /opt/docsite/backups) or make the disk larger in your hosting provider's control panel."
+    },
+    "facts": {
+      "uptime": "Running for",
+      "uptimeValue": "{hours} h {minutes} min",
+      "memory": "Memory in use",
+      "database": "Database",
+      "media": "Images",
+      "mediaValue": "{size} ({count} images)",
+      "backups": "Backups",
+      "lastBackup": "last:",
+      "disk": "Disk",
+      "diskValue": "{free} free of {total}",
+      "node": "Node.js"
     }
   }
 }

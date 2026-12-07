@@ -1,0 +1,11 @@
+<% layout('/layouts/admin', { title: it.t('backups.restarting.title') }) %>
+<h1><%= it.t('backups.restarting.title') %></h1>
+<div data-wait-restart data-done-url="/admin/backups">
+  <% if (it.automatic) { %>
+  <p class="alert alert--info" role="status" data-wait-status><%= it.t('backups.restarting.waiting') %></p>
+  <p><%= it.t('backups.restarting.signIn') %></p>
+  <% } else { %>
+  <p class="alert alert--info" role="status"><%= it.t('backups.restarting.manual') %></p>
+  <% } %>
+  <p><a href="/admin/backups"><%= it.t('backups.restarting.continue') %></a></p>
+</div>

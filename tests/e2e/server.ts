@@ -20,6 +20,7 @@ const dataDir = mkdtempSync(path.join(tmpdir(), 'docsite-e2e-'));
 const config = loadConfig({
   NODE_ENV: 'test',
   DATA_DIR: dataDir,
+  BACKUP_DIR: path.join(dataDir, 'backups'),
   PORT: String(E2E_PORT),
   APP_SECRET: 'e2e-secret-'.padEnd(40, 'x'),
   SETUP_TOKEN: 'e2e-setup-token-0123456789',

@@ -30,6 +30,11 @@ import { appearanceAdminRoutes } from '../modules/appearance/appearance.admin.ro
 import type { AppearanceService } from '../modules/appearance/appearance.service.js';
 import type { SiteSettingsService } from '../modules/settings/site-settings.service.js';
 import type { AccountService } from '../modules/users/account.service.js';
+import { backupsRoutes } from '../modules/backups/backups.routes.js';
+import type { BackupsService } from '../modules/backups/backups.service.js';
+import { systemAdminRoutes } from '../modules/system/system.admin.routes.js';
+import type { SystemService } from '../modules/system/system.service.js';
+import type { UpdatesService } from '../modules/system/updates.js';
 import type { Clock } from '../shared/time.js';
 import type { PublicService } from '../web/public.service.js';
 import type { DashboardService } from './dashboard.service.js';
@@ -49,6 +54,10 @@ export interface AdminDeps {
   email: EmailService;
   siteSettings: SiteSettingsService;
   appearance: AppearanceService;
+  backups: BackupsService;
+  updates: UpdatesService;
+  system: SystemService;
+  requestRestart: (() => void) | undefined;
   publicUrl: string | undefined;
   clock: Clock;
 }
@@ -63,8 +72,10 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
     });
 
     app.get('/', async (request, reply) => {
-      const checklist = deps.dashboard.checklist(currentUser(request).role);
+      const { role } = currentUser(request);
+      const checklist = deps.dashboard.checklist(role);
       return reply.view('admin/dashboard.eta', {
+        notices: deps.dashboard.notices(role),
         checklist,
         doneCount: checklist.filter((item) => item.done).length,
       });
@@ -86,5 +97,7 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
     await app.register(usersRoutes(deps));
     await app.register(settingsRoutes(deps));
     await app.register(appearanceAdminRoutes(deps));
+    await app.register(backupsRoutes(deps));
+    await app.register(systemAdminRoutes(deps));
   };
 }
