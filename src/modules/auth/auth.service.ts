@@ -53,6 +53,8 @@ export interface AuthService {
     currentSessionId: number,
   ): Promise<void>;
   createPasswordReset(email: string): string | undefined;
+  /** A reset link token for a known user (an admin resetting someone's password). */
+  createPasswordResetFor(userId: number, ttl?: number): string;
   isResetTokenValid(token: string): boolean;
   resetPassword(token: string, password: string): Promise<void>;
   deleteExpiredSessions(): number;
@@ -172,8 +174,12 @@ export function createAuthService({ repository, users, clock }: AuthServiceDeps)
     createPasswordReset(email) {
       const user = users.findByEmailWithPassword(normalizeEmail(email));
       if (!user) return undefined;
+      return service.createPasswordResetFor(user.id);
+    },
+
+    createPasswordResetFor(userId, ttl = RESET_TTL) {
       const token = randomToken();
-      repository.createReset(user.id, sha256(token), clock() + RESET_TTL, clock());
+      repository.createReset(userId, sha256(token), clock() + ttl, clock());
       return token;
     },
 

@@ -25,6 +25,11 @@ import { createAppearanceService } from './modules/appearance/appearance.service
 import { createAuthRepository } from './modules/auth/auth.repository.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { createAuthService } from './modules/auth/auth.service.js';
+import {
+  createEmailService,
+  smtpTransport,
+  type TransportFactory,
+} from './modules/email/email.service.js';
 import { registerSession } from './modules/auth/session.js';
 import { createMediaRepository } from './modules/media/media.repository.js';
 import { createMediaService } from './modules/media/media.service.js';
@@ -37,7 +42,8 @@ import { createRedirectsService } from './modules/redirects/redirects.service.js
 import { createRevisionsRepository } from './modules/revisions/revisions.repository.js';
 import { createSettingsRepository } from './modules/settings/settings.repository.js';
 import { createSettingsService } from './modules/settings/settings.service.js';
-import { siteLanguage } from './modules/settings/site.settings.js';
+import { createSiteSettingsService } from './modules/settings/site-settings.service.js';
+import { siteLanguage, siteName } from './modules/settings/site.settings.js';
 import { registerSetupGate, setupRoutes } from './modules/setup/setup.routes.js';
 import { createSetupService } from './modules/setup/setup.service.js';
 import { createStarterContentInstaller } from './modules/setup/starter/install.js';
@@ -48,9 +54,13 @@ import { createSystemRepository } from './modules/system/system.repository.js';
 import { systemRoutes } from './modules/system/system.routes.js';
 import { createSystemService } from './modules/system/system.service.js';
 import { createAccountService } from './modules/users/account.service.js';
+import { createInvitesRepository } from './modules/users/invites.repository.js';
+import { inviteRoutes } from './modules/users/invite.routes.js';
+import { createUsersService } from './modules/users/users.service.js';
 import { createUsersRepository } from './modules/users/users.repository.js';
 import { createAssetResolver } from './shared/assets.js';
 import { randomToken } from './shared/crypto.js';
+import { createSecretBox } from './shared/secret-box.js';
 import { registerErrorHandling } from './shared/error-handler.js';
 import { AppError } from './shared/errors.js';
 import { APP_VERSION, ASSETS_DIR, VIEWS_DIR } from './shared/paths.js';
@@ -72,6 +82,8 @@ export interface AppDeps {
   db: Db;
   clock?: Clock;
   installStarterContent?: StarterContentInstaller;
+  /** How mail is sent; tests pass an outbox. */
+  mailTransport?: TransportFactory;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -147,6 +159,19 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clock,
   });
   const account = createAccountService({ users, clock });
+  const email = createEmailService({
+    settings,
+    secrets: createSecretBox(cookieSecret, 'smtp'),
+    transport: deps.mailTransport ?? smtpTransport,
+    siteName: () => settings.get(siteName),
+  });
+  const people = createUsersService({
+    db,
+    users,
+    invites: createInvitesRepository(db),
+    auth,
+    clock,
+  });
   const dashboard = createDashboardService({
     repository: createDashboardRepository(db),
     hasLogo: () => false,
@@ -224,7 +249,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(systemRoutes(system));
   await app.register(appearanceRoutes(appearance));
   await app.register(setupRoutes({ setup, auth }));
-  await app.register(authRoutes(auth));
+  await app.register(authRoutes({ auth, email, publicUrl: config.publicUrl }));
+  await app.register(inviteRoutes({ users: people, auth }));
   await app.register(
     adminRoutes({
       auth,
@@ -236,6 +262,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       media,
       settings,
       publicSite,
+      users: people,
+      email,
+      siteSettings: createSiteSettingsService(settings),
+      publicUrl: config.publicUrl,
       clock,
     }),
     {

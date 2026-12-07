@@ -1,0 +1,30 @@
+<% layout('/layouts/minimal', { title: it.t('invite.title', { site: it.siteName }), bodyClass: 'auth', scripts: it.invite ? ['password-meter.js'] : [] }) %>
+<div class="auth-card">
+  <%~ include('/partials/logo') %>
+  <% if (it.invite) { %>
+  <h1><%= it.t('invite.title', { site: it.siteName }) %></h1>
+  <p><%= it.t('invite.intro', { role: it.t('users.roles.' + it.invite.role) }) %></p>
+  <% if (it.user) { %><p class="alert alert--info"><%= it.t('invite.signedInAs', { name: it.user.name }) %></p><% } %>
+  <form class="form" method="post" action="/admin/invite">
+    <%~ include('/partials/csrf', it) %>
+    <input type="hidden" name="token" value="<%= it.token %>">
+    <%~ include('/partials/field', { id: 'name', name: 'name', label: it.t('invite.name'), value: it.values.name, error: it.errors.name, autocomplete: 'name', required: true, maxlength: 80, autofocus: true }) %>
+    <% if (it.invite.email) { %>
+    <div class="field">
+      <p class="field__label"><%= it.t('invite.email') %></p>
+      <p class="invite__email"><%= it.invite.email %></p>
+      <% if (it.errors.email) { %><p class="field__error"><%= it.errors.email %></p><% } %>
+    </div>
+    <% } else { %>
+    <%~ include('/partials/field', { id: 'email', name: 'email', type: 'email', label: it.t('invite.email'), value: it.values.email, error: it.errors.email, autocomplete: 'username', required: true }) %>
+    <% } %>
+    <%~ include('/partials/field', { id: 'password', name: 'password', type: 'password', label: it.t('invite.password'), hint: it.t('password.hint'), error: it.errors.password, autocomplete: 'new-password', required: true, strength: [0, 1, 2, 3, 4].map(function (n) { return it.t('password.strength.' + n); }) }) %>
+    <%~ include('/partials/field', { id: 'confirm', name: 'confirm', type: 'password', label: it.t('invite.confirm'), error: it.errors.confirm, autocomplete: 'new-password', required: true }) %>
+    <button class="button button--primary button--block" type="submit"><%= it.t('invite.submit') %></button>
+  </form>
+  <% } else { %>
+  <h1><%= it.t('invite.invalidTitle') %></h1>
+  <p><%= it.t('invite.invalidLink') %></p>
+  <p class="auth-card__footer"><a href="/admin/login"><%= it.t('invite.signIn') %></a></p>
+  <% } %>
+</div>

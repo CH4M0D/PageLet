@@ -56,6 +56,14 @@ Changes made while building (Phase 7a: history, scheduling, preview, Markdown):
 - Markdown export is at `/admin/pages/:id/export.md` and exports the saved draft. Callouts become GitHub alerts (`> [!TIP]`), expandable sections become `<details>`, and a code block's file name is written as `title="…"`. Importing an exported file gives back the same blocks. An image's width (wide, full) has no Markdown form, so it isn't kept.
 - Markdown import lives on the space's page list. It takes up to 20 files of up to 2 MB each. Each file becomes a draft page, and either every file is imported or none is. The title comes from the front matter, then from a leading `# Heading`, then from the file name. Raw HTML in a file shows as text.
 
+Changes made while building (Phase 7b: users, email, settings, appearance):
+- Users is a server-rendered screen (`/admin/users`) with plain forms; the planned JSON routes for users and invites aren't needed. A new invite or reset link is shown once, on the page the form returns, because only its hash is stored. With email set up it is also sent; if sending fails, the page says why and the link is still there to copy.
+- An invite with an address can only create an account for that address. An invite without one is a link that anyone holding it can use. Invites last 7 days. Reset links an admin makes last 24 hours (they are passed on by hand); "Forgot password" links still last 2 hours.
+- Nobody changes their own role or removes themselves on the Users screen, so a site always keeps an owner. Only owners can make owners or change another owner. Admins can't cancel an invite that would make an owner.
+- "Forgot password" sends the email only when email is set up, and answers the same whether or not the address has an account. The email is sent after the page is returned, so timing doesn't tell either.
+- Email is plain text only (no HTML, no tracking). The SMTP password is encrypted with AES-256-GCM using a key derived from `APP_SECRET`. If `APP_SECRET` changes, the Settings screen asks for the password again instead of failing.
+- The site time zone (Settings → General) decides which day public dates fall on. Admin screens still show times in the browser's own zone.
+
 `docsite` is still a placeholder for the project name, CLI command and image name.
 
 ---

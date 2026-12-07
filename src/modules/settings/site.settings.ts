@@ -16,6 +16,28 @@ export const siteDescription = defineSetting(
   '',
 );
 
+export function isTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Every time zone this server knows, for the Settings screen. */
+export function timeZones(): string[] {
+  const zones = Intl.supportedValuesOf('timeZone');
+  return zones.includes('UTC') ? zones : ['UTC', ...zones];
+}
+
+/** Decides which day public dates fall on ("Updated 3 Dec"). */
+export const siteTimeZone = defineSetting(
+  'site.timeZone',
+  z.string().max(64).refine(isTimeZone),
+  'UTC',
+);
+
 export const siteLanguage = defineSetting<Locale>(
   'site.language',
   z.enum(SUPPORTED_LOCALES as [Locale, ...Locale[]]),

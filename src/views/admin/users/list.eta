@@ -1,0 +1,96 @@
+<% layout('/layouts/admin', { title: it.t('users.title') }) %>
+<h1><%= it.t('users.title') %></h1>
+<p class="lead"><%= it.t('users.intro') %></p>
+
+<% if (it.handout) { const h = it.handout; %>
+<section class="panel" aria-labelledby="handout-title">
+  <h2 id="handout-title"><%= it.t(h.kind === 'invite' ? 'users.handout.inviteTitle' : 'users.handout.resetTitle') %></h2>
+  <% if (h.emailed) { %>
+  <p class="alert alert--success" role="status"><%= it.t(h.kind === 'invite' ? 'users.handout.inviteEmailed' : 'users.handout.resetEmailed', { recipient: h.recipient }) %></p>
+  <% } else if (h.emailError) { %>
+  <p class="alert alert--danger" role="alert"><%= it.t('users.handout.notSent', { reason: h.emailError }) %></p>
+  <% } %>
+  <p><%= h.kind === 'invite' ? it.t('users.handout.inviteCopy', { count: it.inviteDays }) : it.t('users.handout.resetCopy', { name: h.recipient, count: it.resetHours }) %></p>
+  <div class="copy-field">
+    <label class="visually-hidden" for="handout-link"><%= it.t('users.handout.linkLabel') %></label>
+    <input class="input" id="handout-link" type="text" value="<%= h.link %>" readonly data-select-on-focus>
+    <button class="button" type="button" data-copy-from="handout-link" data-copied-label="<%= it.t('users.handout.copied') %>" hidden><%= it.t('users.handout.copy') %></button>
+  </div>
+  <p class="field__hint"><%= it.t('users.handout.once') %></p>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="invite-title">
+  <h2 id="invite-title"><%= it.t('users.invite.title') %></h2>
+  <p class="muted"><%= it.emailReady ? it.t('users.invite.introEmail') : it.t('users.invite.introNoEmail') %></p>
+  <form class="form" method="post" action="/admin/users/invites">
+    <%~ include('/partials/csrf', it) %>
+    <%~ include('/partials/field', { id: 'invite-email', name: 'email', type: 'email', label: it.t('users.invite.email'), optionalLabel: it.t('common.optional'), hint: it.t(it.emailReady ? 'users.invite.emailHint' : 'users.invite.emailHintNoEmail'), value: it.values.email, error: it.errors.email, autocomplete: 'off' }) %>
+    <div class="field<%= it.errors.role ? ' field--error' : '' %>">
+      <label class="field__label" for="invite-role"><%= it.t('users.role') %></label>
+      <select class="input" id="invite-role" name="role">
+        <% it.roles.forEach(function (role) { %>
+        <option value="<%= role %>"<% if (it.values.role === role) { %> selected<% } %>><%= it.t('users.roles.' + role) %> — <%= it.t('users.roleHints.' + role) %></option>
+        <% }) %>
+      </select>
+      <% if (it.errors.role) { %><p class="field__error"><%= it.errors.role %></p><% } %>
+    </div>
+    <div class="form__actions"><button class="button button--primary" type="submit"><%= it.t('users.invite.submit') %></button></div>
+  </form>
+</section>
+
+<% if (it.invites.length) { %>
+<section class="panel" aria-labelledby="pending-title">
+  <h2 id="pending-title"><%= it.t('users.pending.title') %></h2>
+  <ul class="rows">
+    <% it.invites.forEach(function (invite) { %>
+    <li class="rows__item">
+      <div class="rows__main">
+        <p class="rows__title"><%= invite.email || it.t('users.pending.link') %></p>
+        <p class="rows__meta"><%= it.t('users.roles.' + invite.role) %> · <%= it.t('users.pending.expires') %> <%~ include('/partials/datetime', { ms: invite.expiresAt, lang: it.lang }) %><% if (invite.createdByName) { %> · <%= it.t('users.pending.by', { name: invite.createdByName }) %><% } %></p>
+      </div>
+      <% if (invite.revocable) { %>
+      <form method="post" action="/admin/users/invites/<%= invite.id %>/revoke">
+        <%~ include('/partials/csrf', it) %>
+        <button class="button button--small" type="submit"><%= it.t('users.pending.revoke') %></button>
+      </form>
+      <% } %>
+    </li>
+    <% }) %>
+  </ul>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="people-title">
+  <h2 id="people-title"><%= it.t('users.people.title') %></h2>
+  <ul class="rows">
+    <% it.users.forEach(function (person) { %>
+    <li class="rows__item">
+      <div class="rows__main">
+        <p class="rows__title"><%= person.name %><% if (person.isMe) { %> <span class="badge"><%= it.t('users.people.you') %></span><% } %></p>
+        <p class="rows__meta"><%= person.email %> · <%= it.t('users.roles.' + person.role) %> · <% if (person.lastLoginAt) { %><%= it.t('users.people.lastSignIn') %> <%~ include('/partials/datetime', { ms: person.lastLoginAt, lang: it.lang }) %><% } else { %><%= it.t('users.people.neverSignedIn') %><% } %></p>
+      </div>
+      <% if (person.manageable) { %>
+      <div class="rows__actions">
+        <form class="inline-form" method="post" action="/admin/users/<%= person.id %>/role">
+          <%~ include('/partials/csrf', it) %>
+          <label class="visually-hidden" for="role-<%= person.id %>"><%= it.t('users.people.roleFor', { name: person.name }) %></label>
+          <select class="input input--small" id="role-<%= person.id %>" name="role">
+            <% it.roles.forEach(function (role) { %>
+            <option value="<%= role %>"<% if (person.role === role) { %> selected<% } %>><%= it.t('users.roles.' + role) %></option>
+            <% }) %>
+          </select>
+          <button class="button button--small" type="submit"><%= it.t('users.people.changeRole') %></button>
+        </form>
+        <form method="post" action="/admin/users/<%= person.id %>/reset-link">
+          <%~ include('/partials/csrf', it) %>
+          <button class="button button--small" type="submit"><%= it.t(it.emailReady ? 'users.people.sendReset' : 'users.people.resetLink') %></button>
+        </form>
+        <a class="button button--small" href="/admin/users/<%= person.id %>/remove"><%= it.t('users.people.remove') %></a>
+      </div>
+      <% } %>
+    </li>
+    <% }) %>
+  </ul>
+  <p class="field__hint"><%= it.t('users.people.rules') %></p>
+</section>

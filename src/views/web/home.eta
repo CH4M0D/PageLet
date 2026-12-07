@@ -25,7 +25,7 @@
       <% it.latest.forEach(function (page) { %>
       <li>
         <a class="link-list__title" href="<%= page.href %>"><%= page.title %></a>
-        <p class="link-list__meta"><%= page.space.title %> · <time datetime="<%= new Date(page.publishedAt).toISOString() %>"><%= new Intl.DateTimeFormat(it.lang, { dateStyle: 'medium' }).format(page.publishedAt) %></time></p>
+        <p class="link-list__meta"><%= page.space.title %> · <time datetime="<%= new Date(page.publishedAt).toISOString() %>"><%= it.formatDate(page.publishedAt) %></time></p>
       </li>
       <% }) %>
     </ul>

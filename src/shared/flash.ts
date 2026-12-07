@@ -28,6 +28,12 @@ const FLASH_KEYS = [
   'media.uploaded',
   'media.saved',
   'media.deleted',
+  'users.inviteRevoked',
+  'users.roleChanged',
+  'users.removed',
+  'invite.welcome',
+  'settings.saved',
+  'settings.email.removed',
 ] as const satisfies readonly MessageKey[];
 
 export type FlashKey = (typeof FLASH_KEYS)[number];

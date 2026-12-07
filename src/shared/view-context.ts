@@ -10,7 +10,7 @@ import type { AppearanceService } from '../modules/appearance/appearance.service
 import type { AuthContext } from '../modules/auth/auth.service.js';
 import type { SettingsService } from '../modules/settings/settings.service.js';
 import { hideFromSearchEngines, showPoweredBy } from '../modules/settings/seo.settings.js';
-import { siteLanguage, siteName } from '../modules/settings/site.settings.js';
+import { siteLanguage, siteName, siteTimeZone } from '../modules/settings/site.settings.js';
 import type { AssetResolver } from './assets.js';
 import { CSRF_FIELD } from './csrf.js';
 import { wantsJson } from './error-handler.js';
@@ -37,6 +37,8 @@ export interface ViewLocals {
   poweredBy: boolean;
   /** Admin sections this user may open; empty when signed out. */
   nav: NavItem[];
+  /** A public date ("3 Dec 2026") in the site's language and time zone. */
+  formatDate: (ms: number) => string;
 }
 
 declare module 'fastify' {
@@ -66,6 +68,16 @@ export type LocalsFactory = (request: FastifyRequest, reply: FastifyReply) => Vi
 
 export function createLocalsFactory(deps: ViewContextDeps): LocalsFactory {
   const translators = new Map<Locale, Translate>();
+  const dateFormats = new Map<string, Intl.DateTimeFormat>();
+  const dateFormat = (lang: Locale, timeZone: string): Intl.DateTimeFormat => {
+    const key = ` `;
+    let format = dateFormats.get(key);
+    if (!format) {
+      format = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone });
+      dateFormats.set(key, format);
+    }
+    return format;
+  };
   const translatorFor = (locale: Locale): Translate => {
     let t = translators.get(locale);
     if (!t) {
@@ -80,6 +92,7 @@ export function createLocalsFactory(deps: ViewContextDeps): LocalsFactory {
     const theme = deps.appearance.defaultTheme();
     const flashKey = request.method === 'GET' ? takeFlash(request, reply) : undefined;
     const t = translatorFor(lang);
+    const dates = dateFormat(lang, deps.settings.get(siteTimeZone));
     return {
       t,
       lang,
@@ -96,6 +109,7 @@ export function createLocalsFactory(deps: ViewContextDeps): LocalsFactory {
       noindex: deps.settings.get(hideFromSearchEngines),
       poweredBy: deps.settings.get(showPoweredBy),
       nav: request.auth ? navFor(request.auth.user.role) : [],
+      formatDate: (ms) => dates.format(ms),
     };
   };
 }

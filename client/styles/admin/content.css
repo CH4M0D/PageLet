@@ -68,6 +68,25 @@ select.input {
   gap: var(--sp-2);
 }
 
+.rows__actions form {
+  margin: 0;
+}
+
+.rows__main p {
+  margin-block: 0;
+}
+
+.rows__main .rows__meta {
+  margin-block-start: var(--sp-1);
+}
+
+/* A small form laid out on one line: a select and its button. */
+.inline-form {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
 /* Status labels. Each has a symbol as well as a colour, so it doesn't rely on colour alone. */
 .status {
   display: inline-flex;

@@ -11,6 +11,7 @@ import { loadConfig, type Config } from '../../src/config.js';
 import { openDatabase, type Db } from '../../src/db/connection.js';
 import { loadMigrations, migrate } from '../../src/db/migrate.js';
 import { hashPassword } from '../../src/modules/auth/password.js';
+import type { OutgoingMail } from '../../src/modules/email/email.service.js';
 import { createUsersRepository } from '../../src/modules/users/users.repository.js';
 import { MIGRATIONS_DIR } from '../../src/shared/paths.js';
 import { fixedClock } from '../../src/shared/time.js';
@@ -63,7 +64,22 @@ export interface TestApp {
   config: Config;
   db: Db;
   clock: ReturnType<typeof fixedClock>;
+  /** Every email the app sent. */
+  outbox: OutgoingMail[];
+  /** Make the next sends fail with this message (null: succeed). */
+  failMail: { message: string | null };
 }
+
+/** SMTP settings that turn email on in tests (mail goes to the outbox). */
+export const TEST_SMTP = {
+  host: 'smtp.example.com',
+  port: 587,
+  security: 'starttls',
+  username: '',
+  password: '',
+  fromAddress: 'docs@example.com',
+  fromName: '',
+};
 
 export async function createTestApp(
   options: { setupComplete?: boolean; settings?: Record<string, unknown> } = {},
@@ -82,9 +98,22 @@ export async function createTestApp(
   // Uploaded images go to a fresh temporary folder, removed when the app closes.
   const dataDir = mkdtempSync(path.join(tmpdir(), 'docsite-test-'));
   const config = testConfig({ DATA_DIR: dataDir });
-  const app = await buildApp({ config, db, clock });
+  const outbox: OutgoingMail[] = [];
+  const failMail: { message: string | null } = { message: null };
+  const app = await buildApp({
+    config,
+    db,
+    clock,
+    mailTransport: () => ({
+      send: (mail) => {
+        if (failMail.message !== null) return Promise.reject(new Error(failMail.message));
+        outbox.push(mail);
+        return Promise.resolve();
+      },
+    }),
+  });
   app.addHook('onClose', async () => {
     rmSync(dataDir, { recursive: true, force: true });
   });
-  return { app, config, db, clock };
+  return { app, config, db, clock, outbox, failMail };
 }

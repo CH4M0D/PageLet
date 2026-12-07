@@ -1,0 +1,11 @@
+<% layout('/layouts/admin', { title: it.t('users.remove.title', { name: it.person.name }) }) %>
+<h1><%= it.t('users.remove.title', { name: it.person.name }) %></h1>
+<p class="alert alert--danger"><%= it.t('users.remove.warning', { email: it.person.email }) %></p>
+<p><%= it.t('users.remove.keeps') %></p>
+<form class="form" method="post" action="/admin/users/<%= it.person.id %>/remove">
+  <%~ include('/partials/csrf', it) %>
+  <div class="form__actions">
+    <button class="button button--danger" type="submit"><%= it.t('users.remove.confirm') %></button>
+    <a class="button" href="/admin/users"><%= it.t('common.cancel') %></a>
+  </div>
+</form>

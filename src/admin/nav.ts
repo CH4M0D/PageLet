@@ -17,6 +17,8 @@ const NAV: readonly NavItem[] = [
   { href: '/admin', label: 'admin.nav.dashboard' },
   { href: '/admin/spaces', label: 'admin.nav.spaces', capability: 'content.edit' },
   { href: '/admin/media', label: 'admin.nav.media', capability: 'media.manage' },
+  { href: '/admin/users', label: 'admin.nav.users', capability: 'users.manage' },
+  { href: '/admin/settings', label: 'admin.nav.settings', capability: 'settings.manage' },
 ];
 
 export function navFor(role: Role): NavItem[] {

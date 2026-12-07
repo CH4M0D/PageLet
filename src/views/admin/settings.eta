@@ -1,0 +1,112 @@
+<%
+  layout('/layouts/admin', { title: it.t('settings.title') });
+  const v = it.values;
+  const e = function (section) { return it.errors[section] || {}; };
+%>
+<h1><%= it.t('settings.title') %></h1>
+<p class="lead"><%= it.t('settings.intro') %></p>
+
+<section class="panel" id="general" aria-labelledby="general-title">
+  <h2 id="general-title"><%= it.t('settings.general.title') %></h2>
+  <form class="form" method="post" action="/admin/settings/general">
+    <%~ include('/partials/csrf', it) %>
+    <%~ include('/partials/field', { id: 'name', name: 'name', label: it.t('settings.general.name'), value: v.general.name, error: e('general').name, required: true, maxlength: 80 }) %>
+    <%~ include('/partials/field', { id: 'description', name: 'description', label: it.t('settings.general.description'), optionalLabel: it.t('common.optional'), hint: it.t('settings.general.descriptionHint'), value: v.general.description, error: e('general').description, maxlength: 200 }) %>
+    <div class="field">
+      <label class="field__label" for="language"><%= it.t('settings.general.language') %></label>
+      <p class="field__hint" id="language-hint"><%= it.t('settings.general.languageHint') %></p>
+      <select class="input" id="language" name="language" aria-describedby="language-hint">
+        <% it.languages.forEach(function (code) { %>
+        <option value="<%= code %>"<% if (v.general.language === code) { %> selected<% } %>><%= it.t('language.' + code) %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="field<%= e('general').timeZone ? ' field--error' : '' %>">
+      <label class="field__label" for="timeZone"><%= it.t('settings.general.timeZone') %></label>
+      <p class="field__hint" id="timeZone-hint"><%= it.t('settings.general.timeZoneHint') %></p>
+      <select class="input" id="timeZone" name="timeZone" aria-describedby="timeZone-hint">
+        <% it.timeZones.forEach(function (zone) { %>
+        <option value="<%= zone %>"<% if (v.general.timeZone === zone) { %> selected<% } %>><%= zone.replace(/_/g, ' ') %></option>
+        <% }) %>
+      </select>
+      <% if (e('general').timeZone) { %><p class="field__error"><%= e('general').timeZone %></p><% } %>
+    </div>
+    <div class="form__actions"><button class="button button--primary" type="submit"><%= it.t('common.save') %></button></div>
+  </form>
+</section>
+
+<section class="panel" id="search" aria-labelledby="search-title">
+  <h2 id="search-title"><%= it.t('settings.search.title') %></h2>
+  <form class="form" method="post" action="/admin/settings/search">
+    <%~ include('/partials/csrf', it) %>
+    <label class="checkbox">
+      <input type="checkbox" name="hide"<% if (v.search.hide) { %> checked<% } %>>
+      <span><%= it.t('settings.search.hide') %><br><span class="field__hint"><%= it.t('settings.search.hideHint') %></span></span>
+    </label>
+    <div class="form__actions"><button class="button button--primary" type="submit"><%= it.t('common.save') %></button></div>
+  </form>
+</section>
+
+<section class="panel" id="uploads" aria-labelledby="uploads-title">
+  <h2 id="uploads-title"><%= it.t('settings.uploads.title') %></h2>
+  <form class="form" method="post" action="/admin/settings/uploads">
+    <%~ include('/partials/csrf', it) %>
+    <%~ include('/partials/field', { id: 'maxUploadMb', name: 'maxUploadMb', type: 'number', label: it.t('settings.uploads.max'), hint: it.t('settings.uploads.maxHint', { max: it.uploadCeiling }), value: v.uploads.maxUploadMb, error: e('uploads').maxUploadMb, required: true, min: 1, max: it.uploadCeiling }) %>
+    <div class="form__actions"><button class="button button--primary" type="submit"><%= it.t('common.save') %></button></div>
+  </form>
+</section>
+
+<section class="panel" id="email" aria-labelledby="email-title">
+  <h2 id="email-title"><%= it.t('settings.email.title') %></h2>
+  <p class="muted"><%= it.t('settings.email.intro') %></p>
+  <% if (it.test) { %>
+  <p class="alert <%= it.test.ok ? 'alert--success' : 'alert--danger' %>" role="<%= it.test.ok ? 'status' : 'alert' %>"><%= it.test.ok ? it.test.message : it.t('settings.email.testFailed', { reason: it.test.message }) %></p>
+  <% } %>
+  <% if (it.smtp && it.smtp.passwordLost) { %>
+  <p class="alert alert--danger" role="alert"><%= it.t('settings.email.passwordLost') %></p>
+  <% } else if (it.emailReady) { %>
+  <p class="alert alert--success"><%= it.t('settings.email.on') %></p>
+  <% } %>
+  <form class="form" method="post" action="/admin/settings/email">
+    <%~ include('/partials/csrf', it) %>
+    <%~ include('/partials/field', { id: 'host', name: 'host', label: it.t('settings.email.host'), hint: it.t('settings.email.hostHint'), value: v.email.host, error: e('email').host, required: true, autocomplete: 'off' }) %>
+    <div class="field-row">
+      <%~ include('/partials/field', { id: 'port', name: 'port', type: 'number', label: it.t('settings.email.port'), value: v.email.port, error: e('email').port, required: true, min: 1, max: 65535 }) %>
+      <div class="field">
+        <label class="field__label" for="security"><%= it.t('settings.email.security') %></label>
+        <select class="input" id="security" name="security">
+          <% it.securities.forEach(function (option) { %>
+          <option value="<%= option %>"<% if (v.email.security === option) { %> selected<% } %>><%= it.t('settings.email.securities.' + option) %></option>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+    <p class="field__hint"><%= it.t('settings.email.portHint') %></p>
+    <%~ include('/partials/field', { id: 'username', name: 'username', label: it.t('settings.email.username'), optionalLabel: it.t('common.optional'), value: v.email.username, error: e('email').username, autocomplete: 'off' }) %>
+    <%~ include('/partials/field', { id: 'smtp-password', name: 'password', type: 'password', label: it.t('settings.email.password'), optionalLabel: it.t('common.optional'), hint: it.smtp && it.smtp.hasPassword && !it.smtp.passwordLost ? it.t('settings.email.passwordKeep') : it.t('settings.email.passwordHint'), error: e('email').password, autocomplete: 'new-password' }) %>
+    <% if (it.smtp && it.smtp.hasPassword) { %>
+    <label class="checkbox"><input type="checkbox" name="clearPassword"> <span><%= it.t('settings.email.clearPassword') %></span></label>
+    <% } %>
+    <%~ include('/partials/field', { id: 'fromAddress', name: 'fromAddress', type: 'email', label: it.t('settings.email.fromAddress'), hint: it.t('settings.email.fromAddressHint'), value: v.email.fromAddress, error: e('email').fromAddress, required: true, autocomplete: 'off' }) %>
+    <%~ include('/partials/field', { id: 'fromName', name: 'fromName', label: it.t('settings.email.fromName'), optionalLabel: it.t('common.optional'), hint: it.t('settings.email.fromNameHint', { site: it.siteName }), value: v.email.fromName, error: e('email').fromName, maxlength: 80 }) %>
+    <div class="form__actions"><button class="button button--primary" type="submit"><%= it.t('settings.email.save') %></button></div>
+  </form>
+  <% if (it.smtp) { %>
+  <div class="form__actions">
+    <form method="post" action="/admin/settings/email/test">
+      <%~ include('/partials/csrf', it) %>
+      <button class="button" type="submit"<% if (!it.emailReady) { %> disabled<% } %>><%= it.t('settings.email.test', { email: it.user.email }) %></button>
+    </form>
+    <form method="post" action="/admin/settings/email/remove">
+      <%~ include('/partials/csrf', it) %>
+      <button class="button" type="submit"><%= it.t('settings.email.remove') %></button>
+    </form>
+  </div>
+  <% } %>
+</section>
+
+<section class="panel" id="privacy" aria-labelledby="privacy-title">
+  <h2 id="privacy-title"><%= it.t('settings.privacy.title') %></h2>
+  <p><%= it.t('settings.privacy.body') %></p>
+  <p class="muted"><%= it.t('settings.privacy.cookies') %></p>
+</section>

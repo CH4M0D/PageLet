@@ -46,6 +46,10 @@ export interface UsersRepository {
   updateProfile(id: number, fields: { name: string; email: string }, now: number): void;
   updatePassword(id: number, passwordHash: string, now: number): void;
   recordLogin(id: number, now: number): void;
+  updateRole(id: number, role: Role, now: number): void;
+  delete(id: number): boolean;
+  /** Everyone, owners first, then by name. */
+  list(): User[];
   count(): number;
 }
 
@@ -64,6 +68,14 @@ export function createUsersRepository(db: Db): UsersRepository {
   );
   const login = db.prepare<[number, number]>('UPDATE users SET last_login_at = ? WHERE id = ?');
   const countAll = db.prepare<[], { n: number }>('SELECT COUNT(*) AS n FROM users');
+  const role = db.prepare<[Role, number, number]>(
+    'UPDATE users SET role = ?, updated_at = ? WHERE id = ?',
+  );
+  const remove = db.prepare<[number]>('DELETE FROM users WHERE id = ?');
+  const all = db.prepare<[], UserRow>(
+    `SELECT * FROM users
+     ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, name COLLATE NOCASE, id`,
+  );
 
   return {
     create(user, now) {
@@ -92,6 +104,11 @@ export function createUsersRepository(db: Db): UsersRepository {
     recordLogin(id, now) {
       login.run(now, id);
     },
+    updateRole(id, value, now) {
+      role.run(value, now, id);
+    },
+    delete: (id) => remove.run(id).changes > 0,
+    list: () => all.all().map(toUser),
     count: () => countAll.get()?.n ?? 0,
   };
 }
