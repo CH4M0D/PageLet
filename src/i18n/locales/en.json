@@ -1022,7 +1022,9 @@
       "failed": "The backup couldn't be made: {reason}",
       "unusable": "This backup can't be used. {reason}",
       "tooNew": "This backup was made by a newer version of docsite ({version}). Update docsite first, then restore it."
-    }
+    },
+    "moveSite": "Moving your pages to another docsite or another tool?",
+    "moveSiteLink": "Export everything as a .zip"
   },
   "system": {
     "title": "System",
@@ -1063,6 +1065,47 @@
       "disk": "Disk",
       "diskValue": "{free} free of {total}",
       "node": "Node.js"
+    }
+  },
+  "portability": {
+    "title": "Import and export",
+    "intro": "Take your whole site with you, or bring one in from another docsite.",
+    "export": {
+      "title": "Export everything",
+      "explain": "Downloads a .zip with every page as a Markdown file, in folders like your page tree, plus all images, your logo and a site.json file with settings, page order and tags. Drafts and private spaces are included.",
+      "notIncluded": "Not included: accounts and passwords, email settings and page history. To move a site exactly as it is, use a backup.",
+      "submit": "Download .zip"
+    },
+    "import": {
+      "title": "Import a site",
+      "explain": "Brings in a .zip exported from a docsite: spaces, pages, images, tags and appearance. The site's name and settings are replaced by the ones in the file.",
+      "file": "Export file (.zip)",
+      "hint": "Up to {max} GB. Large sites can take a few minutes.",
+      "submit": "Import"
+    },
+    "imported": {
+      "title": "Import finished",
+      "counts": "{spaces} spaces, {pages} pages and {images} images were added.",
+      "brandFailed": "The logo or favicon in the file couldn't be used. Add them again under Appearance.",
+      "open": "Go to your spaces"
+    },
+    "errors": {
+      "notEmpty": "Import works only on an empty site, so nothing gets mixed up. Delete every space and image first, or set up a new site and choose \"Start empty\".",
+      "noFile": "Choose the .zip file to import.",
+      "notZip": "That file isn't a .zip, or it is damaged. Export it again and try once more.",
+      "noSiteFile": "This .zip has no site.json, so it isn't a docsite export.",
+      "badSiteFile": "The site.json in this .zip can't be used ({reason}).",
+      "newerFormat": "This file was exported by a newer version of docsite. Update this site first.",
+      "missingFile": "The .zip is missing {name}.",
+      "fileTooLarge": "{name} in the .zip is too large.",
+      "duplicate": "site.json lists {name} twice.",
+      "spaceSlug": "Two spaces use the address \"{slug}\", or it is one docsite keeps for itself.",
+      "pageSlug": "Two pages in the same place use the address \"{slug}\".",
+      "tooDeep": "The pages in this file are nested too deeply.",
+      "tooMany": "This file has more pages than docsite can import at once.",
+      "notText": "{name} isn't UTF-8 text.",
+      "badImage": "{name} isn't an image docsite can use.",
+      "tooLarge": "That file is too large. The limit is {max} GB."
     }
   }
 }

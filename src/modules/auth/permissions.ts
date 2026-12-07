@@ -16,6 +16,8 @@ const CAPABILITIES = {
   'settings.manage': ['owner', 'admin'],
   'backups.manage': ['owner', 'admin'],
   'backups.restore': ['owner'],
+  // Export and import of the whole site as a .zip.
+  'site.transfer': ['owner', 'admin'],
   'system.view': ['owner'],
 } as const satisfies Record<string, readonly Role[]>;
 

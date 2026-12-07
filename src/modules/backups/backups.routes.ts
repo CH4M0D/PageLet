@@ -58,6 +58,7 @@ export function backupsRoutes(deps: {
       schedule: backups.schedule(),
       keepMax: KEEP_MAX,
       canRestore: can(user.role, 'backups.restore'),
+      canTransfer: can(user.role, 'site.transfer'),
       error: error ?? '',
       formatBytes,
     });

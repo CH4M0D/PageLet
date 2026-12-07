@@ -32,6 +32,9 @@ import type { SiteSettingsService } from '../modules/settings/site-settings.serv
 import type { AccountService } from '../modules/users/account.service.js';
 import { backupsRoutes } from '../modules/backups/backups.routes.js';
 import type { BackupsService } from '../modules/backups/backups.service.js';
+import { portabilityRoutes } from '../modules/portability/portability.routes.js';
+import type { SiteExporter } from '../modules/portability/site-export.js';
+import type { SiteImporter } from '../modules/portability/site-import.js';
 import { systemAdminRoutes } from '../modules/system/system.admin.routes.js';
 import type { SystemService } from '../modules/system/system.service.js';
 import type { UpdatesService } from '../modules/system/updates.js';
@@ -57,6 +60,9 @@ export interface AdminDeps {
   backups: BackupsService;
   updates: UpdatesService;
   system: SystemService;
+  siteExporter: SiteExporter;
+  siteImporter: SiteImporter;
+  dataDir: string;
   requestRestart: (() => void) | undefined;
   publicUrl: string | undefined;
   clock: Clock;
@@ -99,5 +105,6 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
     await app.register(appearanceAdminRoutes(deps));
     await app.register(backupsRoutes(deps));
     await app.register(systemAdminRoutes(deps));
+    await app.register(portabilityRoutes(deps));
   };
 }

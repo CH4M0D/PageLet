@@ -1,0 +1,40 @@
+<% layout('/layouts/admin', { title: it.t('portability.title') }) %>
+<h1><%= it.t('portability.title') %></h1>
+<p class="lead"><%= it.t('portability.intro') %></p>
+
+<% if (it.imported) { %>
+<div class="alert alert--success" role="status" data-imported>
+  <p><strong><%= it.t('portability.imported.title') %></strong></p>
+  <p><%= it.t('portability.imported.counts', { spaces: it.imported.spaces, pages: it.imported.pages, images: it.imported.images }) %></p>
+  <% if (it.imported.brandFailed) { %><p><%= it.t('portability.imported.brandFailed') %></p><% } %>
+  <p><a href="/admin/spaces"><%= it.t('portability.imported.open') %></a></p>
+</div>
+<% } %>
+
+<section class="panel" aria-labelledby="export-title">
+  <h2 id="export-title"><%= it.t('portability.export.title') %></h2>
+  <p><%= it.t('portability.export.explain') %></p>
+  <p class="field__hint"><%= it.t('portability.export.notIncluded') %></p>
+  <p><a class="button button--primary" href="/admin/export.zip" download><%= it.t('portability.export.submit') %></a></p>
+</section>
+
+<section class="panel" id="import" aria-labelledby="import-title">
+  <h2 id="import-title"><%= it.t('portability.import.title') %></h2>
+  <p><%= it.t('portability.import.explain') %></p>
+  <% if (it.error) { %>
+  <p class="alert alert--danger" role="alert"><%= it.error %></p>
+  <% } %>
+  <% if (it.canImport) { %>
+  <form class="form" method="post" action="/admin/import" enctype="multipart/form-data">
+    <%~ include('/partials/csrf', it) %>
+    <div class="field">
+      <label class="field__label" for="import-file"><%= it.t('portability.import.file') %></label>
+      <p class="field__hint" id="import-hint"><%= it.t('portability.import.hint', { max: it.maxGb }) %></p>
+      <input class="input" type="file" id="import-file" name="file" accept=".zip,application/zip" required aria-describedby="import-hint">
+    </div>
+    <div class="form__actions"><button class="button" type="submit"><%= it.t('portability.import.submit') %></button></div>
+  </form>
+  <% } else if (!it.imported) { %>
+  <p class="alert" data-not-empty><%= it.t('portability.errors.notEmpty') %></p>
+  <% } %>
+</section>

@@ -22,9 +22,13 @@ import type { Actor } from '../../src/shared/types.js';
 import { createPublicService } from '../../src/web/public.service.js';
 import { createTestDb, createUser, START_TIME } from './app.js';
 
-export async function createContent() {
-  const db: Db = await createTestDb();
-  const clock = fixedClock(START_TIME);
+/**
+ * Pass `on` to add content to a test app's own database (its owner signs in
+ * as owner@example.com with the password "xxxxxxxxxxxx").
+ */
+export async function createContent(on?: { db: Db; clock: ReturnType<typeof fixedClock> }) {
+  const db: Db = on?.db ?? (await createTestDb());
+  const clock = on?.clock ?? fixedClock(START_TIME);
   const owner = await createUser(db, {
     email: 'owner@example.com',
     password: 'x'.repeat(12),
