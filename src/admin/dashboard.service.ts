@@ -3,18 +3,25 @@
  * from real data (not ticked by hand), so it stays truthful.
  */
 import type { MessageKey } from '../i18n/index.js';
+import { can, type Capability } from '../modules/auth/permissions.js';
+import type { Role } from '../shared/types.js';
 import type { DashboardRepository } from './dashboard.repository.js';
 
 export interface ChecklistItem {
   id: string;
   label: MessageKey;
   done: boolean;
-  /** Where to go to do it. Absent until that part of the admin exists. */
+  /** Where to go to do it. Absent until that part of the admin exists, or if this person can't. */
   href?: string;
 }
 
+interface Step extends ChecklistItem {
+  /** Needed to follow the link. */
+  capability?: Capability;
+}
+
 export interface DashboardService {
-  checklist(): ChecklistItem[];
+  checklist(role: Role): ChecklistItem[];
 }
 
 export function createDashboardService(deps: {
@@ -22,9 +29,9 @@ export function createDashboardService(deps: {
   hasLogo: () => boolean;
 }): DashboardService {
   return {
-    checklist() {
+    checklist(role) {
       const counts = deps.repository.counts();
-      return [
+      const steps: Step[] = [
         {
           id: 'space',
           label: 'admin.dashboard.steps.space',
@@ -38,13 +45,22 @@ export function createDashboardService(deps: {
           href: '/admin/spaces',
         },
         { id: 'logo', label: 'admin.dashboard.steps.logo', done: deps.hasLogo() },
-        { id: 'invite', label: 'admin.dashboard.steps.invite', done: counts.users > 1 },
+        {
+          id: 'invite',
+          label: 'admin.dashboard.steps.invite',
+          done: counts.users > 1,
+          href: '/admin/users',
+          capability: 'users.manage',
+        },
         {
           id: 'backups',
           label: 'admin.dashboard.steps.backups',
           done: counts.successfulBackups > 0,
         },
       ];
+      return steps.map(({ capability, href, ...item }) =>
+        href && (!capability || can(role, capability)) ? { ...item, href } : item,
+      );
     },
   };
 }

@@ -1,6 +1,6 @@
 <%
   const page = it.page;
-  const date = new Intl.DateTimeFormat(it.lang, { dateStyle: 'medium' }).format(page.publishedAt);
+  const date = it.formatDate(page.publishedAt);
   const toc = (it.toc || []).filter(function (entry) { return entry.level <= 3; });
   layout('/layouts/public', { title: page.publishedTitle, description: page.publishedDescription, currentId: page.id, toc: it.toc, ogType: 'article' });
 %>

@@ -68,6 +68,39 @@ function localTimes(): void {
   }
 }
 
+/**
+ * "Copy" buttons next to read-only fields (invite and reset links). Hidden
+ * without JavaScript, where the field can still be selected and copied.
+ */
+function copyButtons(): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-from]')) {
+    const field = document.getElementById(button.dataset.copyFrom ?? '');
+    if (!(field instanceof HTMLInputElement)) continue;
+    button.hidden = false;
+    const idle = button.textContent;
+    button.addEventListener('click', () => {
+      navigator.clipboard.writeText(field.value).then(
+        () => {
+          button.textContent = button.dataset.copiedLabel ?? idle;
+          window.setTimeout(() => {
+            button.textContent = idle;
+          }, 2000);
+        },
+        () => {
+          // No clipboard access (an old browser or a blocked permission): select it instead.
+          field.select();
+        },
+      );
+    });
+  }
+  for (const field of document.querySelectorAll<HTMLInputElement>('[data-select-on-focus]')) {
+    field.addEventListener('focus', () => {
+      field.select();
+    });
+  }
+}
+
 enhancePasswordFields();
 enhanceMenus();
 localTimes();
+copyButtons();

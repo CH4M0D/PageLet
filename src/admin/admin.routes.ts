@@ -11,7 +11,7 @@ import type { AuthService } from '../modules/auth/auth.service.js';
 import { mediaRoutes } from '../modules/media/media.routes.js';
 import type { MediaService } from '../modules/media/media.service.js';
 import type { SettingsService } from '../modules/settings/settings.service.js';
-import { requireUser } from '../modules/auth/session.js';
+import { currentUser, requireUser } from '../modules/auth/session.js';
 import { editorRoutes } from '../modules/pages/editor.routes.js';
 import { historyRoutes } from '../modules/pages/history.routes.js';
 import { previewRoutes } from '../modules/pages/preview.routes.js';
@@ -21,6 +21,11 @@ import { spacesRoutes } from '../modules/spaces/spaces.routes.js';
 import type { TagsService } from '../modules/tags/tags.service.js';
 import type { SpacesService } from '../modules/spaces/spaces.service.js';
 import { accountRoutes } from '../modules/users/account.routes.js';
+import { usersRoutes } from '../modules/users/users.routes.js';
+import type { UsersService } from '../modules/users/users.service.js';
+import type { EmailService } from '../modules/email/email.service.js';
+import { settingsRoutes } from '../modules/settings/settings.routes.js';
+import type { SiteSettingsService } from '../modules/settings/site-settings.service.js';
 import type { AccountService } from '../modules/users/account.service.js';
 import type { Clock } from '../shared/time.js';
 import type { PublicService } from '../web/public.service.js';
@@ -36,6 +41,10 @@ export interface AdminDeps {
   media: MediaService;
   settings: SettingsService;
   publicSite: PublicService;
+  users: UsersService;
+  email: EmailService;
+  siteSettings: SiteSettingsService;
+  publicUrl: string | undefined;
   clock: Clock;
 }
 
@@ -48,16 +57,18 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
       reply.header('x-robots-tag', 'noindex');
     });
 
-    app.get('/', async (_request, reply) => {
-      const checklist = deps.dashboard.checklist();
+    app.get('/', async (request, reply) => {
+      const checklist = deps.dashboard.checklist(currentUser(request).role);
       return reply.view('admin/dashboard.eta', {
         checklist,
         doneCount: checklist.filter((item) => item.done).length,
       });
     });
 
-    app.get('/welcome', async (_request, reply) =>
-      reply.view('admin/welcome.eta', { checklist: deps.dashboard.checklist() }),
+    app.get('/welcome', async (request, reply) =>
+      reply.view('admin/welcome.eta', {
+        checklist: deps.dashboard.checklist(currentUser(request).role),
+      }),
     );
 
     await app.register(accountRoutes(deps));
@@ -67,5 +78,7 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
     await app.register(historyRoutes(deps));
     await app.register(previewRoutes(deps));
     await app.register(mediaRoutes(deps));
+    await app.register(usersRoutes(deps));
+    await app.register(settingsRoutes(deps));
   };
 }

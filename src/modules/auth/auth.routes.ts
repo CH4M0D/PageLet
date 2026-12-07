@@ -7,9 +7,13 @@
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { AppError } from '../../shared/errors.js';
 import { setFlash } from '../../shared/flash.js';
-import { fieldErrors } from '../../shared/forms.js';
-import type { AuthService, ClientInfo } from './auth.service.js';
-import { loginForm, resetForm, tokenQuery } from './auth.schemas.js';
+import { fieldErrors, keepValues } from '../../shared/forms.js';
+import { HOUR } from '../../shared/time.js';
+import { siteOrigin } from '../../shared/view-context.js';
+import { resetEmail } from '../email/email.messages.js';
+import type { EmailService } from '../email/email.service.js';
+import { RESET_TTL, type AuthService, type ClientInfo } from './auth.service.js';
+import { forgotForm, loginForm, resetForm, tokenQuery } from './auth.schemas.js';
 import { clearSessionCookie, safeNextPath, SESSION_COOKIE, setSessionCookie } from './session.js';
 
 export function clientInfo(request: FastifyRequest): ClientInfo {
@@ -19,8 +23,14 @@ export function clientInfo(request: FastifyRequest): ClientInfo {
 /** Per-IP limits; the per-account lockout lives in the auth service. */
 const loginLimit = { max: 10, timeWindow: '1 minute' };
 const resetLimit = { max: 10, timeWindow: '15 minutes' };
+const forgotLimit = { max: 5, timeWindow: '15 minutes' };
 
-export function authRoutes(auth: AuthService): FastifyPluginAsync {
+export function authRoutes(deps: {
+  auth: AuthService;
+  email: EmailService;
+  publicUrl: string | undefined;
+}): FastifyPluginAsync {
+  const { auth, email } = deps;
   return async (app) => {
     app.get('/admin/login', async (request, reply) => {
       if (request.auth) return reply.redirect('/admin', 303);
@@ -66,7 +76,48 @@ export function authRoutes(auth: AuthService): FastifyPluginAsync {
       return reply.redirect('/admin/login', 303);
     });
 
-    app.get('/admin/forgot', async (_request, reply) => reply.view('auth/forgot.eta'));
+    app.get('/admin/forgot', async (_request, reply) =>
+      reply.view('auth/forgot.eta', {
+        emailReady: email.isConfigured(),
+        sent: false,
+        values: { email: '' },
+        errors: {},
+      }),
+    );
+
+    // Answers the same whether or not the address has an account, and sends
+    // the email after responding, so neither the page nor its timing tells
+    // anyone which addresses are signed up.
+    app.post('/admin/forgot', { config: { rateLimit: forgotLimit } }, async (request, reply) => {
+      if (!email.isConfigured()) return reply.redirect('/admin/forgot', 303);
+      const t = reply.locals?.t;
+      const parsed = forgotForm.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.status(400).view('auth/forgot.eta', {
+          emailReady: true,
+          sent: false,
+          values: keepValues(request.body),
+          errors: t ? fieldErrors(parsed.error, t) : {},
+        });
+      }
+      const token = auth.createPasswordReset(parsed.data.email);
+      if (token && t && reply.locals) {
+        const message = resetEmail(t, {
+          site: reply.locals.siteName,
+          link: `${siteOrigin(request, deps.publicUrl)}/admin/reset?token=${token}`,
+          hours: RESET_TTL / HOUR,
+        });
+        email.send(parsed.data.email, message).catch((error: unknown) => {
+          request.log.warn({ err: error }, 'could not send a password reset email');
+        });
+      }
+      return reply.view('auth/forgot.eta', {
+        emailReady: true,
+        sent: true,
+        values: { email: parsed.data.email },
+        errors: {},
+      });
+    });
 
     app.get('/admin/reset', async (request, reply) => {
       const { token } = tokenQuery.parse(request.query);

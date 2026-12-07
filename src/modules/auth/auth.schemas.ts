@@ -21,4 +21,8 @@ export const resetForm = z
     error: 'validation.passwordsDontMatch',
   });
 
+export const forgotForm = z.object({
+  email: z.string().trim().min(1, 'validation.required').max(254, 'validation.tooLong'),
+});
+
 export const tokenQuery = z.object({ token: z.string().max(200).default('') });

@@ -23,7 +23,11 @@
     "passwordsDontMatch": "The two passwords don't match.",
     "invalidColor": "Pick a colour, or enter one like #0f6e74.",
     "invalidChoice": "Choose one of the options.",
-    "invalidSlug": "Use lowercase letters, numbers and single hyphens, like getting-started."
+    "invalidSlug": "Use lowercase letters, numbers and single hyphens, like getting-started.",
+    "wholeNumber": "Enter a whole number.",
+    "tooSmall": "Use {min} or more.",
+    "tooBig": "Use {max} or less.",
+    "invalidHost": "Enter a server name like smtp.example.com, without http:// or a port."
   },
   "password": {
     "show": "Show",
@@ -57,7 +61,11 @@
       "askAdmin": "If someone else runs this site, ask them to reset your password.",
       "owner": "If you run this site, connect to your server and run:",
       "ownerAfter": "It prints a link. Open it to choose a new password.",
-      "backToLogin": "Back to sign in"
+      "backToLogin": "Back to sign in",
+      "introEmail": "Enter the email you sign in with. We'll send you a link to choose a new password.",
+      "submit": "Send reset link",
+      "sent": "If {email} has an account here, we've sent it a link to choose a new password.",
+      "sentHint": "The link works once and expires in 2 hours. Nothing arrived? Check your spam folder, or ask whoever runs this site."
     },
     "reset": {
       "title": "Choose a new password",
@@ -142,7 +150,10 @@
       "spaces": "Spaces",
       "media": "Media",
       "account": "Your account",
-      "menu": "Account menu"
+      "menu": "Account menu",
+      "users": "Users",
+      "appearance": "Appearance",
+      "settings": "Settings"
     },
     "welcome": {
       "title": "Your site is ready",
@@ -635,6 +646,187 @@
       "notText": "“{name}” isn't readable text. Save it as UTF-8 and try again.",
       "tooLarge": "A file is larger than {max} MB.",
       "tooMany": "Import at most {max} files at a time."
+    }
+  },
+  "users": {
+    "title": "Users",
+    "intro": "Everyone who can sign in to this site. Invite people to help write and manage it.",
+    "role": "Role",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "editor": "Editor"
+    },
+    "roleHints": {
+      "owner": "everything, including restoring backups",
+      "admin": "content, users, appearance, settings and backups",
+      "editor": "writes pages and uploads images"
+    },
+    "invite": {
+      "title": "Invite someone",
+      "introEmail": "We'll email them a link. You'll also get the link to copy, in case the email doesn't arrive.",
+      "introNoEmail": "You'll get a link to send them yourself, by chat or email. (To send invites from here, set up email in Settings.)",
+      "email": "Their email",
+      "emailHint": "Leave empty to get a link that anyone you give it to can use.",
+      "emailHintNoEmail": "If you fill this in, only this address can use the link.",
+      "submit": "Create invite"
+    },
+    "handout": {
+      "inviteTitle": "Invite created",
+      "resetTitle": "Reset link created",
+      "inviteEmailed": "Invite emailed to {recipient}.",
+      "resetEmailed": "Reset link emailed to {recipient}.",
+      "notSent": "We couldn't send the email: {reason}",
+      "inviteCopy": {
+        "one": "Send them this link. It works once and expires in {count} day.",
+        "other": "Send them this link. It works once and expires in {count} days."
+      },
+      "resetCopy": {
+        "one": "Send {name} this link so they can choose a new password. It works once and expires in {count} hour.",
+        "other": "Send {name} this link so they can choose a new password. It works once and expires in {count} hours."
+      },
+      "linkLabel": "Link",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "once": "This link is shown only now. If you lose it, make a new one."
+    },
+    "pending": {
+      "title": "Invites waiting to be accepted",
+      "link": "Invite link",
+      "expires": "expires",
+      "by": "from {name}",
+      "revoke": "Cancel invite"
+    },
+    "people": {
+      "title": "People",
+      "you": "You",
+      "lastSignIn": "last signed in",
+      "neverSignedIn": "hasn't signed in yet",
+      "roleFor": "Role for {name}",
+      "changeRole": "Change role",
+      "resetLink": "Make reset link",
+      "sendReset": "Send reset link",
+      "remove": "Remove",
+      "rules": "You can't change your own role or remove yourself. Only owners can change other owners."
+    },
+    "remove": {
+      "title": "Remove {name}?",
+      "warning": "{email} won't be able to sign in any more, and is signed out everywhere right away.",
+      "keeps": "Pages and images they made stay on the site.",
+      "confirm": "Remove"
+    },
+    "inviteRevoked": "Invite cancelled",
+    "roleChanged": "Role changed",
+    "removed": "Removed",
+    "errors": {
+      "emailTaken": "Someone with this email already has an account.",
+      "cantManage": "Only an owner can change another owner, and nobody can change their own account here.",
+      "cantGiveRole": "You can't give that role."
+    }
+  },
+  "invite": {
+    "title": "Join {site}",
+    "intro": "You've been invited as {role}. Choose your name and a password to finish.",
+    "signedInAs": "You're signed in as {name}. Accepting this invite signs you in as the new account instead.",
+    "name": "Your name",
+    "email": "Email",
+    "password": "Password",
+    "confirm": "Type it again",
+    "submit": "Create my account",
+    "welcome": "Welcome! Your account is ready.",
+    "emailTaken": "This email already has an account. Sign in with it instead, or use another address.",
+    "invalidTitle": "This invite doesn't work",
+    "invalidLink": "It has expired, was cancelled, or was already used. Ask the person who invited you for a new one.",
+    "signIn": "Go to sign in"
+  },
+  "email": {
+    "ignore": "If you weren't expecting this email, you can ignore it.",
+    "invite": {
+      "subject": "You're invited to {site}",
+      "intro": "{inviter} invited you to help with {site} as {role}.",
+      "action": "To accept, open this link and choose a password:",
+      "expiry": {
+        "one": "The link works once and expires in {count} day.",
+        "other": "The link works once and expires in {count} days."
+      }
+    },
+    "reset": {
+      "subject": "Choose a new password for {site}",
+      "intro": "Someone asked to reset the password for your account on {site}. To choose a new one, open this link:",
+      "expiry": {
+        "one": "The link works once and expires in {count} hour.",
+        "other": "The link works once and expires in {count} hours."
+      },
+      "ignore": "If you didn't ask for this, you can ignore this email. Your password stays the same."
+    },
+    "test": {
+      "subject": "Test email from {site}",
+      "body": "Hi {name}, this is a test from {site}. Email is working: invites and password resets can now be sent from your site."
+    },
+    "errors": {
+      "notConfigured": "Email isn't set up yet. Add your mail server in Settings.",
+      "sendFailed": "the mail server said \"{reason}\"."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "intro": "How your site describes itself, who can find it, and how it sends email.",
+    "saved": "Saved",
+    "general": {
+      "title": "General",
+      "name": "Site name",
+      "description": "Short description",
+      "descriptionHint": "Shown on the home page and in search results.",
+      "language": "Language",
+      "languageHint": "For the admin, the public site and emails.",
+      "timeZone": "Time zone",
+      "timeZoneHint": "Decides which day dates on the public site fall on, like \"Updated 3 Dec\"."
+    },
+    "search": {
+      "title": "Search engines",
+      "hide": "Hide this site from search engines",
+      "hideHint": "Asks Google and others not to list your pages. Anyone with a link can still open them. Use private spaces to keep pages to signed-in people only."
+    },
+    "uploads": {
+      "title": "Uploads",
+      "max": "Largest image, in MB",
+      "maxHint": "Images bigger than this are refused. Up to {max} MB."
+    },
+    "email": {
+      "title": "Email",
+      "intro": "Optional. With email set up, the site can send invites and password reset links. Without it, you copy the links and send them yourself. Your email provider shows these details as \"SMTP settings\".",
+      "on": "Email is on. Invites and password resets are sent from this site.",
+      "passwordLost": "The saved password can't be read any more, because the site's secret key changed. Enter the password again and save.",
+      "host": "Mail server",
+      "hostHint": "For example smtp.gmail.com or smtp.eu.mailgun.org.",
+      "port": "Port",
+      "portHint": "Most providers use port 587 with STARTTLS, or 465 with TLS.",
+      "security": "Security",
+      "securities": {
+        "starttls": "STARTTLS (usually port 587)",
+        "tls": "TLS (usually port 465)",
+        "none": "None (only for a server on your own network)"
+      },
+      "username": "Username",
+      "password": "Password",
+      "passwordHint": "Stored encrypted. Many providers want an \"app password\" here rather than your normal one.",
+      "passwordKeep": "A password is saved. Leave this empty to keep it.",
+      "clearPassword": "Remove the saved password",
+      "fromAddress": "Send from",
+      "fromAddressHint": "The address emails come from. Your provider must allow it.",
+      "fromName": "Sender name",
+      "fromNameHint": "Defaults to the site name, {site}.",
+      "save": "Save email settings",
+      "test": "Send a test email to {email}",
+      "testSent": "Test email sent to {email}. If it doesn't arrive in a few minutes, check your spam folder.",
+      "testFailed": "The test email wasn't sent: {reason} Check the settings above and try again.",
+      "remove": "Turn off email",
+      "removed": "Email turned off"
+    },
+    "privacy": {
+      "title": "Privacy",
+      "body": "This site has no tracking and no analytics built in. It doesn't load anything from other websites: fonts, scripts and images all come from your own server. Nothing about your readers is sent anywhere.",
+      "cookies": "Readers get no cookies. Signed-in people get one cookie to keep them signed in. A reader's light or dark choice is kept in their own browser."
     }
   }
 }

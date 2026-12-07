@@ -1,6 +1,6 @@
 <%
   /* A labelled input with optional hint and error.
-     Args: id, name, label, type, value, error, hint, autocomplete, required, maxlength, strength */
+     Args: id, name, label, type, value, error, hint, autocomplete, required, maxlength, min, max, strength */
   const type = it.type || 'text';
   const describedBy = [it.hint ? it.id + '-hint' : '', it.error ? it.id + '-error' : ''].filter(Boolean).join(' ');
 %>
@@ -12,6 +12,8 @@
     <% if (it.autocomplete) { %>autocomplete="<%= it.autocomplete %>"<% } %>
     <% if (it.required) { %>required<% } %>
     <% if (it.maxlength) { %>maxlength="<%= it.maxlength %>"<% } %>
+    <% if (it.min !== undefined) { %>min="<%= it.min %>"<% } %>
+    <% if (it.max !== undefined) { %>max="<%= it.max %>"<% } %>
     <% if (it.autofocus) { %>autofocus<% } %>
     <% if (type === 'password') { %>data-reveal<% } %>
     <% if (it.strength) { %>data-strength="<%= JSON.stringify(it.strength) %>"<% } %>

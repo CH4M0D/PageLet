@@ -2,10 +2,22 @@
 <div class="auth-card">
   <%~ include('/partials/logo') %>
   <h1><%= it.t('auth.forgot.title') %></h1>
+  <% if (it.sent) { %>
+  <p class="alert alert--success" role="status"><%= it.t('auth.forgot.sent', { email: it.values.email }) %></p>
+  <p><%= it.t('auth.forgot.sentHint') %></p>
+  <% } else if (it.emailReady) { %>
+  <p><%= it.t('auth.forgot.introEmail') %></p>
+  <form class="form" method="post" action="/admin/forgot">
+    <%~ include('/partials/csrf', it) %>
+    <%~ include('/partials/field', { id: 'email', name: 'email', type: 'email', label: it.t('auth.login.email'), value: it.values.email, error: it.errors.email, autocomplete: 'username', required: true, autofocus: true }) %>
+    <button class="button button--primary button--block" type="submit"><%= it.t('auth.forgot.submit') %></button>
+  </form>
+  <% } else { %>
   <p><%= it.t('auth.forgot.intro') %></p>
   <p><%= it.t('auth.forgot.askAdmin') %></p>
   <p><%= it.t('auth.forgot.owner') %></p>
   <pre class="command"><code>sudo docsite reset-password you@example.com</code></pre>
   <p><%= it.t('auth.forgot.ownerAfter') %></p>
+  <% } %>
   <p class="auth-card__footer"><a href="/admin/login"><%= it.t('auth.forgot.backToLogin') %></a></p>
 </div>

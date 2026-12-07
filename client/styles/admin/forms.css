@@ -147,6 +147,55 @@ input[type='checkbox'] {
   background: var(--c-danger-bg);
 }
 
+.alert--info {
+  color: var(--c-text);
+  border-color: var(--c-info);
+  background: var(--c-info-bg);
+}
+
+.alert--success {
+  color: var(--c-text);
+  border-color: var(--c-tip);
+  background: var(--c-tip-bg);
+}
+
+.alert > :first-child {
+  margin-block-start: 0;
+}
+
+.alert > :last-child {
+  margin-block-end: 0;
+}
+
+/* Two short fields side by side (port and security), stacked on phones. */
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--sp-4);
+}
+
+/* A read-only value with a Copy button (invite and reset links). */
+.copy-field {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.copy-field .input {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.checkbox {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+}
+
+.checkbox input {
+  margin-block-start: 0.2rem;
+  flex: none;
+}
+
 .flash {
   padding: var(--sp-3) var(--sp-4);
   border-inline-start: 3px solid var(--c-tip);
