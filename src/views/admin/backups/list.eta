@@ -75,3 +75,7 @@
   <% } %>
   <p class="field__hint"><%= it.t('backups.list.where') %></p>
 </section>
+
+<% if (it.canTransfer) { %>
+<p data-move-site><%= it.t('backups.moveSite') %> <a href="/admin/import-export"><%= it.t('backups.moveSiteLink') %></a></p>
+<% } %>

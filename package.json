@@ -38,6 +38,8 @@
     "nodemailer": "^10.6.4",
     "sharp": "^0.35.6",
     "shiki": "^4.6.0",
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -64,6 +66,8 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^24.19.4",
     "@types/nodemailer": "^8.0.2",
+    "@types/yauzl": "^3.4.0",
+    "@types/yazl": "^3.3.1",
     "@zxcvbn-ts/core": "^4.3.0",
     "@zxcvbn-ts/language-common": "^4.2.0",
     "@zxcvbn-ts/language-en": "^4.1.2",

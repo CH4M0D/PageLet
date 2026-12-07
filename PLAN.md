@@ -86,6 +86,14 @@ Changes made while building (Phase 8a: backups, restore, System screen):
 - The update check asks GitHub's releases API for the newest release of this project, once a day when switched on (the default), and never sends anything about the site. Release notes are shown as plain text.
 - `node dist/bin/backups.js create|restore` does the same from the command line, for the `docsite` command in Phase 8d.
 
+Changes made while building (Phase 8b: export and import):
+- Import and export is its own screen (`/admin/import-export`, owners and admins), linked from the Backups screen rather than the top menu, to keep the menu short.
+- The .zip holds `site.json` and a `README.txt` first, then `pages/<space>/<page>.md` (child pages in a folder named after their parent), `media/` and `brand/`. `site.json` holds the settings that move with a site, the spaces, the page tree with status, dates and tags, image descriptions and redirects. Not included: accounts, email settings, page history.
+- A live page is exported as readers see it. Unpublished changes go in a `.draft.md` beside it, and on import they become the draft again. Scheduled pages stay scheduled.
+- Import works only on an empty site (no spaces, no images), so nothing gets mixed up. Setup's "Start empty" gives one. Everything in the file is checked before anything is written. Pages are created through the same services as the editor, and images are re-encoded like uploads but keep their names, so `/media/...` links in pages still work. Spaces, pages, tags, redirects and settings are written in one transaction. If it fails, the images stored so far are removed again.
+- Imported pages keep their creation and publishing dates. Video thumbnails, which Markdown doesn't carry, are found again among the imported images. An image's width (wide, full) is lost, as with single-page Markdown export; a backup keeps everything.
+- The upload is streamed to a temporary file (up to 2 GB), not held in memory.
+
 `docsite` is still a placeholder for the project name, CLI command and image name.
 
 ---

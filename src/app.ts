@@ -10,6 +10,9 @@ import fastifyCookie from '@fastify/cookie';
 import fastifyFormbody from '@fastify/formbody';
 import fastifyHelmet from '@fastify/helmet';
 import fastifyMultipart from '@fastify/multipart';
+import { createPortabilityRepository } from './modules/portability/portability.repository.js';
+import { createSiteExporter } from './modules/portability/site-export.js';
+import { createSiteImporter } from './modules/portability/site-import.js';
 import fastifyRateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import fastifyView from '@fastify/view';
@@ -230,6 +233,33 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       app.log.error({ err: error }, 'health check: database is not responding');
     },
   });
+  const portability = createPortabilityRepository(db);
+  const siteExporter = createSiteExporter({
+    settings,
+    spaces,
+    pages,
+    tags,
+    media,
+    repository: portability,
+    mediaDir: config.mediaDir,
+    brandDir,
+    version: APP_VERSION,
+    clock,
+  });
+  const siteImporter = createSiteImporter({
+    db,
+    settings,
+    appearance,
+    spaces,
+    pages,
+    tags,
+    media,
+    repository: portability,
+    clock,
+    warn: (message, error) => {
+      app.log.warn({ err: error }, message);
+    },
+  });
   const dashboard = createDashboardService({
     repository: createDashboardRepository(db),
     hasLogo: () => appearance.hasLogo(),
@@ -338,6 +368,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       backups,
       updates,
       system,
+      siteExporter,
+      siteImporter,
+      dataDir: config.dataDir,
       requestRestart: deps.requestRestart,
       publicUrl: config.publicUrl,
       clock,

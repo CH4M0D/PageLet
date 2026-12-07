@@ -8,13 +8,13 @@
  */
 import { randomBytes } from 'node:crypto';
 import { mediaFilenames } from '../../content/media-refs.js';
-import { AppError, notFound } from '../../shared/errors.js';
+import { AppError, badRequest, notFound } from '../../shared/errors.js';
 import type { Clock } from '../../shared/time.js';
 import type { Actor } from '../../shared/types.js';
 import { assertCan } from '../auth/permissions.js';
-import { processImage } from './image-processor.js';
+import { processImage, type ProcessedImage } from './image-processor.js';
 import type { Media, MediaRepository, MediaUse } from './media.repository.js';
-import { thumbnailName, type MediaStorage } from './media.storage.js';
+import { MEDIA_FILENAME, thumbnailName, type MediaStorage } from './media.storage.js';
 
 export const MEDIA_PAGE_SIZE = 48;
 export const ALT_MAX = 500;
@@ -34,6 +34,12 @@ export interface MediaPage {
 
 export interface MediaService {
   upload(actor: Actor, file: { data: Buffer; originalName: string }): Promise<MediaView>;
+  /**
+   * For importing a site: stores an image under the name it had before, so
+   * pages that show it keep working. Checked and re-encoded like any upload;
+   * the name's extension must match what the image really is.
+   */
+  importImage(actor: Actor, file: ImportedImage): Promise<MediaView>;
   get(id: number): MediaView;
   list(query: string, page: number, pageSize?: number): MediaPage;
   totals(): { count: number; bytes: number };
@@ -44,6 +50,14 @@ export interface MediaService {
   trackPage(pageId: number, docs: { draft: string | null; published: string | null }): void;
   /** Pages whose published version shows this file (for deciding who may open it). */
   publishedPageIds(filename: string): number[];
+}
+
+export interface ImportedImage {
+  data: Buffer;
+  filename: string;
+  originalName: string;
+  alt: string;
+  createdAt: number;
 }
 
 export const mediaUrl = (filename: string): string => `/media/${filename}`;
@@ -79,31 +93,47 @@ export function createMediaService(deps: {
     return media;
   };
 
+  const store = async (
+    actor: Actor,
+    image: ProcessedImage,
+    file: { filename: string; originalName: string; alt: string; createdAt: number },
+  ): Promise<MediaView> => {
+    await deps.storage.write(file.filename, image.data, image.thumbnail);
+    try {
+      const id = repository.create(
+        {
+          filename: file.filename,
+          originalName: cleanOriginalName(file.originalName),
+          mime: image.mime,
+          size: image.data.length,
+          width: image.width,
+          height: image.height,
+          alt: file.alt.replace(/\s+/g, ' ').trim().slice(0, ALT_MAX),
+          uploadedBy: actor.id,
+        },
+        file.createdAt,
+      );
+      return toView(find(id));
+    } catch (error) {
+      await deps.storage.remove(file.filename);
+      throw error;
+    }
+  };
+
   return {
     async upload(actor, file) {
       assertCan(actor, 'media.manage');
       const image = await processImage(file.data);
       const filename = `${randomBytes(12).toString('hex')}.${image.ext}`;
-      await deps.storage.write(filename, image.data, image.thumbnail);
-      try {
-        const id = repository.create(
-          {
-            filename,
-            originalName: cleanOriginalName(file.originalName),
-            mime: image.mime,
-            size: image.data.length,
-            width: image.width,
-            height: image.height,
-            alt: '',
-            uploadedBy: actor.id,
-          },
-          deps.clock(),
-        );
-        return toView(find(id));
-      } catch (error) {
-        await deps.storage.remove(filename);
-        throw error;
-      }
+      return store(actor, image, { ...file, filename, alt: '', createdAt: deps.clock() });
+    },
+
+    async importImage(actor, file) {
+      assertCan(actor, 'media.manage');
+      if (!MEDIA_FILENAME.test(file.filename)) throw badRequest('media.errors.notAnImage');
+      const image = await processImage(file.data);
+      if (!file.filename.endsWith(`.${image.ext}`)) throw badRequest('media.errors.notAnImage');
+      return store(actor, image, file);
     },
 
     get: (id) => toView(find(id)),
