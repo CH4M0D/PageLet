@@ -26,7 +26,13 @@ async function publishAndView(page: Page): Promise<void> {
   await expect(saveStatus(page)).toHaveText('Saved');
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(stateLabel(page)).toHaveText(/Published/);
-  const href = await page.getByRole('link', { name: 'View on site' }).getAttribute('href');
+  // Clear feedback: a notice, and a button that says there's nothing left to publish.
+  await expect(page.locator('[data-notice]')).toContainText(
+    'Published. Readers now see this version.',
+  );
+  await expect(page.locator('[data-publish]')).toHaveText('Published');
+  await expect(page.locator('[data-publish]')).toBeDisabled();
+  const href = await page.locator('[data-view]').getAttribute('href');
   await page.goto(href ?? '/');
 }
 
@@ -84,6 +90,25 @@ test('write, format, save and publish a page', async ({ page }) => {
   await page.keyboard.type(' now');
   await expect(saveStatus(page)).toHaveText('Saved');
   await expect(stateLabel(page)).toHaveText(/Unpublished changes/);
+
+  // Publishing the changes confirms it too.
+  const publishChanges = page.getByRole('button', { name: 'Publish changes' });
+  await expect(publishChanges).toBeEnabled();
+  await publishChanges.click();
+  await expect(page.locator('[data-notice]')).toContainText('Readers now see this version.');
+  await expect(stateLabel(page)).toHaveText(/Published/);
+
+  // Typing again hides the notice and offers to publish once more.
+  await content(page).getByText('Careful now').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('!');
+  await expect(page.locator('[data-notice]')).toBeHidden();
+  await expect(publishChanges).toBeEnabled();
+
+  // Unpublishing says so as well.
+  await page.getByRole('button', { name: 'Unpublish' }).click();
+  await expect(page.locator('[data-notice]')).toContainText("Readers can't see this page now");
+  await expect(stateLabel(page)).toHaveText(/Draft/);
 });
 
 test('inserts details, tables and task lists from the "/" menu', async ({ page }) => {

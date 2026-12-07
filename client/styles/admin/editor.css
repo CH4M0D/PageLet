@@ -83,6 +83,14 @@
   inline-size: auto;
 }
 
+.editor__notice {
+  margin-block: 0 var(--sp-4);
+}
+
+.editor__notice a {
+  margin-inline-start: var(--sp-2);
+}
+
 .editor__message {
   padding: var(--sp-3) var(--sp-4);
   border-inline-start: 3px solid var(--c-danger);

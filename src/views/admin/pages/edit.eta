@@ -30,6 +30,7 @@
   <noscript><p class="alert alert--danger"><%= it.t('editor.noScript') %> <a href="/admin/pages/<%= it.page.id %>"><%= it.t('editor.settings') %></a></p></noscript>
 
   <p class="editor__message" role="alert" data-message hidden></p>
+  <p class="flash editor__notice" role="status" data-notice hidden><span data-notice-text></span> <a href="<%= it.publicPath %>" data-notice-view hidden><%= it.t('editor.view') %></a></p>
 
   <label class="visually-hidden" for="editor-title"><%= it.t('editor.titleLabel') %></label>
   <textarea class="editor__title" id="editor-title" rows="1" maxlength="150" placeholder="<%= it.t('editor.titlePlaceholder') %>" data-title><%= it.page.title %></textarea>
