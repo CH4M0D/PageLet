@@ -1,58 +1,57 @@
 /**
- * The theme button: cycles same-as-device → light → dark and remembers the
- * choice in this browser. The site's default (chosen in the admin) applies
- * until a reader picks one. theme-init.ts applies the saved choice on load.
+ * The theme button: every click switches between light and dark, so a click
+ * always changes what you see. The choice is remembered in this browser and
+ * applied on load by theme-init.ts.
+ *
+ * When the chosen theme matches the device's own setting, we remember
+ * "same as device" instead, so the site follows the device again if it later
+ * changes (for example a phone that turns dark at night). Until a reader
+ * clicks, the site default from the admin applies.
  */
 import type { Labels } from './labels.js';
 
-type Choice = 'system' | 'light' | 'dark';
+type Theme = 'light' | 'dark';
 
 const THEME_KEY = 'docsite-theme';
-const NEXT: Record<Choice, Choice> = { system: 'light', light: 'dark', dark: 'system' };
+const darkDevice = matchMedia('(prefers-color-scheme: dark)');
 
-const isChoice = (value: unknown): value is Choice =>
-  value === 'system' || value === 'light' || value === 'dark';
+const deviceTheme = (): Theme => (darkDevice.matches ? 'dark' : 'light');
 
-function current(): Choice {
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (isChoice(saved)) return saved;
-  } catch {
-    // Fall through to the site default.
-  }
-  const siteDefault = document.documentElement.dataset.siteTheme;
-  return isChoice(siteDefault) ? siteDefault : 'system';
+/** The theme on screen right now. */
+function shownTheme(): Theme {
+  const forced = document.documentElement.dataset.theme;
+  return forced === 'light' || forced === 'dark' ? forced : deviceTheme();
 }
 
 export function initTheme(labels: Labels): void {
   const button = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
   if (!button) return;
   const label = button.querySelector<HTMLElement>('[data-theme-label]');
-  const text: Record<Choice, string> = {
-    system: labels.themeSystem,
-    light: labels.themeLight,
-    dark: labels.themeDark,
-  };
 
-  const show = (choice: Choice): void => {
-    if (label) label.textContent = text[choice];
-    button.title = text[choice];
-    button.dataset.themeChoice = choice;
+  /** The button names what it will do: "Switch to dark theme". */
+  const refresh = (): void => {
+    const text = shownTheme() === 'dark' ? labels.themeToLight : labels.themeToDark;
+    if (label) label.textContent = text;
+    button.title = text;
   };
 
   button.addEventListener('click', () => {
-    const choice = NEXT[current()];
+    const next: Theme = shownTheme() === 'dark' ? 'light' : 'dark';
     const root = document.documentElement;
-    if (choice === 'system') delete root.dataset.theme;
-    else root.dataset.theme = choice;
+    const followDevice = next === deviceTheme();
+    if (followDevice) delete root.dataset.theme;
+    else root.dataset.theme = next;
     try {
-      localStorage.setItem(THEME_KEY, choice);
+      localStorage.setItem(THEME_KEY, followDevice ? 'system' : next);
     } catch {
       // Not saved, but still applied for this page.
     }
-    show(choice);
+    refresh();
   });
 
-  show(current());
+  // The device switched between light and dark while the page is open.
+  darkDevice.addEventListener('change', refresh);
+
+  refresh();
   button.hidden = false;
 }

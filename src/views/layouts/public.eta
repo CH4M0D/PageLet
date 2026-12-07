@@ -15,9 +15,8 @@
     copyLabel: it.t('public.copy.codeLabel'),
     copied: it.t('public.copy.copied'),
     linkCopied: it.t('public.copy.linkCopied'),
-    themeSystem: it.t('public.theme.system'),
-    themeLight: it.t('public.theme.light'),
-    themeDark: it.t('public.theme.dark'),
+    themeToLight: it.t('public.theme.toLight'),
+    themeToDark: it.t('public.theme.toDark'),
     noResults: it.t('public.search.noResults', { query: '{query}' }),
     inSpace: it.t('public.search.inSpace', { space: '{space}' })
   });
