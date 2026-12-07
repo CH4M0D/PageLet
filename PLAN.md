@@ -106,6 +106,8 @@ Changes made while building (Phase 8c/8d: image, compose, installer, `docsite`):
 - `docsite restore` also takes a path to a backup copied from another server. That is how a site moves exactly, history and accounts included.
 - `docsite logs` shows readable lines (`--raw` for the JSON). `docsite uninstall` keeps `/opt/docsite` unless `--delete-data` is given and confirmed by typing "delete".
 - CI runs ShellCheck, builds the image, and runs the real installer on a fresh Ubuntu 24.04 runner, on every push and weekly. The run covers install, the setup token, `status`, `backup`, `logs`, running the installer again (repair keeps the secrets), an update, a broken update that must roll back, `restore` and `uninstall`. The domain and HTTPS path can only be tested on a real server.
+- The install command is "download, then `sudo bash install.sh`", not the spec's `curl … | sudo bash`. On current Ubuntu, sudo runs a piped script in the background of its terminal. The first question then stops the script for good, and Ctrl+C can't end it. The piped form still works with `--yes` and every answer given as an option. Without `--yes`, the installer detects it and stops with the right command instead of hanging.
+- Behind NAT (a VM, or a home server), the installer asks which address the site will be opened at (`--ip` to give it). `PUBLIC_URL` must match the browser's address, or every form is refused by the origin check.
 - The release workflow (on a `v*` tag) builds amd64 and arm64 images for GHCR and creates the GitHub Release. Pre-release tags such as `v0.1.0-rc.1` don't move `:latest`.
 
 `docsite` is still a placeholder for the project name, CLI command and image name.
