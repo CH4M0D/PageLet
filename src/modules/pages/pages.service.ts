@@ -59,7 +59,7 @@ export interface PagesServiceDeps {
    * Records which uploaded images a page uses (draft and published), so the
    * media library can warn before deleting one. Runs inside the save.
    */
-  trackMedia?: (pageId: number, docs: (string | null)[]) => void;
+  trackMedia?: (pageId: number, docs: { draft: string | null; published: string | null }) => void;
   clock: Clock;
 }
 
@@ -170,7 +170,7 @@ export function createPagesService(deps: PagesServiceDeps): PagesService {
           actor.id,
           version,
         );
-        deps.trackMedia?.(id, [json, page.publishedJson]);
+        deps.trackMedia?.(id, { draft: json, published: page.publishedJson });
       })();
       return version;
     },
@@ -215,7 +215,7 @@ export function createPagesService(deps: PagesServiceDeps): PagesService {
           now,
         );
         deps.revisions.prune(id);
-        deps.trackMedia?.(id, [page.draftJson, json]);
+        deps.trackMedia?.(id, { draft: page.draftJson, published: json });
       })();
     },
 

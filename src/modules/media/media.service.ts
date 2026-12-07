@@ -40,8 +40,10 @@ export interface MediaService {
   setAlt(actor: Actor, id: number, alt: string): MediaView;
   usedBy(id: number): MediaUse[];
   delete(actor: Actor, id: number): Promise<void>;
-  /** For the pages service: records the images a page's documents use. */
-  trackPage(pageId: number, docs: (string | null)[]): void;
+  /** For the pages service: records the images a page's draft and published version use. */
+  trackPage(pageId: number, docs: { draft: string | null; published: string | null }): void;
+  /** Pages whose published version shows this file (for deciding who may open it). */
+  publishedPageIds(filename: string): number[];
 }
 
 export const mediaUrl = (filename: string): string => `/media/${filename}`;
@@ -150,7 +152,12 @@ export function createMediaService(deps: {
     },
 
     trackPage(pageId, docs) {
-      repository.setPageUsage(pageId, mediaFilenames(docs));
+      repository.setPageUsage(pageId, {
+        draft: mediaFilenames([docs.draft]),
+        published: mediaFilenames([docs.published]),
+      });
     },
+
+    publishedPageIds: (filename) => repository.publishedPageIds(filename),
   };
 }
