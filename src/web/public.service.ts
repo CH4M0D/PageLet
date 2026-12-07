@@ -53,6 +53,8 @@ export interface PublicService {
   space(reader: Reader, slug: string): SpaceView | undefined;
   page(reader: Reader, spaceSlug: string, slugs: readonly string[]): PageView | undefined;
   latest(reader: Reader, limit: number): VisibleEntry[];
+  /** Whether the reader may see this page (published, readable space, no hidden parent). */
+  canSee(reader: Reader, pageId: number): boolean;
   /** Where an old URL now lives, if it still points at a page the reader may see. */
   redirect(reader: Reader, path: string): string | undefined;
 }
@@ -133,6 +135,12 @@ export function createPublicService(deps: {
       return [...service.visible(reader).values()]
         .sort((a, b) => b.publishedAt - a.publishedAt || b.id - a.id)
         .slice(0, limit);
+    },
+
+    canSee(reader, pageId) {
+      const page = deps.pages.findById(pageId);
+      const view = page && spaceView(reader, deps.spaces.findById(page.spaceId));
+      return view !== undefined && flattenTree(view.tree).some((node) => node.id === pageId);
     },
 
     redirect(reader, path) {

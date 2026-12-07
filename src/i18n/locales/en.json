@@ -273,7 +273,7 @@
   },
   "media": {
     "title": "Media",
-    "intro": "Images you upload here can be added to any page. Each one is resized to at most 2400 pixels and cleaned of hidden details such as where a photo was taken.",
+    "intro": "Images you upload here can be added to any page. Each one is resized to at most 2400 pixels and cleaned of hidden details such as where a photo was taken. Visitors can only see an image once a published page shows it.",
     "upload": {
       "label": "Choose images",
       "submit": "Upload",

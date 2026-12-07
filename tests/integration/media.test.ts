@@ -7,6 +7,9 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { afterEach, describe, expect, it } from 'vitest';
+import { openDatabase } from '../../src/db/connection.js';
+import { loadMigrations, migrate } from '../../src/db/migrate.js';
+import { MIGRATIONS_DIR } from '../../src/shared/paths.js';
 import { createTestApp, createUser, type TestApp } from '../helpers/app.js';
 import { TestClient } from '../helpers/client.js';
 
@@ -82,10 +85,10 @@ describe('uploading', () => {
     const url = /href="(\/media\/[a-f0-9]{24}\.png)"/.exec(library.body)?.[1] ?? '';
     expect(url).not.toBe('');
 
-    const file = await new TestClient(t.app).get(url);
+    // Signed in, the editor and library can show it.
+    const file = await browser.get(url);
     expect(file.statusCode).toBe(200);
     expect(file.headers['content-type']).toBe('image/png');
-    expect(file.headers['cache-control']).toContain('immutable');
     expect(file.headers['x-content-type-options']).toBe('nosniff');
   });
 
@@ -97,7 +100,7 @@ describe('uploading', () => {
     expect(media.filename).toMatch(/^[a-f0-9]{24}\.png$/);
     expect(media.url).toBe(`/media/${media.filename}`);
     expect(media.originalName).toBe('shot.png');
-    const thumb = await new TestClient(t.app).get(media.thumbnailUrl);
+    const thumb = await browser.get(media.thumbnailUrl);
     expect(thumb.statusCode).toBe(200);
     expect(thumb.headers['content-type']).toBe('image/webp');
   });
@@ -343,5 +346,188 @@ describe('serving', () => {
     for (const url of ['/media/../docsite.db', '/media/%2e%2e/docsite.db', '/media/.hidden']) {
       expect((await anonymous.get(url)).statusCode, url).toBe(404);
     }
+  });
+});
+
+describe('who can open an image', () => {
+  /** Space, page and editor helpers, through the admin like a person would. */
+  function site(browser: TestClient) {
+    const id = (pattern: RegExp, location: string | undefined): string =>
+      pattern.exec(location ?? '')?.[1] ?? '';
+    return {
+      async space(title: string, visibility: 'public' | 'private' = 'public'): Promise<string> {
+        await browser.get('/admin/spaces/new');
+        const response = await browser.post('/admin/spaces', {
+          title,
+          slug: '',
+          description: '',
+          icon: '',
+          visibility,
+        });
+        return id(/\/admin\/spaces\/(\d+)\/pages/, response.headers.location);
+      },
+      async page(spaceId: string, title: string, parentId = ''): Promise<string> {
+        await browser.get(`/admin/spaces/${spaceId}/pages`);
+        const response = await browser.post(`/admin/spaces/${spaceId}/pages`, { title, parentId });
+        return id(/\/admin\/pages\/(\d+)/, response.headers.location);
+      },
+      async draft(pageId: string, images: MediaJson[]): Promise<void> {
+        await browser.get(`/admin/pages/${pageId}/edit`);
+        const content = images.length
+          ? images.map((m) => ({ type: 'image', attrs: { src: m.url, alt: '' } }))
+          : [{ type: 'paragraph' }];
+        const response = await browser.postJson(
+          `/admin/api/pages/${pageId}/draft`,
+          { title: `Page ${pageId}`, description: '', doc: { type: 'doc', content } },
+          { method: 'PUT' },
+        );
+        expect(response.statusCode).toBe(200);
+      },
+      async publish(pageId: string): Promise<void> {
+        expect((await browser.postJson(`/admin/api/pages/${pageId}/publish`, {})).statusCode).toBe(
+          200,
+        );
+      },
+      async unpublish(pageId: string): Promise<void> {
+        expect(
+          (await browser.postJson(`/admin/api/pages/${pageId}/unpublish`, {})).statusCode,
+        ).toBe(200);
+      },
+    };
+  }
+
+  const anonymousStatus = async (url: string): Promise<number> =>
+    (await new TestClient(t.app).get(url)).statusCode;
+
+  it('hides images that no published page shows, except from signed-in users', async () => {
+    const browser = await start();
+    const s = site(browser);
+    const media = await uploadJson(browser, 'new.png', await png());
+    // Uploaded but unused: only signed-in users can open it, or its thumbnail.
+    expect(await anonymousStatus(media.url)).toBe(404);
+    expect(await anonymousStatus(media.thumbnailUrl)).toBe(404);
+    expect((await browser.get(media.url)).statusCode).toBe(200);
+    expect((await browser.get(media.thumbnailUrl)).statusCode).toBe(200);
+
+    // In a draft only.
+    const pageId = await s.page(await s.space('Guides'), 'Setup');
+    await s.draft(pageId, [media]);
+    expect(await anonymousStatus(media.url)).toBe(404);
+
+    // Published: now anyone can open it, but browsers must check back each time.
+    await s.publish(pageId);
+    const file = await new TestClient(t.app).get(media.url);
+    expect(file.statusCode).toBe(200);
+    expect(file.headers['cache-control']).toBe('public, max-age=0, must-revalidate');
+    const again = await new TestClient(t.app).get(media.url, {
+      'if-none-match': String(file.headers.etag),
+    });
+    expect(again.statusCode).toBe(304);
+    // Thumbnails stay admin-only.
+    expect(await anonymousStatus(media.thumbnailUrl)).toBe(404);
+
+    // Unpublished: hidden again, at once.
+    await s.unpublish(pageId);
+    expect(await anonymousStatus(media.url)).toBe(404);
+  });
+
+  it('shows only what the published version uses, not later draft edits', async () => {
+    const browser = await start();
+    const s = site(browser);
+    const before = await uploadJson(browser, 'before.png', await png());
+    const after = await uploadJson(browser, 'after.png', await png());
+    const pageId = await s.page(await s.space('Guides'), 'Setup');
+    await s.draft(pageId, [before]);
+    await s.publish(pageId);
+
+    // Swapped in the draft only: readers still see the old image, not the new one.
+    await s.draft(pageId, [after]);
+    expect(await anonymousStatus(before.url)).toBe(200);
+    expect(await anonymousStatus(after.url)).toBe(404);
+
+    // Published: the swap applies to images too.
+    await s.publish(pageId);
+    expect(await anonymousStatus(before.url)).toBe(404);
+    expect(await anonymousStatus(after.url)).toBe(200);
+  });
+
+  it('hides images on private, scheduled and hidden-parent pages', async () => {
+    const browser = await start();
+    const s = site(browser);
+    const privateImage = await uploadJson(browser, 'private.png', await png());
+    const scheduledImage = await uploadJson(browser, 'scheduled.png', await png());
+    const orphanImage = await uploadJson(browser, 'orphan.png', await png());
+
+    const team = await s.page(await s.space('Team', 'private'), 'Handbook');
+    await s.draft(team, [privateImage]);
+    await s.publish(team);
+
+    const guides = await s.space('Guides');
+    const soon = await s.page(guides, 'Soon');
+    await s.draft(soon, [scheduledImage]);
+    await s.publish(soon);
+    t.db
+      .prepare('UPDATE pages SET publish_at = ? WHERE id = ?')
+      .run(t.clock() + 3_600_000, Number(soon));
+
+    const parent = await s.page(guides, 'Parent');
+    const child = await s.page(guides, 'Child', parent);
+    await s.draft(child, [orphanImage]);
+    await s.publish(child);
+
+    for (const media of [privateImage, scheduledImage, orphanImage]) {
+      expect(await anonymousStatus(media.url), media.originalName).toBe(404);
+      // Signed-in users can read private spaces, so they can see these too.
+      expect((await browser.get(media.url)).statusCode, media.originalName).toBe(200);
+    }
+
+    // When the scheduled time comes, its image goes live with the page.
+    t.clock.advance(3_600_000);
+    expect(await anonymousStatus(scheduledImage.url)).toBe(200);
+    // Publishing the parent makes the child, and its image, visible.
+    await s.publish(parent);
+    expect(await anonymousStatus(orphanImage.url)).toBe(200);
+  });
+
+  it('serves the same "not found" for missing files and odd names', async () => {
+    await start();
+    for (const url of [
+      '/media/0123456789abcdef01234567.png',
+      '/media/thumbs/0123456789abcdef01234567.webp',
+      '/media/NOTHEX.png',
+    ]) {
+      expect(await anonymousStatus(url), url).toBe(404);
+    }
+  });
+});
+
+describe('upgrading an existing site', () => {
+  it('marks images that published pages already show', async () => {
+    t = await createTestApp(); // closed by afterEach; this test uses its own database
+    const db = openDatabase(':memory:');
+    const all = loadMigrations(MIGRATIONS_DIR);
+    await migrate(
+      db,
+      all.filter((m) => m.version === 1),
+    );
+    db.exec(`
+      INSERT INTO users (id, email, name, role, password_hash, created_at, updated_at)
+        VALUES (1, 'o@example.com', 'O', 'owner', 'x', 0, 0);
+      INSERT INTO spaces (id, slug, title, position, created_at, updated_at) VALUES (1, 'g', 'G', 0, 0, 0);
+      INSERT INTO pages (id, space_id, slug, title, position, draft_updated_at, created_at, updated_at, published_json)
+        VALUES (1, 1, 'a', 'A', 0, 0, 0, 0, '{"type":"doc","content":[{"type":"image","attrs":{"src":"/media/aaaaaaaaaaaaaaaaaaaaaaaa.png"}}]}'),
+               (2, 1, 'b', 'B', 1, 0, 0, 0, NULL);
+      INSERT INTO media (id, filename, original_name, mime, size, width, height, created_at)
+        VALUES (1, 'aaaaaaaaaaaaaaaaaaaaaaaa.png', 'a.png', 'image/png', 1, 1, 1, 0);
+      INSERT INTO page_media (page_id, media_id) VALUES (1, 1), (2, 1);
+    `);
+    await migrate(db, all);
+    expect(
+      db.prepare('SELECT page_id AS pageId, published FROM page_media ORDER BY page_id').all(),
+    ).toEqual([
+      { pageId: 1, published: 1 },
+      { pageId: 2, published: 0 },
+    ]);
+    db.close();
   });
 });

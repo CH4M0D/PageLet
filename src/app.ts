@@ -63,6 +63,7 @@ import { createSearchService } from './modules/search/search.service.js';
 import { createTagsRepository } from './modules/tags/tags.repository.js';
 import { createTagsService } from './modules/tags/tags.service.js';
 import { feedsRoutes } from './web/feeds.routes.js';
+import { mediaFileRoutes } from './web/media-files.routes.js';
 import { createPublicService } from './web/public.service.js';
 import { publicRoutes } from './web/public.routes.js';
 
@@ -213,16 +214,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   } else if (config.env !== 'test') {
     app.log.warn('Client assets are not built yet. Run "npm run build:client".');
   }
-  // Uploaded images. Names are random and never reused, so they cache forever.
-  await app.register(fastifyStatic, {
-    root: config.mediaDir,
-    prefix: '/media/',
-    decorateReply: false,
-    immutable: true,
-    maxAge: '365d',
-    index: false,
-    dotfiles: 'ignore',
-  });
 
   // --- Hooks (order matters: setup gate, then session, then CSRF) ----------
   registerErrorHandling(app, locals);
@@ -240,6 +231,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       prefix: '/admin',
     },
   );
+  // Uploaded images, only for people allowed to see them.
+  await app.register(mediaFileRoutes({ media, publicSite, dir: config.mediaDir }));
   await app.register(feedsRoutes({ publicSite, settings, publicUrl: config.publicUrl }));
   // Last: its /:space routes catch whatever the routes above don't.
   await app.register(publicRoutes({ publicSite, search, tags, settings }));
