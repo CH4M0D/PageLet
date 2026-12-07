@@ -114,7 +114,11 @@ export const TEST_SMTP = {
 };
 
 export async function createTestApp(
-  options: { setupComplete?: boolean; settings?: Record<string, unknown> } = {},
+  options: {
+    setupComplete?: boolean;
+    settings?: Record<string, unknown>;
+    env?: NodeJS.ProcessEnv;
+  } = {},
 ): Promise<TestApp> {
   const db = await createTestDb();
   if (options.setupComplete ?? true) completeSetup(db);
@@ -129,7 +133,11 @@ export async function createTestApp(
   const clock = fixedClock(START_TIME);
   // Uploaded images go to a fresh temporary folder, removed when the app closes.
   const dataDir = mkdtempSync(path.join(tmpdir(), 'docsite-test-'));
-  const config = testConfig({ DATA_DIR: dataDir, BACKUP_DIR: path.join(dataDir, 'backups') });
+  const config = testConfig({
+    DATA_DIR: dataDir,
+    BACKUP_DIR: path.join(dataDir, 'backups'),
+    ...options.env,
+  });
   const restarts = { count: 0 };
   const outbox: OutgoingMail[] = [];
   const failMail: { message: string | null } = { message: null };

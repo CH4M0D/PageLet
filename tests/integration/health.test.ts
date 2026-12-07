@@ -38,4 +38,17 @@ describe('security headers', () => {
     expect(response.headers['x-content-type-options']).toBe('nosniff');
     expect(response.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
   });
+
+  it('asks browsers to upgrade to HTTPS only on an https:// site', async () => {
+    const cspFor = async (url: string): Promise<string> => {
+      ({ app } = await createTestApp({ env: { NODE_ENV: 'production', PUBLIC_URL: url } }));
+      const response = await app.inject({ method: 'GET', url: '/healthz' });
+      await app.close();
+      app = undefined;
+      return String(response.headers['content-security-policy']);
+    };
+    // Installed on an IP address: stylesheets, scripts and forms must stay on http.
+    expect(await cspFor('http://192.168.1.20')).not.toContain('upgrade-insecure-requests');
+    expect(await cspFor('https://docs.example.com')).toContain('upgrade-insecure-requests');
+  });
 });
