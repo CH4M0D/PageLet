@@ -1,0 +1,9 @@
+<%
+  /* The list of sections, used by the right rail and the mobile "On this page".
+     Args: entries (h2 and h3 only), idPrefix (to keep ids unique on the page) */
+%>
+<ol class="toc__list">
+  <% it.entries.forEach(function (entry) { %>
+  <li class="toc__item toc__item--<%= entry.level %>"><a href="#<%= entry.id %>" data-toc-link="<%= entry.id %>"><%= entry.text %></a></li>
+  <% }) %>
+</ol>

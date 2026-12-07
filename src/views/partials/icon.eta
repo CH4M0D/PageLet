@@ -1,0 +1,3 @@
+<%
+  /* Small line icons, drawn with currentColor. Args: name */
+%><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><% if (it.name === 'search') { %><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4.5 4.5"/><% } else if (it.name === 'menu') { %><path d="M3 5h14M3 10h14M3 15h14"/><% } else if (it.name === 'close') { %><path d="m5 5 10 10M15 5 5 15"/><% } else if (it.name === 'theme') { %><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/><% } else if (it.name === 'rss') { %><path d="M4 4a12 12 0 0 1 12 12M4 9a7 7 0 0 1 7 7"/><circle cx="5" cy="15" r="1" fill="currentColor"/><% } %></svg>

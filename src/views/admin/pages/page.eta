@@ -27,6 +27,7 @@
     <%~ include('/partials/field', { id: 'title', name: 'title', label: it.t('pages.fields.title'), value: it.values.title, error: it.errors.title, required: true, maxlength: 150 }) %>
     <%~ include('/partials/field', { id: 'slug', name: 'slug', label: it.t('pages.fields.slug'), hint: it.t('pages.fields.slugHint'), value: it.values.slug, error: it.errors.slug, required: true, maxlength: 80 }) %>
     <%~ include('/partials/field', { id: 'description', name: 'description', label: it.t('pages.fields.description'), hint: it.t('pages.fields.descriptionHint'), value: it.values.description, error: it.errors.description, maxlength: 300, optionalLabel: it.t('common.optional') }) %>
+    <%~ include('/partials/field', { id: 'tags', name: 'tags', label: it.t('pages.fields.tags'), hint: it.t('pages.fields.tagsHint'), value: it.values.tags, error: it.errors.tags, maxlength: 600, optionalLabel: it.t('common.optional') }) %>
     <div class="form__actions"><button class="button button--primary" type="submit"><%= it.t('common.save') %></button></div>
   </form>
 </section>

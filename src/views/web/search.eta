@@ -1,0 +1,31 @@
+<%
+  /* Full search results: the page behind the Ctrl+K box, and the way to
+     search without JavaScript. Not indexed by search engines. */
+  layout('/layouts/public', { title: it.query ? it.t('public.search.resultsFor', { query: it.query }) : it.t('public.search.title'), noindex: true, noCanonical: true });
+%>
+<div class="search-page">
+  <h1><%= it.t('public.search.title') %></h1>
+  <form class="search-page__form" method="get" action="/search" role="search">
+    <label class="visually-hidden" for="search-page-q"><%= it.t('public.search.label') %></label>
+    <input class="input" id="search-page-q" type="search" name="q" value="<%= it.query %>" placeholder="<%= it.t('public.search.placeholder') %>" maxlength="200" autofocus>
+    <button class="button button--primary" type="submit"><%= it.t('public.search.submit') %></button>
+  </form>
+
+  <% if (!it.query) { %>
+  <p class="muted"><%= it.t('public.search.empty') %></p>
+  <% } else if (it.results.length === 0) { %>
+  <p class="muted" role="status"><%= it.t('public.search.noResults', { query: it.query }) %></p>
+  <% } else { %>
+  <h2 class="visually-hidden"><%= it.t('public.search.resultsFor', { query: it.query }) %></h2>
+  <ul class="link-list search-results">
+    <% it.results.forEach(function (result) { %>
+    <li>
+      <a class="link-list__title" href="<%= result.href %>"><%= result.title %></a>
+      <p class="link-list__meta"><%= result.spaceTitle %></p>
+      <%/* snippetHtml is escaped by the search service; only its mark tags are HTML. */%>
+      <p class="link-list__text search-results__snippet"><%~ result.snippetHtml %></p>
+    </li>
+    <% }) %>
+  </ul>
+  <% } %>
+</div>

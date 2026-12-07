@@ -102,6 +102,16 @@ async function sendError(
     message,
     statusLabel: t('errors.errorCode', { status: error.status }),
     homeLabel: t('errors.backHome'),
+    // A reader who followed a broken link gets a way to look for the page.
+    search:
+      error.code === 'NOT_FOUND' && !request.url.startsWith('/admin')
+        ? {
+            prompt: t('public.notFound.search'),
+            label: t('public.search.label'),
+            placeholder: t('public.search.placeholder'),
+            submit: t('public.search.submit'),
+          }
+        : null,
   };
   let html: string;
   try {

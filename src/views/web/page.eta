@@ -1,7 +1,8 @@
 <%
   const page = it.page;
   const date = new Intl.DateTimeFormat(it.lang, { dateStyle: 'medium' }).format(page.publishedAt);
-  layout('/layouts/public', { title: page.publishedTitle, description: page.publishedDescription, currentId: page.id, toc: it.toc });
+  const toc = (it.toc || []).filter(function (entry) { return entry.level <= 3; });
+  layout('/layouts/public', { title: page.publishedTitle, description: page.publishedDescription, currentId: page.id, toc: it.toc, ogType: 'article' });
 %>
 <article class="article">
   <header class="article__header">
@@ -16,9 +17,24 @@
     <h1><%= page.publishedTitle %></h1>
     <% if (page.publishedDescription) { %><p class="article__lead"><%= page.publishedDescription %></p><% } %>
     <p class="article__meta">
+      <% if (it.tags.length) { %>
+      <span class="tags" aria-label="<%= it.t('public.tagsLabel') %>">
+        <% it.tags.forEach(function (tag) { %><a class="tag" href="/tags/<%= tag.slug %>">#<%= tag.name %></a> <% }) %>
+      </span>
+      <span aria-hidden="true">·</span>
+      <% } %>
       <time datetime="<%= new Date(page.publishedAt).toISOString() %>"><%= it.t('public.updated', { date: date }) %></time>
       <% if (page.readingMinutes) { %> · <%= it.t('time.readingMinutes', { count: page.readingMinutes }) %><% } %>
     </p>
+    <% if (toc.length > 1) { %>
+    <%/* Below 1200px the right rail is hidden; this takes its place. */%>
+    <details class="toc-mobile">
+      <summary><%= it.t('public.onThisPage') %></summary>
+      <nav aria-label="<%= it.t('public.onThisPage') %>">
+        <%~ include('/partials/toc', { entries: toc }) %>
+      </nav>
+    </details>
+    <% } %>
   </header>
 
   <div class="content">

@@ -14,7 +14,8 @@ import { idParam } from '../spaces/spaces.schemas.js';
 import type { SpacesService } from '../spaces/spaces.service.js';
 import { pageState } from './page-state.js';
 import type { Page, PageSummary } from './pages.repository.js';
-import { moveBody, newPageForm, nudgeForm, pageMetaForm } from './pages.schemas.js';
+import type { TagsService } from '../tags/tags.service.js';
+import { moveBody, newPageForm, nudgeForm, pageSettingsForm } from './pages.schemas.js';
 import type { PagesService } from './pages.service.js';
 
 type AdminNode = TreeNode<PageSummary> & { state: string; children: AdminNode[] };
@@ -22,6 +23,7 @@ type AdminNode = TreeNode<PageSummary> & { state: string; children: AdminNode[] 
 export function pagesRoutes(deps: {
   pages: PagesService;
   spaces: SpacesService;
+  tags: TagsService;
   clock: Clock;
 }): FastifyPluginAsync {
   const { pages, spaces } = deps;
@@ -68,7 +70,15 @@ export function pagesRoutes(deps: {
       state: pageState(page, deps.clock()),
       publicPath: `/${[space.slug, ...(node?.path ?? [page.slug])].join('/')}`,
       preview: pages.renderDraft(page.id).html,
-      values: form.values ?? { title: page.title, slug: page.slug, description: page.description },
+      values: form.values ?? {
+        title: page.title,
+        slug: page.slug,
+        description: page.description,
+        tags: deps.tags
+          .forPage(page.id)
+          .map((tag) => tag.name)
+          .join(', '),
+      },
       errors: form.errors ?? {},
     });
   };
@@ -104,18 +114,20 @@ export function pagesRoutes(deps: {
       const page = pages.get(idParam.parse(request.params).id);
       const t = reply.locals?.t;
       const values = keepValues(request.body);
-      const parsed = pageMetaForm.safeParse(request.body);
+      const parsed = pageSettingsForm.safeParse(request.body);
       if (!parsed.success) {
         return renderPage(reply, page, { values, errors: t ? fieldErrors(parsed.error, t) : {} });
       }
+      const { tags: tagInput, ...meta } = parsed.data;
       try {
-        pages.updateMeta(user, page.id, parsed.data);
+        pages.updateMeta(user, page.id, meta);
       } catch (error) {
         if (error instanceof AppError && error.messageKey === 'pages.errors.slugTaken' && t) {
           return renderPage(reply, page, { values, errors: { slug: t(error.messageKey) } });
         }
         throw error;
       }
+      deps.tags.setForPage(user, page.id, tagInput);
       setFlash(reply, 'pages.saved');
       return reply.redirect(`/admin/pages/${page.id}`, 303);
     });

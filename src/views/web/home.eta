@@ -1,4 +1,4 @@
-<% layout('/layouts/public', { title: '', spaces: it.spaces, currentSpace: null }) %>
+<% layout('/layouts/public', { title: '', description: it.siteDescription, spaces: it.spaces, currentSpace: null }) %>
 <div class="home">
   <h1><%= it.siteName %></h1>
 

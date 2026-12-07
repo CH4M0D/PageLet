@@ -61,9 +61,19 @@ export interface TestApp {
   clock: ReturnType<typeof fixedClock>;
 }
 
-export async function createTestApp(options: { setupComplete?: boolean } = {}): Promise<TestApp> {
+export async function createTestApp(
+  options: { setupComplete?: boolean; settings?: Record<string, unknown> } = {},
+): Promise<TestApp> {
   const db = await createTestDb();
   if (options.setupComplete ?? true) completeSetup(db);
+  // Stored before the app starts, because settings are cached once read.
+  for (const [key, value] of Object.entries(options.settings ?? {})) {
+    db.prepare('INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)').run(
+      key,
+      JSON.stringify(value),
+      START_TIME,
+    );
+  }
   const clock = fixedClock(START_TIME);
   const app = await buildApp({ config: testConfig(), db, clock });
   return { app, db, clock };

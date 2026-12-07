@@ -72,7 +72,6 @@ export interface PagesRepository {
   findById(id: number): Page | undefined;
   listForSpace(spaceId: number): PageSummary[];
   listVisibleForSpace(spaceId: number, now: number): VisiblePage[];
-  latestVisible(spaceIds: readonly number[], limit: number, now: number): VisiblePage[];
   slugTaken(spaceId: number, parentId: number | null, slug: string, exceptId?: number): boolean;
   updateMeta(
     id: number,
@@ -154,18 +153,6 @@ export function createPagesRepository(db: Db): PagesRepository {
     findById: (id) => q.byId.get(id),
     listForSpace: (spaceId) => q.forSpace.all(spaceId),
     listVisibleForSpace: (spaceId, now) => q.visibleForSpace.all({ spaceId, now }),
-    latestVisible(spaceIds, limit, now) {
-      if (spaceIds.length === 0) return [];
-      // Space ids are integers from our own database, so inlining them is safe.
-      const ids = spaceIds.map((id) => Math.trunc(id)).join(',');
-      return db
-        .prepare<{ now: number; limit: number }, VisiblePage>(
-          `SELECT ${VISIBLE_COLUMNS} FROM pages p
-           WHERE p.space_id IN (${ids}) AND ${VISIBLE}
-           ORDER BY p.published_at DESC LIMIT @limit`,
-        )
-        .all({ now, limit });
-    },
     slugTaken: (spaceId, parentId, slug, exceptId = 0) =>
       (q.slugTaken.get({ spaceId, parentId, slug, exceptId })?.n ?? 0) > 0,
     updateMeta(id, fields, userId, now) {

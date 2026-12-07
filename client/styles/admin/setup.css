@@ -7,6 +7,26 @@
   margin-block-end: var(--sp-2);
 }
 
+/* "Page not found" offers a search box. */
+.error-search {
+  margin-block: var(--sp-5);
+}
+
+.error-search label {
+  display: block;
+  margin-block-end: var(--sp-2);
+}
+
+.error-search__row {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.error-search__row .input {
+  flex: 1;
+  min-inline-size: 0;
+}
+
 .auth .minimal__main {
   max-inline-size: 26rem;
 }

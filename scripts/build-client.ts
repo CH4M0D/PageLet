@@ -19,6 +19,9 @@ const ENTRIES: Record<string, string> = {
   'admin.js': 'client/admin/main.ts',
   'admin.css': 'client/styles/admin.css',
   'public.css': 'client/styles/public.css',
+  'public.js': 'client/public/main.ts',
+  // Loaded as a classic script in <head>; it has no imports, so it stays one file.
+  'theme-init.js': 'client/public/theme-init.ts',
   'page-tree.js': 'client/admin/page-tree.ts',
   'editor.js': 'client/editor/main.ts',
   'password-meter.js': 'client/shared/password-meter.ts',

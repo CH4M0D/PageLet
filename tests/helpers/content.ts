@@ -11,7 +11,11 @@ import { createPagesService } from '../../src/modules/pages/pages.service.js';
 import { createRedirectsRepository } from '../../src/modules/redirects/redirects.repository.js';
 import { createRedirectsService } from '../../src/modules/redirects/redirects.service.js';
 import { createRevisionsRepository } from '../../src/modules/revisions/revisions.repository.js';
+import { createSearchRepository } from '../../src/modules/search/search.repository.js';
+import { createSearchService } from '../../src/modules/search/search.service.js';
 import { createSpacesRepository } from '../../src/modules/spaces/spaces.repository.js';
+import { createTagsRepository } from '../../src/modules/tags/tags.repository.js';
+import { createTagsService } from '../../src/modules/tags/tags.service.js';
 import { createSpacesService } from '../../src/modules/spaces/spaces.service.js';
 import { fixedClock } from '../../src/shared/time.js';
 import type { Actor } from '../../src/shared/types.js';
@@ -53,6 +57,13 @@ export async function createContent() {
     redirects,
     clock,
   });
+
+  const search = createSearchService({
+    repository: createSearchRepository(db),
+    publicSite,
+    clock,
+  });
+  const tags = createTagsService({ repository: createTagsRepository(db), publicSite });
 
   const ownerActor: Actor = { id: owner.id, role: 'owner' };
   const editorActor: Actor = { id: editor.id, role: 'editor' };
@@ -96,6 +107,8 @@ export async function createContent() {
     revisions,
     redirects,
     publicSite,
+    search,
+    tags,
     owner: ownerActor,
     editor: editorActor,
     space,
