@@ -84,7 +84,8 @@ jobs:
         run: |
           curl -fsS http://127.0.0.1/healthz | tee /dev/stderr | grep -q '"version":"0.0.1-ci"'
           token=$(sudo grep '^SETUP_TOKEN=' /opt/docsite/.env | cut -d= -f2)
-          test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1/setup?token=$token")" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1/setup?token=$token")" = 303
+          test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1/setup?token=wrong-token-123456")" != 303
           curl -s -o /dev/null -w '%{redirect_url}\n' http://127.0.0.1/ | grep -q '/setup'
           test "$(sudo stat -c '%a' /opt/docsite/.env)" = 600
 
