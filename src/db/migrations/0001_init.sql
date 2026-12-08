@@ -1,4 +1,4 @@
--- Initial schema. See PLAN.md section 3 for why each table looks the way it does.
+-- Initial schema.
 -- All timestamps are integer milliseconds since the Unix epoch (UTC).
 -- STRICT tables make SQLite reject values of the wrong type.
 

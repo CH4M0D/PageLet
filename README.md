@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/logo.svg" width="64" height="64" alt="">
+  <img src="docs/images/logo.svg" width="72" height="72" alt="">
 </p>
 
 <h1 align="center">PageLet</h1>
@@ -10,20 +10,26 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/CH4M0D/pagelet/actions/workflows/ci.yml"><img src="https://github.com/CH4M0D/pagelet/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+  <a href="https://github.com/CH4M0D/pagelet/releases"><img src="https://img.shields.io/github/v/release/CH4M0D/pagelet?include_prereleases&label=release&color=0f6e74" alt="Latest release"></a>
+  <a href="https://github.com/CH4M0D/pagelet/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/CH4M0D/pagelet/ci.yml?branch=main&label=tests" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f6e74" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white" alt="Docker image for amd64 and arm64">
+  <img src="https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white" alt="Node.js 24">
 </p>
 
-![The home page of a PageLet site, with sections on the left and pages as cards](docs/images/home-light.png)
+<p align="center">
+  <a href="#-install">Install</a> ·
+  <a href="#-features">Features</a> ·
+  <a href="#-screenshots">Screenshots</a> ·
+  <a href="#-documentation">Documentation</a> ·
+  <a href="#-roadmap">Roadmap</a>
+</p>
 
-<table>
-  <tr>
-    <td><img src="docs/images/page-dark.png" alt="A page in dark mode, with a code block and a warning box"></td>
-    <td><img src="docs/images/editor.png" alt="The block editor, with a feature image above the title"></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/images/showcase/hero.png" alt="The home page of a PageLet site with sections on the left and pages as cards, and the same site on a phone">
+</p>
 
-## Install
+## 🚀 Install
 
 On a fresh Ubuntu or Debian server, with your domain [pointed at it](docs/dns.md):
 
@@ -39,7 +45,7 @@ end it gives you a link to finish setup in your browser. No files to edit.
 **New to servers?** Start with [Getting a server and a domain](docs/getting-a-server.md),
 then follow [Installing](docs/installing.md) step by step.
 
-## Requirements
+## 📋 Requirements
 
 - A server (VPS) with **Ubuntu 22.04, 24.04 or 26.04, or Debian 12 or 13**,
   on 64-bit Intel/AMD or ARM.
@@ -49,7 +55,24 @@ then follow [Installing](docs/installing.md) step by step.
 - **5 GB of free disk space**, more if you have many images.
 - A domain or sub-domain, such as `docs.example.com`, and ports 80 and 443 free.
 
-## Features
+## ✨ Features
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>✍️ Easy to write</h3>
+      A block editor anyone can use. Autosave, version history and scheduled publishing.
+    </td>
+    <td width="33%" valign="top">
+      <h3>⚡ Fast to read</h3>
+      Instant search, light and dark themes, works on phones and without JavaScript.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🛡️ Simple to run</h3>
+      Automatic HTTPS, daily backups, one-click updates with automatic rollback.
+    </td>
+  </tr>
+</table>
 
 **Writing**
 
@@ -79,7 +102,20 @@ then follow [Installing](docs/installing.md) step by step.
 - Visitor statistics without cookies, kept on your own server.
 - Logo, colours, fonts, home page layout and footer, with a live preview.
 
-## Documentation
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/showcase/page-dark.png" alt="A page in dark mode, with a code block and a danger box"><p align="center"><sub><b>Pages in dark mode</b></sub></p></td>
+    <td width="50%"><img src="docs/images/showcase/editor.png" alt="The block editor, with a feature image above the title"><p align="center"><sub><b>The block editor</b></sub></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/showcase/dashboard.png" alt="The dashboard with visitors, page views, a chart and a world map"><p align="center"><sub><b>Visitor statistics, without cookies</b></sub></p></td>
+    <td width="50%"><img src="docs/images/showcase/appearance.png" alt="The Appearance screen with a live preview"><p align="center"><sub><b>Appearance, with a live preview</b></sub></p></td>
+  </tr>
+</table>
+
+## 📚 Documentation
 
 | For people running a site                                 |                                                           |
 | --------------------------------------------------------- | --------------------------------------------------------- |
@@ -101,7 +137,7 @@ then follow [Installing](docs/installing.md) step by step.
 For contributors: [Contributing](CONTRIBUTING.md), [Architecture](docs/dev/architecture.md),
 [Local setup](docs/dev/local-setup.md), [Making a release](docs/dev/releasing.md).
 
-## The `pagelet` command
+## 🧰 The `pagelet` command
 
 Everything on the server is one command away. Run `sudo pagelet help` for the list.
 
@@ -115,7 +151,7 @@ sudo pagelet reset-password <email>
 sudo pagelet domain <domain>   Move the site to another domain.
 ```
 
-## Roadmap
+## 🗺️ Roadmap
 
 These are planned but not in 0.1.0:
 
@@ -132,7 +168,7 @@ These are planned but not in 0.1.0:
 - **Comments and reader feedback** on pages.
 - **More blocks** such as diagrams and embedded files.
 
-## License
+## 📄 License
 
 [MIT](LICENSE). Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).

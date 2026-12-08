@@ -13,6 +13,4 @@ tests
 *.log
 .env
 .env.*
-PLAN.md
-PROJECT_PROMPT.md
 geoip

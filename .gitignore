@@ -10,3 +10,8 @@
 *.log
 .DS_Store
 /geoip/
+
+# Private planning notes
+PLAN.md
+PROJECT_PROMPT.md
+/.preview/

@@ -3,6 +3,4 @@
 /data/
 /backups/
 package-lock.json
-PROJECT_PROMPT.md
-PLAN.md
 src/modules/stats/world-map.data.ts

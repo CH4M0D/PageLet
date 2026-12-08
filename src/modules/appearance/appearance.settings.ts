@@ -17,7 +17,7 @@ export const accentColor = defineSetting('appearance.accent', hexColor, DEFAULT_
 
 export const defaultTheme = defineSetting<Theme>('appearance.theme', z.enum(THEMES), 'system');
 
-/** Bundled font pairings (PLAN.md 5.3). Each has a stylesheet fonts-<id>.css. */
+/** Bundled font pairings. Each has a stylesheet fonts-<id>.css. */
 export const FONT_PAIRINGS = ['hyperlegible', 'plex', 'classic', 'system'] as const;
 export type FontPairing = (typeof FONT_PAIRINGS)[number];
 export const fontPairing = defineSetting<FontPairing>(
