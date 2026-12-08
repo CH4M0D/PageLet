@@ -21,6 +21,8 @@ ARG DOCSITE_VERSION=""
 RUN if [ -n "$DOCSITE_VERSION" ]; then npm pkg set version="$DOCSITE_VERSION"; fi \
   && npm run build \
   && npm prune --omit=dev --no-audit --no-fund
+# Visitor countries for the Statistics screen (DB-IP Lite, CC BY 4.0).
+RUN node scripts/fetch-geoip.mjs
 
 # --- Run --------------------------------------------------------------------
 FROM ${NODE_IMAGE}
@@ -38,6 +40,7 @@ RUN mkdir -p /data /backups && chown node:node /data /backups
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+COPY --from=build /app/geoip ./geoip
 COPY deploy ./deploy
 COPY cli ./cli
 

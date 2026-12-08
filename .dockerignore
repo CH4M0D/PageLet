@@ -15,3 +15,4 @@ tests
 .env.*
 PLAN.md
 PROJECT_PROMPT.md
+geoip

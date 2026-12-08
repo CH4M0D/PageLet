@@ -12,6 +12,8 @@ import { SEARCH_QUERY_MAX, type SearchService } from '../modules/search/search.s
 import type { SettingsService } from '../modules/settings/settings.service.js';
 import { hideFromSearchEngines } from '../modules/settings/seo.settings.js';
 import { siteDescription } from '../modules/settings/site.settings.js';
+import { hitOf } from '../modules/stats/stats.hooks.js';
+import type { StatsService } from '../modules/stats/stats.service.js';
 import type { TagsService } from '../modules/tags/tags.service.js';
 import { notFound } from '../shared/errors.js';
 import { pageHref, type PublicService, type Reader } from './public.service.js';
@@ -42,6 +44,7 @@ export function publicRoutes(deps: {
   search: SearchService;
   tags: TagsService;
   settings: SettingsService;
+  stats: StatsService;
 }): FastifyPluginAsync {
   const site = deps.publicSite;
 
@@ -51,7 +54,10 @@ export function publicRoutes(deps: {
       if (deps.settings.get(hideFromSearchEngines)) reply.header('x-robots-tag', 'noindex');
     });
 
-    app.get('/', async (request, reply) => {
+    // { stats: true }: a page people read, counted in the visitor statistics.
+    const page = { config: { stats: true } };
+
+    app.get('/', page, async (request, reply) => {
       const reader = readerOf(request);
       setCaching(request, reply);
       return reply.view('web/home.eta', {
@@ -63,16 +69,18 @@ export function publicRoutes(deps: {
     });
 
     // The full results page; works without JavaScript.
-    app.get('/search', async (request, reply) => {
+    app.get('/search', page, async (request, reply) => {
       const reader = readerOf(request);
       const { q } = searchQuery.parse(request.query);
       const query = q.trim().slice(0, SEARCH_QUERY_MAX);
+      const results = query ? deps.search.search(reader, query) : [];
+      if (query && !request.auth) deps.stats.search(hitOf(request), query, results.length);
       setCaching(request, reply);
       return reply.view('web/search.eta', {
         spaces: site.spaces(reader),
         currentSpace: null,
         query,
-        results: query ? deps.search.search(reader, query) : [],
+        results,
       });
     });
 
@@ -82,12 +90,15 @@ export function publicRoutes(deps: {
       { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } },
       async (request, reply) => {
         const { q } = searchQuery.parse(request.query);
+        const results = deps.search.search(readerOf(request), q, QUICK_RESULTS);
+        // Counted once the reader stops typing (see StatsService.search).
+        if (!request.auth) deps.stats.search(hitOf(request), q, results.length);
         setCaching(request, reply);
-        return { results: deps.search.search(readerOf(request), q, QUICK_RESULTS) };
+        return { results };
       },
     );
 
-    app.get('/tags/:tag', async (request, reply) => {
+    app.get('/tags/:tag', page, async (request, reply) => {
       const { tag: slug } = request.params as { tag: string };
       const reader = readerOf(request);
       const view = deps.tags.publicTag(reader, slug);
@@ -100,7 +111,7 @@ export function publicRoutes(deps: {
       });
     });
 
-    app.get('/:space', async (request, reply) => {
+    app.get('/:space', page, async (request, reply) => {
       const { space: slug } = request.params as { space: string };
       const view = site.space(readerOf(request), slug);
       if (!view) throw notFound();
@@ -113,7 +124,7 @@ export function publicRoutes(deps: {
       });
     });
 
-    app.get('/:space/*', async (request, reply) => {
+    app.get('/:space/*', page, async (request, reply) => {
       const params = request.params as { space: string; '*': string };
       const slugs = params['*'].split('/').filter(Boolean);
       const reader = readerOf(request);

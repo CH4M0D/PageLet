@@ -22,6 +22,13 @@ export const TEST_SETUP_TOKEN = 'test-setup-token-0123456789';
 export const TEST_ORIGIN = 'http://localhost:80';
 export const START_TIME = Date.UTC(2026, 0, 15, 12, 0, 0);
 
+/** Visitor countries in tests, by IP address (documentation ranges, RFC 5737). */
+export const TEST_COUNTRIES: Readonly<Record<string, string>> = {
+  '203.0.113.1': 'DE',
+  '203.0.113.2': 'DE',
+  '198.51.100.1': 'JP',
+};
+
 export function testConfig(overrides: NodeJS.ProcessEnv = {}): Config {
   return loadConfig({
     NODE_ENV: 'test',
@@ -148,6 +155,7 @@ export async function createTestApp(
     db,
     clock,
     webFetch: fakeFetch(web, webRequests),
+    countryLookup: (ip) => TEST_COUNTRIES[ip],
     requestRestart: () => {
       restarts.count += 1;
     },

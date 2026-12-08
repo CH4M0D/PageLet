@@ -40,6 +40,10 @@ import type { SystemService } from '../modules/system/system.service.js';
 import type { UpdatesService } from '../modules/system/updates.js';
 import type { Clock } from '../shared/time.js';
 import type { PublicService } from '../web/public.service.js';
+import { can } from '../modules/auth/permissions.js';
+import { statsRoutes, titlesFrom } from '../modules/stats/stats.routes.js';
+import { liveView } from '../modules/stats/stats.view.js';
+import type { StatsService } from '../modules/stats/stats.service.js';
 import type { DashboardService } from './dashboard.service.js';
 
 export interface AdminDeps {
@@ -62,6 +66,7 @@ export interface AdminDeps {
   system: SystemService;
   siteExporter: SiteExporter;
   siteImporter: SiteImporter;
+  stats: StatsService;
   dataDir: string;
   requestRestart: (() => void) | undefined;
   publicUrl: string | undefined;
@@ -77,13 +82,18 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
       reply.header('x-robots-tag', 'noindex');
     });
 
+    const titleOf = titlesFrom(deps.publicSite);
     app.get('/', async (request, reply) => {
       const { role } = currentUser(request);
       const checklist = deps.dashboard.checklist(role);
+      const showStats = can(role, 'stats.view') && deps.stats.enabled() && reply.locals;
       return reply.view('admin/dashboard.eta', {
         notices: deps.dashboard.notices(role),
         checklist,
         doneCount: checklist.filter((item) => item.done).length,
+        live: showStats
+          ? liveView(deps.stats.live(), { t: showStats.t, locale: showStats.lang, titleOf })
+          : null,
       });
     });
 
@@ -106,5 +116,6 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
     await app.register(backupsRoutes(deps));
     await app.register(systemAdminRoutes(deps));
     await app.register(portabilityRoutes(deps));
+    await app.register(statsRoutes(deps));
   };
 }

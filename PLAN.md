@@ -110,6 +110,30 @@ Changes made while building (Phase 8c/8d: image, compose, installer, `docsite`):
 - Behind NAT (a VM, or a home server), the installer asks which address the site will be opened at (`--ip` to give it). `PUBLIC_URL` must match the browser's address, or every form is refused by the origin check.
 - The release workflow (on a `v*` tag) builds amd64 and arm64 images for GHCR and creates the GitHub Release. Pre-release tags such as `v0.1.0-rc.1` don't move `:latest`.
 
+Added after Phase 8 (asked for by the owner, not in the original spec): visitor statistics.
+The spec said "no tracking or analytics". The owner asked for statistics that comply with GDPR and the cookie rules and collect only what is needed. So they are counted on the server, store nothing on the reader's device, and need no cookie banner:
+- **What is counted:** page views of public pages (home, spaces, pages, tags, the search page), and addresses that answered "not found". Not counted: signed-in team members, bots (by user agent, or a request without `Accept-Language`), browser prefetches, and readers whose browser sends Do Not Track or Global Privacy Control.
+- **Unique visitors without cookies:** a hash of a daily random key + IP address + user agent. The key and the day's hashes are deleted the next day, so visits can't be linked across days or back to a person. IP addresses and user agents are never stored. A visitor is counted once per day; "visitors" over a week is the sum of the days.
+- **What is stored:** only counts per day (`stats_daily`: day, kind, key, count). There is nothing per visitor besides that day's hashes. Kept for 25 months.
+  - Per page view: the page's path (query strings dropped).
+  - Per visitor and day: their entry page, the source (the referring site's name, or `utm_source`/`ref`), country, device type (desktop, mobile, tablet), browser and operating system.
+  - Per search: the words searched (lowercased), and separately the searches that found nothing. Instant search counts only the query people stop at, not every keystroke.
+  - Per "not found": the path, and the page that linked to it.
+  - New keys per day and kind are capped (500), so junk requests can't fill the database.
+- **Country:** looked up in DB-IP's free "IP to Country Lite" database (CC BY 4.0, credited on the screen). It is bundled in the image, about 8 MB, refreshed with each release, and no outside service is asked.
+- **Screens:**
+  - **Statistics** (`/admin/stats`), for owners, admins and editors. Range: today, 7 days, 30 days, 12 months. Shows:
+    - visitors and page views, with the change from the previous period
+    - visitors over time
+    - a world map shaded by country, plus a table
+    - top pages, entry pages, sources, devices, browsers and systems
+    - site search terms, and searches with no results
+    - broken links
+  - **Live:** "visitors in the last 5 minutes" and the pages they are on, updated every 15 seconds.
+  - **Dashboard:** a summary card with live and today's numbers.
+- **Settings → Visitor statistics:** on by default. Turning it off stops counting and deletes all statistics. The Privacy text on the Settings screen follows the switch. docs/privacy.md gets a notice site owners can adapt.
+- Charts are server-rendered SVG (CSP-safe, no chart library). Colours are a single-hue ramp of the site's accent, and every chart has a table.
+
 `docsite` is still a placeholder for the project name, CLI command and image name.
 
 ---

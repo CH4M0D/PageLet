@@ -1,0 +1,89 @@
+<% layout('/layouts/admin', { title: it.t('stats.title') }) %>
+<h1><%= it.t('stats.title') %></h1>
+<p class="lead"><%= it.t('stats.intro') %></p>
+
+<% if (!it.enabled) { %>
+<p class="alert alert--info">
+  <%= it.t('stats.off') %>
+  <% if (it.canManage) { %><a href="/admin/settings#stats"><%= it.t('stats.offManage') %></a><% } %>
+</p>
+<% } else { const s = it.stats; %>
+
+<nav class="range-nav" aria-label="<%= it.t('stats.rangeLabel') %>">
+  <% s.ranges.forEach(function (range) { %>
+  <a class="range-nav__item" href="/admin/stats?range=<%= range.id %>"<% if (range.current) { %> aria-current="page"<% } %>><%= range.label %></a>
+  <% }) %>
+</nav>
+
+<section class="stats-live" aria-labelledby="live-title" data-stats-live="/admin/api/stats/live">
+  <div class="stats-live__head">
+    <h2 class="stats-live__title" id="live-title"><span class="stats-live__dot" aria-hidden="true"></span><%= it.t('stats.live.title') %></h2>
+    <p class="stats-live__count" data-live-count><%= it.live.visitorsText %></p>
+  </div>
+  <p class="stats-live__hint muted"><%= it.t('stats.live.hint') %></p>
+  <ul class="stats-live__pages" data-live-pages aria-label="<%= it.t('stats.live.pages') %>">
+    <% it.live.pages.forEach(function (page) { %>
+    <li><a href="<%= page.path %>"><%= page.title %></a> <span class="muted"><%= page.count %></span></li>
+    <% }) %>
+  </ul>
+  <p class="muted" data-live-none<% if (it.live.pages.length > 0) { %> hidden<% } %>><%= it.t('stats.live.none') %></p>
+</section>
+
+<div class="tiles">
+  <% s.tiles.forEach(function (tile) { %>
+  <div class="tile">
+    <p class="tile__label"><%= tile.label %></p>
+    <p class="tile__value"><%= tile.value %></p>
+    <% if (tile.delta) { %><p class="tile__delta tile__delta--<%= tile.trend %>"><span aria-hidden="true"><%= tile.trend === 'up' ? '↑' : tile.trend === 'down' ? '↓' : '→' %></span> <%= tile.delta %></p><% } %>
+  </div>
+  <% }) %>
+</div>
+<p class="field__hint"><%= it.t('stats.visitorsHint') %></p>
+
+<% if (!s.hasData) { %>
+<p class="alert alert--info"><%= it.t('stats.noData') %></p>
+<% } %>
+
+<section class="panel" aria-labelledby="chart-title">
+  <h2 id="chart-title"><%= s.chartTitle %></h2>
+  <figure class="chart-figure" data-chart><%~ s.chartSvg %></figure>
+  <details class="chart-table">
+    <summary><%= it.t('stats.chart.table') %></summary>
+    <table class="data-table">
+      <thead><tr><th scope="col"><%= it.t('stats.chart.when') %></th><th scope="col"><%= it.t('stats.chart.visitors') %></th><th scope="col"><%= it.t('stats.chart.views') %></th></tr></thead>
+      <tbody>
+        <% s.table.forEach(function (row) { %>
+        <tr><th scope="row"><%= row.label %></th><td><%= row.visitors %></td><td><%= row.views %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </details>
+</section>
+
+<section class="panel" aria-labelledby="map-title">
+  <h2 id="map-title"><%= it.t('stats.map.title') %></h2>
+  <figure class="map-figure" data-chart><%~ s.mapSvg %></figure>
+  <div class="map-legend" aria-hidden="true">
+    <span class="map-legend__label"><%= it.t('stats.map.none') %></span>
+    <span class="map-legend__swatch map__land"></span>
+    <span class="map-legend__label map-legend__label--gap"><%= it.t('stats.map.fewer') %></span>
+    <% for (let level = 1; level <= s.levels; level++) { %><span class="map-legend__swatch map__land--<%= level %>"></span><% } %>
+    <span class="map-legend__label"><%= it.t('stats.map.more') %> (<%= s.mapMax %>)</span>
+  </div>
+  <h3 class="stats-subtitle"><%= it.t('stats.map.countries') %></h3>
+  <%~ include('/partials/meter-list', { rows: s.countries, empty: it.t('stats.empty') }) %>
+  <p class="stats-credit muted"><%= it.t('stats.map.credit') %> <a href="https://db-ip.com" rel="noopener noreferrer"><%= it.t('stats.map.creditName') %></a></p>
+</section>
+
+<div class="stats-lists">
+  <% s.lists.forEach(function (list) { %>
+  <section class="panel stats-lists__item" id="<%= list.id %>" aria-labelledby="<%= list.id %>-title">
+    <div class="panel__header">
+      <h2 id="<%= list.id %>-title"><%= list.title %></h2>
+      <% if (list.hint) { %><p class="panel__meta"><%= list.hint %></p><% } %>
+    </div>
+    <%~ include('/partials/meter-list', { rows: list.rows, empty: list.empty }) %>
+  </section>
+  <% }) %>
+</div>
+<% } %>

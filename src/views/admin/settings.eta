@@ -47,6 +47,19 @@
   </form>
 </section>
 
+<section class="panel" id="stats" aria-labelledby="stats-title">
+  <h2 id="stats-title"><%= it.t('settings.stats.title') %></h2>
+  <p class="muted"><%= it.t('settings.stats.intro') %></p>
+  <form class="form" method="post" action="/admin/settings/stats">
+    <%~ include('/partials/csrf', it) %>
+    <label class="checkbox">
+      <input type="checkbox" name="enabled"<% if (v.stats.enabled) { %> checked<% } %>>
+      <span><%= it.t('settings.stats.enabled') %><br><span class="field__hint"><%= it.t('settings.stats.enabledHint') %></span></span>
+    </label>
+    <div class="form__actions"><button class="button button--primary" type="submit"><%= it.t('common.save') %></button></div>
+  </form>
+</section>
+
 <section class="panel" id="uploads" aria-labelledby="uploads-title">
   <h2 id="uploads-title"><%= it.t('settings.uploads.title') %></h2>
   <form class="form" method="post" action="/admin/settings/uploads">
@@ -107,6 +120,6 @@
 
 <section class="panel" id="privacy" aria-labelledby="privacy-title">
   <h2 id="privacy-title"><%= it.t('settings.privacy.title') %></h2>
-  <p><%= it.t('settings.privacy.body') %></p>
+  <p><%= it.t(v.stats.enabled ? 'settings.privacy.bodyStats' : 'settings.privacy.body') %></p>
   <p class="muted"><%= it.t('settings.privacy.cookies') %></p>
 </section>

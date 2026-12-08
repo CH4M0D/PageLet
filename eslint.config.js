@@ -16,6 +16,8 @@ export default tseslint.config(
       'playwright-report/',
       'test-results/',
       'playwright/',
+      'geoip/',
+      'src/modules/stats/world-map.data.ts',
     ],
   },
   js.configs.recommended,

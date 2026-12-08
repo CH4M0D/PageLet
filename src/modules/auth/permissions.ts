@@ -19,6 +19,8 @@ const CAPABILITIES = {
   // Export and import of the whole site as a .zip.
   'site.transfer': ['owner', 'admin'],
   'system.view': ['owner'],
+  // Visitor statistics: everyone who works on the content.
+  'stats.view': ['owner', 'admin', 'editor'],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Capability = keyof typeof CAPABILITIES;

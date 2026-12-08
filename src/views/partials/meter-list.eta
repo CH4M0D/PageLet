@@ -1,0 +1,17 @@
+<%/* A ranked list: name, figure, and a bar for its share of the largest. it: { rows, empty } */%>
+<% if (it.rows.length === 0) { %>
+<p class="muted"><%= it.empty %></p>
+<% } else { %>
+<ol class="meter-list">
+  <% it.rows.forEach(function (row) { %>
+  <li class="meter-list__row">
+    <span class="meter-list__name">
+      <% if (row.href) { %><a href="<%= row.href %>"><%= row.label %></a><% } else { %><%= row.label %><% } %>
+      <% if (row.detail) { %><span class="meter-list__detail"><%= row.detail %></span><% } %>
+    </span>
+    <span class="meter-list__value"><%= row.value %></span>
+    <svg class="meter-list__bar" width="100%" height="8" aria-hidden="true" focusable="false"><rect class="meter-list__track" width="100%" height="8" rx="4"/><% if (row.bar > 0) { %><rect class="meter-list__fill" width="<%= row.bar %>%" height="8" rx="4"/><% } %></svg>
+  </li>
+  <% }) %>
+</ol>
+<% } %>

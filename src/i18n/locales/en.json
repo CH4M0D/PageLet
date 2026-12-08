@@ -155,7 +155,8 @@
       "appearance": "Appearance",
       "settings": "Settings",
       "backups": "Backups",
-      "system": "System"
+      "system": "System",
+      "stats": "Statistics"
     },
     "welcome": {
       "title": "Your site is ready",
@@ -181,6 +182,11 @@
         "backups": "Backups aren't working: the last one failed, or none has worked for two days.",
         "disk": "The server is almost out of disk space. The site may stop saving changes.",
         "open": "See details"
+      },
+      "stats": {
+        "title": "Visitors",
+        "today": "Today: {visitors} visitors, {views} page views",
+        "open": "Open statistics"
       }
     }
   },
@@ -854,7 +860,15 @@
     "privacy": {
       "title": "Privacy",
       "body": "This site has no tracking and no analytics built in. It doesn't load anything from other websites: fonts, scripts and images all come from your own server. Nothing about your readers is sent anywhere.",
-      "cookies": "Readers get no cookies. Signed-in people get one cookie to keep them signed in. A reader's light or dark choice is kept in their own browser."
+      "cookies": "Readers get no cookies. Signed-in people get one cookie to keep them signed in. A reader's light or dark choice is kept in their own browser.",
+      "bodyStats": "This site counts visitors on its own server, without cookies. Each visitor is recognised for one day only, by a code made from their IP address and browser that can't be turned back. IP addresses are never stored, and nothing is sent to other websites."
+    },
+    "stats": {
+      "title": "Visitor statistics",
+      "intro": "Counts visitors, pages, sources, countries and searches on this server, without cookies. IP addresses are never stored, so no cookie banner is needed.",
+      "enabled": "Count visitors",
+      "enabledHint": "Turning this off stops counting and deletes all statistics collected so far.",
+      "turnedOff": "Visitor statistics are off, and everything counted so far was deleted."
     }
   },
   "appearance": {
@@ -1107,5 +1121,103 @@
       "badImage": "{name} isn't an image docsite can use.",
       "tooLarge": "That file is too large. The limit is {max} GB."
     }
+  },
+  "stats": {
+    "title": "Statistics",
+    "intro": "Who reads your site, counted on your own server. No cookies, and no IP addresses stored.",
+    "off": "Visitor statistics are off, so nothing is being counted.",
+    "offManage": "Turn them on in Settings.",
+    "rangeLabel": "Period",
+    "ranges": {
+      "today": "Today",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "12m": "Last 12 months"
+    },
+    "previous": {
+      "today": "yesterday at this time",
+      "7d": "the 7 days before",
+      "30d": "the 30 days before",
+      "12m": "the 12 months before"
+    },
+    "delta": "{change} vs {period}",
+    "tiles": {
+      "visitors": "Visitors",
+      "views": "Page views",
+      "perVisitor": "Pages per visitor"
+    },
+    "visitorsHint": "Each visitor is counted once a day. Your team's own visits, bots and readers who ask not to be tracked are not counted.",
+    "live": {
+      "title": "Right now",
+      "count": {
+        "one": "{value} visitor",
+        "other": "{value} visitors"
+      },
+      "hint": "In the last 5 minutes. Updates every 15 seconds.",
+      "pages": "On these pages",
+      "none": "Nobody is reading right now."
+    },
+    "chart": {
+      "label": "Visitors over time",
+      "byHour": "Visitors by hour",
+      "byDay": "Visitors by day",
+      "byMonth": "Visitors by month",
+      "table": "Show as a table",
+      "when": "When",
+      "visitors": "Visitors",
+      "views": "Page views"
+    },
+    "visitorsCount": {
+      "one": "{value} visitor",
+      "other": "{value} visitors"
+    },
+    "viewsCount": {
+      "one": "{value} page view",
+      "other": "{value} page views"
+    },
+    "map": {
+      "title": "Where visitors are",
+      "label": "World map: visitors by country",
+      "fewer": "Fewer",
+      "more": "More",
+      "none": "None",
+      "countries": "Top countries",
+      "credit": "IP geolocation by",
+      "creditName": "DB-IP"
+    },
+    "lists": {
+      "pages": "Top pages",
+      "pagesHint": "Page views",
+      "entries": "Entry pages",
+      "entriesHint": "Where visitors started",
+      "sources": "Sources",
+      "sourcesHint": "Where visitors came from",
+      "devices": "Devices",
+      "browsers": "Browsers",
+      "systems": "Operating systems",
+      "searches": "Site searches",
+      "searchesHint": "What readers looked for on your site",
+      "searchesNone": "Searches with no results",
+      "searchesNoneHint": "Topics readers wanted but couldn't find",
+      "missing": "Broken links",
+      "missingHint": "Addresses that don't exist. Fix the link or add a redirect."
+    },
+    "devices": {
+      "desktop": "Desktop",
+      "mobile": "Mobile",
+      "tablet": "Tablet"
+    },
+    "home": "Home page",
+    "searchPage": "Search page",
+    "direct": "Direct or unknown",
+    "otherRows": "Other",
+    "unknownCountry": "Unknown",
+    "linkedFrom": "Linked from {page}",
+    "count": "Count",
+    "empty": "Nothing yet.",
+    "emptySearches": "No searches yet.",
+    "emptySearchesNone": "Every search found something.",
+    "emptyMissing": "No broken links.",
+    "noData": "No visitors in this period yet. Your own visits don't count while you're signed in: open the site in a private window to see it work."
   }
 }
