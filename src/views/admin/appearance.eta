@@ -176,6 +176,10 @@
           <% } %>
         </div>
       </fieldset>
+      <label class="checkbox">
+        <input type="checkbox" name="poweredBy"<% if (v.poweredBy) { %> checked<% } %>>
+        <span><%= it.t('appearance.footer.poweredBy') %></span>
+      </label>
     </section>
 
     <details class="panel advanced"<% if (v.customCss || it.errors.customCss) { %> open<% } %>>

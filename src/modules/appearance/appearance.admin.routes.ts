@@ -70,6 +70,7 @@ export function appearanceAdminRoutes(deps: {
       customCss: look.customCss,
     };
     if (look.showName) values.showName = 'on';
+    if (look.poweredBy) values.poweredBy = 'on';
     look.footerLinks.forEach((link, i) => {
       values[`linkLabel${String(i)}`] = link.label;
       values[`linkUrl${String(i)}`] = link.url;
@@ -247,6 +248,7 @@ export function appearanceAdminRoutes(deps: {
         theme: scheme || (draft.look.theme === 'system' ? '' : draft.look.theme),
         brand: { ...locals.brand, showName: draft.look.showName || !locals.brand.logo },
         footer: { text: draft.look.footerText, links: draft.look.footerLinks },
+        poweredBy: draft.look.poweredBy,
         homeLayout: draft.look.home,
         // Signed-in people get the admin link; visitors wouldn't.
         user: null,

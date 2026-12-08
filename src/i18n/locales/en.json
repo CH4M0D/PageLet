@@ -955,7 +955,8 @@
       "label": "Text",
       "url": "Address",
       "labelN": "Link {n} text",
-      "urlN": "Link {n} address"
+      "urlN": "Link {n} address",
+      "poweredBy": "Show \"Powered by PageLet\" at the bottom of every page"
     },
     "css": {
       "title": "Advanced: custom CSS",

@@ -38,6 +38,10 @@ export const appearanceForm = z
       .optional()
       .transform((value) => value === true || typeof value === 'string'),
     footerText: text(FOOTER_TEXT_MAX),
+    poweredBy: z
+      .union([z.string(), z.boolean()])
+      .optional()
+      .transform((value) => value === true || typeof value === 'string'),
     // Windows line endings count once, like the browser's own maxlength.
     customCss: z
       .string()
@@ -83,6 +87,7 @@ export const appearanceForm = z
         showName: form.showName,
         footerText: form.footerText,
         footerLinks,
+        poweredBy: form.poweredBy,
         customCss: form.customCss,
       },
     };

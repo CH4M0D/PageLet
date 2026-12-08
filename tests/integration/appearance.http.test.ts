@@ -21,6 +21,7 @@ const look = (overrides: Record<string, string> = {}): Record<string, string> =>
   home: 'overview',
   showName: 'on',
   footerText: '',
+  poweredBy: 'on',
   customCss: '',
   ...overrides,
 });
@@ -99,6 +100,7 @@ describe('the Appearance screen', () => {
     expect(home.body).toContain('<p class="site-footer__text">© 2026 Ada</p>');
     expect(home.body).toContain('<a href="https://github.com/example" rel="noopener">GitHub</a>');
     expect(home.body).toContain('<a href="mailto:ada@example.com">Email</a>');
+    expect(home.body).toContain('Powered by PageLet');
 
     const themeUrl = /href="(\/theme\.css\?v=[^"]+)"/.exec(home.body)?.[1] ?? '';
     const theme = await new TestClient(t.app).get(themeUrl);
@@ -273,5 +275,19 @@ describe('live preview', () => {
       csrf: null,
     });
     expect(response.statusCode).toBe(403);
+  });
+});
+
+describe('the powered-by line', () => {
+  it('can be turned off, and the form remembers it', async () => {
+    const fields = look();
+    delete fields.poweredBy;
+    expect((await browser.post('/admin/appearance', fields)).statusCode).toBe(303);
+    expect((await new TestClient(t.app).get('/')).body).not.toContain('Powered by PageLet');
+    expect((await browser.get('/admin/appearance')).body).toMatch(/name="poweredBy"(?! checked)>/);
+
+    await browser.post('/admin/appearance', look());
+    expect((await new TestClient(t.app).get('/')).body).toContain('Powered by PageLet');
+    expect((await browser.get('/admin/appearance')).body).toContain('name="poweredBy" checked');
   });
 });

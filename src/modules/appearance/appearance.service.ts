@@ -16,6 +16,7 @@ import { accentFor } from '../../shared/color.js';
 import { badRequest } from '../../shared/errors.js';
 import type { Actor, Theme } from '../../shared/types.js';
 import { assertCan } from '../auth/permissions.js';
+import { showPoweredBy } from '../settings/seo.settings.js';
 import type { SettingsService } from '../settings/settings.service.js';
 import {
   accentColor,
@@ -44,6 +45,8 @@ export interface Look {
   showName: boolean;
   footerText: string;
   footerLinks: FooterLink[];
+  /** The "Powered by PageLet" line in the footer. */
+  poweredBy: boolean;
   customCss: string;
 }
 
@@ -129,6 +132,7 @@ export function createAppearanceService(deps: {
     showName: settings.get(showSiteName),
     footerText: settings.get(footerText),
     footerLinks: settings.get(footerLinks),
+    poweredBy: settings.get(showPoweredBy),
     customCss: settings.get(customCss),
   });
 
@@ -169,6 +173,7 @@ export function createAppearanceService(deps: {
       settings.set(showSiteName, input.showName || settings.get(logoImage) === null);
       settings.set(footerText, input.footerText);
       settings.set(footerLinks, links);
+      settings.set(showPoweredBy, input.poweredBy);
       settings.set(customCss, input.customCss);
       cached = undefined;
     },
