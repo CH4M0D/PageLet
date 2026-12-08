@@ -35,6 +35,7 @@ const FLASH_KEYS = [
   'settings.saved',
   'settings.email.removed',
   'settings.stats.turnedOff',
+  'admin.dashboard.checklistClosed',
   'appearance.saved',
   'appearance.logoSaved',
   'appearance.logoRemoved',

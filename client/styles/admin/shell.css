@@ -217,3 +217,17 @@
   color: var(--c-muted);
   font-size: var(--fs-sm);
 }
+
+.panel__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.panel__actions form {
+  margin: 0;
+}
+
+.checklist-restore {
+  margin-block-start: var(--sp-5);
+}
