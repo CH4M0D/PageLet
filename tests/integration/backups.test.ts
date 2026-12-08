@@ -221,6 +221,50 @@ describe('restoring', () => {
     expect(restorePending(t.config.dataDir)).toBe(false);
   });
 
+  it('accepts a backup made before the project was renamed (docsite)', async () => {
+    const { mkdirSync } = await import('node:fs');
+    const dir = t.config.backupDir;
+    mkdirSync(dir, { recursive: true });
+    const manifest = path.join(t.config.dataDir, 'legacy.json');
+    const schema = (
+      t.db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get() as { v: number }
+    ).v;
+    writeFileSync(
+      manifest,
+      JSON.stringify({
+        format: 1,
+        app: 'docsite',
+        version: '0.1.0-rc.6',
+        schema,
+        kind: 'manual',
+        createdAt: 0,
+      }),
+    );
+    const dbCopy = path.join(t.config.dataDir, 'legacy-db.sqlite');
+    await t.db.backup(dbCopy);
+    const legacy = 'docsite-20261208-120000-manual.tar.gz';
+    await writeTarGz(path.join(dir, legacy), [
+      { name: 'backup.json', file: manifest },
+      { name: 'database.sqlite', file: dbCopy },
+    ]);
+
+    const list = await owner.get('/admin/backups');
+    expect(list.body).toContain(legacy);
+    expect((await owner.get(`/admin/backups/${legacy}/restore`)).statusCode).toBe(200);
+    const restore = await owner.post(`/admin/backups/${legacy}/restore`, { password: PASSWORD });
+    expect(restore.statusCode).toBe(200);
+    expect(restore.body).toContain('data-wait-restart');
+    expect(restorePending(t.config.dataDir)).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    // What the next start does: unpack it in place of the current data.
+    const result = await applyPendingRestore({
+      dataDir: t.config.dataDir,
+      backupDir: t.config.backupDir,
+      maxSchema: latestSchemaVersion(),
+      now: Date.now(),
+    });
+    expect(result).toMatchObject({ ok: true, filename: legacy });
+  });
   it('refuses a backup from a newer version, and crafted archives', async () => {
     const { mkdirSync } = await import('node:fs');
     const dir = t.config.backupDir;
