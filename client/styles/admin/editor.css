@@ -222,3 +222,36 @@
   margin-block-start: 0;
   font-size: var(--fs-h4);
 }
+
+/* ---------- Feature image: on the page background, never a checkerboard ---------- */
+.feature-image {
+  max-inline-size: var(--editor-measure);
+  margin-block-end: var(--sp-5);
+}
+
+/* Shaped and sized like the card it appears on. */
+.feature-image__frame {
+  max-inline-size: 24rem;
+  aspect-ratio: 16 / 10;
+  margin-block-end: var(--sp-3);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.feature-image__img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.feature-image__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.feature-image__actions .field__hint {
+  margin: 0;
+}

@@ -57,6 +57,7 @@ export interface MediaRepository {
   ): void;
   /** Pages whose published version uses this file. */
   publishedPageIds(filename: string): number[];
+  exists(filename: string): boolean;
 }
 
 const COLUMNS = `m.id, m.filename, m.original_name AS originalName, m.mime, m.size, m.width,
@@ -99,6 +100,9 @@ export function createMediaRepository(db: Db): MediaRepository {
        SELECT ?, id, ? FROM media WHERE filename = ?
        ON CONFLICT (page_id, media_id) DO UPDATE SET published = MAX(published, excluded.published)`,
     ),
+    exists: db.prepare<[string], { n: number }>(
+      'SELECT COUNT(*) AS n FROM media WHERE filename = ?',
+    ),
     publishedPages: db.prepare<[string], { pageId: number }>(
       `SELECT pm.page_id AS pageId FROM page_media pm JOIN media m ON m.id = pm.media_id
        WHERE m.filename = ? AND pm.published = 1`,
@@ -125,5 +129,6 @@ export function createMediaRepository(db: Db): MediaRepository {
       for (const filename of usage.draft) q.addUsage.run(pageId, 0, filename);
     },
     publishedPageIds: (filename) => q.publishedPages.all(filename).map((row) => row.pageId),
+    exists: (filename) => (q.exists.get(filename)?.n ?? 0) > 0,
   };
 }

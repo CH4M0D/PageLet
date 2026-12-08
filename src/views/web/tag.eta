@@ -1,13 +1,11 @@
 <% layout('/layouts/public', { title: it.t('public.tagTitle', { tag: it.tag.name }) }) %>
 <div class="home">
-  <h1><%= it.t('public.tagTitle', { tag: it.tag.name }) %></h1>
-  <ul class="link-list">
+  <header class="home__hero">
+    <h1><%= it.t('public.tagTitle', { tag: it.tag.name }) %></h1>
+  </header>
+  <ul class="cards" role="list">
     <% it.pages.forEach(function (page) { %>
-    <li>
-      <a class="link-list__title" href="<%= page.href %>"><%= page.title %></a>
-      <p class="link-list__meta"><%= page.space.title %></p>
-      <% if (page.description) { %><p class="link-list__text"><%= page.description %></p><% } %>
-    </li>
+    <li><%~ include('/partials/page-card', { page: page, level: 2, t: it.t }) %></li>
     <% }) %>
   </ul>
 </div>

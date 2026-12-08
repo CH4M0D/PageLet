@@ -15,7 +15,7 @@ import { AppError, forbidden } from '../../shared/errors.js';
 import { setFlash } from '../../shared/flash.js';
 import { fieldErrors, keepValues, type FieldErrors } from '../../shared/forms.js';
 import { readUploads } from '../../shared/uploads.js';
-import { pageHref, type PublicService } from '../../web/public.service.js';
+import { HOME_LATEST, pageHref, type PublicService } from '../../web/public.service.js';
 import { can } from '../auth/permissions.js';
 import { currentUser } from '../auth/session.js';
 import type { SettingsService } from '../settings/settings.service.js';
@@ -280,8 +280,8 @@ export function appearanceAdminRoutes(deps: {
       }
       return reply.view('web/home.eta', {
         ...common,
+        ...deps.publicSite.home(reader, HOME_LATEST),
         siteDescription: deps.settings.get(siteDescription),
-        latest: deps.publicSite.latest(reader, 8),
         currentSpace: null,
       });
     });

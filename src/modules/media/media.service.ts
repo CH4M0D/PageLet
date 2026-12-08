@@ -13,6 +13,7 @@ import type { Clock } from '../../shared/time.js';
 import type { Actor } from '../../shared/types.js';
 import { assertCan } from '../auth/permissions.js';
 import { processImage, type ProcessedImage } from './image-processor.js';
+import type { PageMediaUse } from '../pages/pages.service.js';
 import type { Media, MediaRepository, MediaUse } from './media.repository.js';
 import { MEDIA_FILENAME, thumbnailName, type MediaStorage } from './media.storage.js';
 
@@ -47,7 +48,8 @@ export interface MediaService {
   usedBy(id: number): MediaUse[];
   delete(actor: Actor, id: number): Promise<void>;
   /** For the pages service: records the images a page's draft and published version use. */
-  trackPage(pageId: number, docs: { draft: string | null; published: string | null }): void;
+  trackPage(pageId: number, use: PageMediaUse): void;
+  exists(filename: string): boolean;
   /** Pages whose published version shows this file (for deciding who may open it). */
   publishedPageIds(filename: string): number[];
 }
@@ -181,13 +183,16 @@ export function createMediaService(deps: {
       }
     },
 
-    trackPage(pageId, docs) {
+    trackPage(pageId, use) {
+      const withImage = (files: string[], image: string | null) =>
+        image && !files.includes(image) ? [...files, image] : files;
       repository.setPageUsage(pageId, {
-        draft: mediaFilenames([docs.draft]),
-        published: mediaFilenames([docs.published]),
+        draft: withImage(mediaFilenames([use.draft]), use.draftImage),
+        published: withImage(mediaFilenames([use.published]), use.publishedImage),
       });
     },
 
     publishedPageIds: (filename) => repository.publishedPageIds(filename),
+    exists: (filename) => repository.exists(filename),
   };
 }

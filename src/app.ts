@@ -190,9 +190,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     redirects,
     renderLabels: () => renderLabels(settings.get(siteLanguage)),
     highlight: serverHighlighter(),
-    trackMedia: (pageId, docs) => {
-      media.trackPage(pageId, docs);
+    trackMedia: (pageId, use) => {
+      media.trackPage(pageId, use);
     },
+    mediaExists: (filename) => media.exists(filename),
     clock,
   });
   const publicSite = createPublicService({
