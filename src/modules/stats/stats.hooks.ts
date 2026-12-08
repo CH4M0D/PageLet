@@ -7,7 +7,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { StatsService } from './stats.service.js';
-import { cleanPath, type Hit } from './visitor.js';
+import { cleanPath, isPagePath, type Hit } from './visitor.js';
 
 declare module 'fastify' {
   interface FastifyContextConfig {
@@ -15,9 +15,6 @@ declare module 'fastify' {
     stats?: boolean;
   }
 }
-
-/** Addresses that are never pages people read. */
-const NOT_PAGES = /^\/(admin|api|assets|media|setup|healthz|theme\.css|custom\.css)(\/|$)/;
 
 const header = (request: FastifyRequest, name: string): string => {
   const value = request.headers[name];
@@ -43,15 +40,25 @@ export function hitOf(request: FastifyRequest): Hit {
 const isHtml = (reply: FastifyReply): boolean =>
   String(reply.getHeader('content-type') ?? '').startsWith('text/html');
 
+/**
+ * A person opening a page, not the browser fetching an icon, image or
+ * script for one (those get the same "not found" page when missing).
+ */
+function isNavigation(request: FastifyRequest): boolean {
+  const destination = header(request, 'sec-fetch-dest');
+  if (destination) return destination === 'document';
+  return header(request, 'accept').includes('text/html');
+}
+
 export function registerStatsCollector(app: FastifyInstance, stats: StatsService): void {
   app.addHook('onResponse', async (request, reply) => {
     if (request.method !== 'GET' || request.auth) return;
     try {
       if (reply.statusCode === 200 && request.routeOptions.config.stats === true) {
         stats.pageView(hitOf(request));
-      } else if (reply.statusCode === 404 && isHtml(reply)) {
+      } else if (reply.statusCode === 404 && isHtml(reply) && isNavigation(request)) {
         const hit = hitOf(request);
-        if (!NOT_PAGES.test(hit.path)) stats.notFound(hit);
+        if (isPagePath(hit.path)) stats.notFound(hit);
       }
     } catch (error) {
       request.log.warn({ err: error }, 'visitor statistics: counting failed');
