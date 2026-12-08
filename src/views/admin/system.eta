@@ -44,7 +44,7 @@
   </div>
   <% } else if (it.lastCheck && it.lastCheck.error) { %>
   <p class="muted"><%= it.t('system.updates.failed', { reason: it.lastCheck.error }) %></p>
-  <% } else if (it.lastCheck) { %>
+  <% } else if (it.lastCheck && !(it.progress && it.progress.ok)) { %>
   <p class="alert alert--success"><%= it.t('system.updates.upToDate') %></p>
   <% } %>
   <% if (it.lastCheck) { %>
