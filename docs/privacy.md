@@ -1,6 +1,6 @@
 # Visitor statistics and privacy
 
-pagelet counts who reads your site so you can see what's useful and what's
+PageLet counts who reads your site so you can see what's useful and what's
 missing. It does this on your own server, without cookies, and without
 storing anyone's IP address. This page explains exactly what is counted, so
 you can describe it to your readers.
@@ -11,7 +11,7 @@ your readers live.
 
 ## What is counted
 
-For each day, pagelet keeps **counts**:
+For each day, PageLet keeps **counts**:
 
 - page views, per page address (without anything after a `?`)
 - visitors (each counted once that day)
@@ -28,7 +28,7 @@ of any one visitor's visits.
 
 ## How visitors are counted without cookies
 
-To count a visitor only once a day, pagelet makes a code from:
+To count a visitor only once a day, PageLet makes a code from:
 
 - a random key that changes every day,
 - the visitor's IP address, and
@@ -40,7 +40,7 @@ when the day ends. After that, nobody (you included) can tell whether two
 visits on different days came from the same person.
 
 The country is looked up on your server, in a database that comes with
-pagelet ([DB-IP](https://db-ip.com), CC BY 4.0). Nothing about your readers
+PageLet ([DB-IP](https://db-ip.com), CC BY 4.0). Nothing about your readers
 is sent to another company.
 
 ## Who is not counted
@@ -54,7 +54,7 @@ is sent to another company.
 
 Cookie banners are needed when a site stores or reads something on the
 reader's device that isn't strictly needed (EU ePrivacy rules), or tracks
-people across sites or over time. pagelet's statistics do neither: readers
+people across sites or over time. PageLet's statistics do neither: readers
 get no cookies, and nothing is kept on their device. Signed-in team members
 get one cookie that keeps them signed in, which is strictly necessary.
 
