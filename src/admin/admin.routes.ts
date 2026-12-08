@@ -45,6 +45,7 @@ import { can } from '../modules/auth/permissions.js';
 import { rangeQuery, statsRoutes, titlesFrom } from '../modules/stats/stats.routes.js';
 import { buildStatsView, liveView } from '../modules/stats/stats.view.js';
 import type { StatsService } from '../modules/stats/stats.service.js';
+import { setFlash } from '../shared/flash.js';
 import type { DashboardService } from './dashboard.service.js';
 
 export interface AdminDeps {
@@ -87,7 +88,7 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
     const titleOf = titlesFrom(deps.publicSite);
     // The landing page: notices, then the visitor statistics as tiles.
     app.get('/', async (request, reply) => {
-      const { role } = currentUser(request);
+      const { id, role } = currentUser(request);
       const checklist = deps.dashboard.checklist(role);
       const locals = can(role, 'stats.view') && deps.stats.enabled() ? reply.locals : undefined;
       const { range } = rangeQuery.parse(request.query);
@@ -96,9 +97,18 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
         notices: deps.dashboard.notices(role),
         checklist,
         doneCount: checklist.filter((item) => item.done).length,
+        checklistHidden: deps.dashboard.checklistHidden(id),
         stats: view ? buildStatsView(deps.stats.report(range), view) : null,
         live: view ? liveView(deps.stats.live(), view) : null,
       });
+    });
+
+    // Close or reopen "Getting started", for this person only.
+    app.post('/checklist', async (request, reply) => {
+      const hide = (request.body as Record<string, unknown> | undefined)?.hidden === '1';
+      deps.dashboard.setChecklistHidden(currentUser(request).id, hide);
+      if (hide) setFlash(reply, 'admin.dashboard.checklistClosed');
+      return reply.redirect(hide ? '/admin' : '/admin#checklist-title', 303);
     });
 
     app.get('/welcome', async (request, reply) =>

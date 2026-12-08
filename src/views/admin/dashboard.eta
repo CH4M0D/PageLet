@@ -16,11 +16,18 @@
   const checklistFirst = !it.stats || !it.stats.hasData;
   const checklist = function () {
 %>
-<% if (it.doneCount < it.checklist.length) { %>
+<% if (it.doneCount < it.checklist.length && !it.checklistHidden) { %>
 <section class="panel" aria-labelledby="checklist-title">
   <div class="panel__header">
     <h2 id="checklist-title"><%= it.t('admin.dashboard.checklistTitle') %></h2>
-    <p class="panel__meta"><%= it.t('admin.dashboard.checklistProgress', { done: it.doneCount, total: it.checklist.length }) %></p>
+    <div class="panel__actions">
+      <p class="panel__meta"><%= it.t('admin.dashboard.checklistProgress', { done: it.doneCount, total: it.checklist.length }) %></p>
+      <form method="post" action="/admin/checklist">
+        <%~ include('/partials/csrf', it) %>
+        <input type="hidden" name="hidden" value="1">
+        <button class="button button--small button--icon" type="submit" title="<%= it.t('admin.dashboard.checklistHide') %>" aria-label="<%= it.t('admin.dashboard.checklistHide') %>">×</button>
+      </form>
+    </div>
   </div>
   <%~ include('/partials/checklist', it) %>
 </section>
@@ -31,3 +38,10 @@
 <%~ include('/partials/stats-board', { t: it.t, s: it.stats, live: it.live, compact: true, base: '/admin' }) %>
 <% } %>
 <% if (!checklistFirst) checklist(); %>
+<% if (it.doneCount < it.checklist.length && it.checklistHidden) { %>
+<form class="checklist-restore" method="post" action="/admin/checklist">
+  <%~ include('/partials/csrf', it) %>
+  <input type="hidden" name="hidden" value="0">
+  <button class="button button--small" type="submit"><%= it.t('admin.dashboard.checklistShow', { done: it.doneCount, total: it.checklist.length }) %></button>
+</form>
+<% } %>

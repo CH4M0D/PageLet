@@ -38,6 +38,9 @@ export interface SystemSignals {
 
 export interface DashboardService {
   checklist(role: Role): ChecklistItem[];
+  /** This person closed the checklist (they can open it again). */
+  checklistHidden(userId: number): boolean;
+  setChecklistHidden(userId: number, hidden: boolean): void;
   notices(role: Role): Notice[];
 }
 
@@ -47,6 +50,11 @@ export function createDashboardService(deps: {
   notices: () => SystemSignals;
 }): DashboardService {
   return {
+    checklistHidden: (userId) => deps.repository.checklistHidden(userId),
+    setChecklistHidden(userId, hidden) {
+      deps.repository.setChecklistHidden(userId, hidden);
+    },
+
     notices(role) {
       const signals = deps.notices();
       const list: Notice[] = [];

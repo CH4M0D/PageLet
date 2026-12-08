@@ -187,7 +187,10 @@
         "title": "Visitors",
         "today": "Today: {visitors} visitors, {views} page views",
         "open": "Open statistics"
-      }
+      },
+      "checklistClosed": "Getting started is hidden. You can bring it back at the bottom of this page.",
+      "checklistHide": "Hide getting started",
+      "checklistShow": "Show getting started ({done} of {total} done)"
     }
   },
   "spaces": {
