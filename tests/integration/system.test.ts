@@ -180,7 +180,9 @@ describe('"Update now"', () => {
 
     serverReports({ state: 'done', step: 'updated', to: '9.9.9' });
     expect(await progress()).toEqual({ busy: false, ok: true, text: 'Updated to docsite 9.9.9.' });
-    expect((await owner.get('/admin/system')).body).toContain('Updated to docsite 9.9.9.');
+    const updated = (await owner.get('/admin/system')).body;
+    expect(updated).toContain('Updated to docsite 9.9.9.');
+    expect(updated).not.toContain('You have the newest version.');
 
     serverReports({ state: 'failed', step: 'rolled-back', to: '9.9.9' });
     expect((await progress()).text).toBe(

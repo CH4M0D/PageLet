@@ -141,6 +141,10 @@ input[type='checkbox'] {
   margin: 0;
 }
 
+.alert + .alert {
+  margin-block-start: var(--sp-3);
+}
+
 .alert--danger {
   color: var(--c-text);
   border-color: var(--c-danger);

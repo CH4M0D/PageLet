@@ -1085,7 +1085,7 @@
       "passwordHint": "Updating replaces the running version, so it asks for your password first.",
       "submit": "Update to {version} now",
       "orServer": "You can also update on the server with",
-      "notReady": "To update from here next time, run the command above once. After that, an \"Update now\" button appears here.",
+      "notReady": "To update from here instead, run this once on the server: sudo docsite install-updater. After that, an \"Update now\" button appears here.",
       "keepOpen": "This takes a few minutes. The site restarts near the end, and this page reloads when it's done.",
       "wrongPassword": "That password isn't right.",
       "unavailable": "There's no update to install from here right now. Check again, or run sudo docsite update on the server.",
