@@ -147,6 +147,23 @@ describe('counting', () => {
     expect(counts('views')).toEqual({});
   });
 
+  it('ignores what browsers fetch by themselves, and admin pages as the source', async () => {
+    const login = { referer: 'http://localhost:80/admin/login' };
+    // The tab icon, asked for by the browser while the sign-in page is open.
+    await read('/favicon.ico', {
+      headers: { ...login, accept: 'image/avif,image/webp,*/*', 'sec-fetch-dest': 'image' },
+    });
+    await read('/favicon.ico', { headers: login });
+    await read('/apple-touch-icon-precomposed.png');
+    // An image or script that is missing is not a broken page link.
+    await read('/guides/diagram.png', { headers: { 'sec-fetch-dest': 'image' } });
+    await read('/guides/old.js', { headers: { accept: '*/*' } });
+    // A real missing page opened from the admin counts, without the admin as its source.
+    await read('/guides/gone', { headers: { ...login, 'sec-fetch-dest': 'document' } });
+    expect(counts('missing')).toEqual({ '/guides/gone': 1 });
+    expect(counts('missing-from')).toEqual({});
+  });
+
   it('counts the words a reader stops at, not every keystroke', async () => {
     for (const q of ['i', 'in', 'ins', 'inst', 'install']) await read(`/api/search?q=${q}`);
     await read('/search?q=install');

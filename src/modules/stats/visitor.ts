@@ -139,11 +139,24 @@ function hostOf(url: string): string | undefined {
 }
 
 /** The path of a link from this same site, for "linked from" on broken links. */
+/**
+ * Addresses that are never pages people read: the admin, files, and what
+ * browsers ask for by themselves (tab icons).
+ */
+const NOT_PAGES =
+  /^\/(admin|api|assets|media|setup|healthz|theme\.css|custom\.css|favicon\.ico|apple-touch-icon[\w-]*\.png)(\/|$)/;
+
+export function isPagePath(path: string): boolean {
+  return !NOT_PAGES.test(path);
+}
+
+/** The page of this site a reader came from; not the admin or sign-in pages. */
 export function internalReferrer(hit: Pick<Hit, 'referer' | 'host'>): string | undefined {
   try {
     const url = new URL(hit.referer);
     if (url.hostname.toLowerCase() !== hostnameOf(hit.host)) return undefined;
-    return cleanPath(url.pathname);
+    const path = cleanPath(url.pathname);
+    return isPagePath(path) ? path : undefined;
   } catch {
     return undefined;
   }
