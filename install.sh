@@ -294,7 +294,8 @@ check_ports() {
 }
 
 check_internet() {
-  curl -fsS --max-time 15 -o /dev/null https://api.github.com 2>/dev/null ||
+  # Any HTTP answer will do: GitHub can say 403 when it rate-limits an address.
+  curl -sS --max-time 15 -o /dev/null https://api.github.com 2>/dev/null ||
     die "This server can't reach the internet (api.github.com didn't answer)." \
       "PageLet needs to download itself and Docker." \
       "To fix it: check the server's network settings or firewall at your hosting provider, then run the installer again."
