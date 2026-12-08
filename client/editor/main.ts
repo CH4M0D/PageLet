@@ -1,5 +1,5 @@
 /**
- * The page editor: title, description and block content, autosaved as a
+ * The page editor: feature image, title, description and block content, autosaved as a
  * draft. Publishing makes the saved draft what readers see.
  *
  * The server renders everything the editor needs into data-* attributes on
@@ -225,10 +225,43 @@ function start(root: HTMLElement): void {
   formatBar.attach(editor);
   attachBlockBar($('[data-block-bar]', HTMLElement), editor, label);
 
+  // The feature image: the address of an uploaded file, or null.
+  const featureBox = $('[data-feature-image]', HTMLElement);
+  const featureFrame = $('[data-feature-image-frame]', HTMLElement);
+  const featureImg = $('[data-feature-image-img]', HTMLImageElement);
+  const featureChoose = $('[data-feature-image-choose]', HTMLButtonElement);
+  const featureRemove = $('[data-feature-image-remove]', HTMLButtonElement);
+  $('[data-feature-image-actions]', HTMLElement).hidden = false;
+  const initialImage = featureBox.dataset.src ?? '';
+  let featureImage: string | null = initialImage === '' ? null : initialImage;
+  const showFeatureImage = (): void => {
+    featureFrame.hidden = featureImage === null;
+    featureRemove.hidden = featureImage === null;
+    if (featureImage) featureImg.src = featureImage;
+    else featureImg.removeAttribute('src');
+    featureChoose.textContent =
+      (featureImage ? featureChoose.dataset.labelChange : featureChoose.dataset.labelAdd) ?? '';
+  };
+  featureChoose.addEventListener('click', () => {
+    void picker.choose().then((media) => {
+      if (!media) return;
+      featureImage = media.url;
+      showFeatureImage();
+      changed();
+    });
+  });
+  featureRemove.addEventListener('click', () => {
+    featureImage = null;
+    showFeatureImage();
+    changed();
+    featureChoose.focus();
+  });
+
   const draft = () => ({
     title: title.value,
     description: description.value,
     doc: editor.getJSON(),
+    image: featureImage,
   });
   // What the server has. The editor tidies the stored document as it starts
   // (an empty page gets its first empty line, for one); that alone must not
@@ -266,6 +299,8 @@ function start(root: HTMLElement): void {
         editor.setEditable(false);
         title.readOnly = true;
         description.readOnly = true;
+        featureChoose.disabled = true;
+        featureRemove.disabled = true;
         publishButton.disabled = true;
       }
     },

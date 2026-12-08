@@ -1,0 +1,30 @@
+<%
+  /* One page as a card: feature image (or a soft placeholder with its
+     section icon), first tag, title, description, then author and reading
+     time. The whole card is clickable through the title link.
+     Args: page (with href, space, image, tag, author, readingMinutes), level (2 or 3), t */
+  const p = it.page;
+  const h = 'h' + (it.level || 2);
+  const tagTone = p.tag ? (Array.from(p.tag).reduce(function (sum, ch) { return sum + ch.charCodeAt(0); }, 0) % 6) + 1 : 0;
+  const placeholder = p.space.icon || p.space.title.slice(0, 1).toUpperCase();
+%>
+<article class="card">
+  <div class="card__media<%= p.image ? '' : ' card__media--empty' %>">
+    <% if (p.image) { %>
+    <img src="/media/<%= p.image %>" alt="" loading="lazy" decoding="async">
+    <% } else { %>
+    <span class="card__placeholder" aria-hidden="true"><%= placeholder %></span>
+    <% } %>
+  </div>
+  <div class="card__body">
+    <% if (p.tag) { %><p class="card__tag card__tag--<%= tagTone %>"><%= p.tag %></p><% } %>
+    <<%= h %> class="card__title"><a class="card__link" href="<%= p.href %>"><%= p.title %></a></<%= h %>>
+    <% if (p.description) { %><p class="card__text"><%= p.description %></p><% } %>
+    <% if (p.author || p.readingMinutes) { %>
+    <div class="card__meta">
+      <% if (p.author) { %><span class="card__author"><span class="card__avatar" aria-hidden="true"><%= p.author.slice(0, 1).toUpperCase() %></span><span class="card__name"><%= p.author %></span></span><% } %>
+      <% if (p.readingMinutes) { %><span class="card__time"><%~ include('/partials/icon', { name: 'clock' }) %><%= it.t('time.readingMinutes', { count: p.readingMinutes }) %></span><% } %>
+    </div>
+    <% } %>
+  </div>
+</article>

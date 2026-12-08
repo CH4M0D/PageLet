@@ -1,0 +1,17 @@
+<%
+  /* One section (space) as a card. Args: space, pages (how many), level, t */
+  const s = it.space;
+  const h = 'h' + (it.level || 2);
+%>
+<article class="card card--space">
+  <div class="card__media card__media--empty">
+    <span class="card__placeholder" aria-hidden="true"><%= s.icon || s.title.slice(0, 1).toUpperCase() %></span>
+  </div>
+  <div class="card__body">
+    <<%= h %> class="card__title"><a class="card__link" href="/<%= s.slug %>"><%= s.title %></a></<%= h %>>
+    <% if (s.description) { %><p class="card__text"><%= s.description %></p><% } %>
+    <div class="card__meta">
+      <span><%= it.t('public.pageCount', { count: it.pages }) %></span>
+    </div>
+  </div>
+</article>

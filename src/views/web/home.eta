@@ -6,7 +6,10 @@
   const latestFirst = it.homeLayout === 'latest';
 %>
 <div class="home">
-  <h1><%= it.siteName %></h1>
+  <header class="home__hero">
+    <h1><%= it.siteName %></h1>
+    <% if (it.siteDescription) { %><p class="home__lead"><%= it.siteDescription %></p><% } %>
+  </header>
 
   <% if (it.spaces.length === 0) { %>
   <p class="muted"><%= it.t('public.emptySite') %></p>
@@ -17,14 +20,11 @@
   <% } %>
 
   <% if (it.spaces.length) { %>
-  <section aria-labelledby="browse-title">
+  <section class="home__section" aria-labelledby="browse-title">
     <h2 id="browse-title"><%= it.t('public.browse') %></h2>
-    <ul class="link-list">
-      <% it.spaces.forEach(function (space) { %>
-      <li>
-        <a class="link-list__title" href="/<%= space.slug %>"><% if (space.icon) { %><span aria-hidden="true"><%= space.icon %></span> <% } %><%= space.title %></a>
-        <% if (space.description) { %><p class="link-list__text"><%= space.description %></p><% } %>
-      </li>
+    <ul class="cards" role="list">
+      <% it.spaceCards.forEach(function (card) { %>
+      <li><%~ include('/partials/space-card', { space: card.space, pages: card.pages, level: 3, t: it.t }) %></li>
       <% }) %>
     </ul>
   </section>

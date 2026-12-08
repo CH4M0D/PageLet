@@ -42,6 +42,19 @@
   <p class="editor__message" role="alert" data-message hidden></p>
   <p class="flash editor__notice" role="status" data-notice hidden><span data-notice-text></span> <a href="<%= it.publicPath %>" data-notice-view hidden><%= it.t('editor.view') %></a></p>
 
+  <%/* The image on this page's card. Shown on the page background, never on a checkerboard, so a transparent PNG looks as it will on the site. */%>
+  <div class="feature-image" data-feature-image data-src="<%= it.page.featureImage ? '/media/' + it.page.featureImage : '' %>">
+    <div class="feature-image__frame" data-feature-image-frame<% if (!it.page.featureImage) { %> hidden<% } %>>
+      <img class="feature-image__img" alt="" data-feature-image-img<% if (it.page.featureImage) { %> src="/media/<%= it.page.featureImage %>"<% } %>>
+    </div>
+    <div class="feature-image__actions" hidden data-feature-image-actions>
+      <button class="button button--small" type="button" data-feature-image-choose
+        data-label-add="<%= it.t('editor.featureImage.add') %>" data-label-change="<%= it.t('editor.featureImage.change') %>"><%= it.t(it.page.featureImage ? 'editor.featureImage.change' : 'editor.featureImage.add') %></button>
+      <button class="button button--small" type="button" data-feature-image-remove<% if (!it.page.featureImage) { %> hidden<% } %>><%= it.t('editor.featureImage.remove') %></button>
+      <span class="field__hint"><%= it.t('editor.featureImage.hint') %></span>
+    </div>
+  </div>
+
   <label class="visually-hidden" for="editor-title"><%= it.t('editor.titleLabel') %></label>
   <textarea class="editor__title" id="editor-title" rows="1" maxlength="150" placeholder="<%= it.t('editor.titlePlaceholder') %>" data-title><%= it.page.title %></textarea>
   <label class="visually-hidden" for="editor-description"><%= it.t('editor.descriptionLabel') %></label>

@@ -28,6 +28,7 @@ import type {
   RevisionsRepository,
 } from '../revisions/revisions.repository.js';
 import type { SpacesRepository } from '../spaces/spaces.repository.js';
+import { MEDIA_SRC } from '../../content/media-refs.js';
 import { pageState } from './page-state.js';
 import type { Page, PageSummary, PagesRepository } from './pages.repository.js';
 import type { DraftInput, MoveInput, Nudge, PageMetaInput } from './pages.schemas.js';
@@ -88,9 +89,22 @@ export interface PagesServiceDeps {
    * Records which uploaded images a page uses (draft and published), so the
    * media library can warn before deleting one. Runs inside the save.
    */
-  trackMedia?: (pageId: number, docs: { draft: string | null; published: string | null }) => void;
+  trackMedia?: (pageId: number, docs: PageMediaUse) => void;
+  /** Whether an uploaded file with this name exists (feature images must). */
+  mediaExists?: (filename: string) => boolean;
   clock: Clock;
 }
+
+/** What a page uses, for the media library: its content and its feature image. */
+export interface PageMediaUse {
+  draft: string | null;
+  published: string | null;
+  draftImage: string | null;
+  publishedImage: string | null;
+}
+
+/** /media/<file> → <file>. */
+const imageFile = (src: string): string => MEDIA_SRC.exec(src)?.[1] ?? '';
 
 /** How far ahead a page can be scheduled: about two years. */
 export const SCHEDULE_MAX_AHEAD = 731 * DAY;
@@ -177,6 +191,7 @@ export function createPagesService(deps: PagesServiceDeps): PagesService {
         {
           title: page.title,
           description: page.description,
+          featureImage: page.featureImage,
           json,
           html: rendered.html,
           tocJson: JSON.stringify(rendered.toc),
@@ -198,7 +213,12 @@ export function createPagesService(deps: PagesServiceDeps): PagesService {
         now,
       );
       deps.revisions.prune(page.id);
-      deps.trackMedia?.(page.id, { draft: page.draftJson, published: json });
+      deps.trackMedia?.(page.id, {
+        draft: page.draftJson,
+        published: json,
+        draftImage: page.featureImage,
+        publishedImage: page.featureImage,
+      });
     })();
   };
 
@@ -239,14 +259,26 @@ export function createPagesService(deps: PagesServiceDeps): PagesService {
       // Versions must always move forward, even for two saves in the same millisecond.
       const version = Math.max(deps.clock(), page.draftUpdatedAt + 1);
       const json = JSON.stringify(parseDocument(input.doc));
+      let featureImage = page.featureImage;
+      if (input.image !== undefined) {
+        featureImage = input.image === null ? null : imageFile(input.image);
+        if (featureImage && deps.mediaExists && !deps.mediaExists(featureImage)) {
+          throw badRequest('pages.errors.imageMissing');
+        }
+      }
       db.transaction(() => {
         pages.saveDraft(
           id,
-          { title: input.title, description: input.description, json },
+          { title: input.title, description: input.description, json, featureImage },
           actor.id,
           version,
         );
-        deps.trackMedia?.(id, { draft: json, published: page.publishedJson });
+        deps.trackMedia?.(id, {
+          draft: json,
+          published: page.publishedJson,
+          draftImage: featureImage,
+          publishedImage: page.publishedFeatureImage,
+        });
       })();
       return version;
     },

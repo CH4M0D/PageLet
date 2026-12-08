@@ -16,9 +16,9 @@ import { hitOf } from '../modules/stats/stats.hooks.js';
 import type { StatsService } from '../modules/stats/stats.service.js';
 import type { TagsService } from '../modules/tags/tags.service.js';
 import { notFound } from '../shared/errors.js';
-import { pageHref, type PublicService, type Reader } from './public.service.js';
+import { flattenTree } from '../shared/tree.js';
+import { HOME_LATEST, pageHref, type PublicService, type Reader } from './public.service.js';
 
-const LATEST_COUNT = 8;
 /** Results in the Ctrl+K box; the full results page shows more. */
 const QUICK_RESULTS = 8;
 
@@ -61,9 +61,8 @@ export function publicRoutes(deps: {
       const reader = readerOf(request);
       setCaching(request, reply);
       return reply.view('web/home.eta', {
+        ...site.home(reader, HOME_LATEST),
         siteDescription: deps.settings.get(siteDescription),
-        spaces: site.spaces(reader),
-        latest: site.latest(reader, LATEST_COUNT),
         currentSpace: null,
       });
     });
@@ -116,8 +115,15 @@ export function publicRoutes(deps: {
       const view = site.space(readerOf(request), slug);
       if (!view) throw notFound();
       setCaching(request, reply);
+      // Every page of the section as a card, in the order of its tree.
+      const cards = flattenTree(view.tree).map((node) => ({
+        ...node,
+        space: view.space,
+        href: pageHref(view.space, node),
+      }));
       return reply.view('web/space.eta', {
         ...view,
+        cards,
         spaces: site.spaces(readerOf(request)),
         currentSpace: view.space,
         href: (node: { path: string[] }) => pageHref(view.space, node),

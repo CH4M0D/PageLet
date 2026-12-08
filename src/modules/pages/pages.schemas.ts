@@ -2,6 +2,7 @@
  * Validation for page forms and the page-tree API.
  */
 import { z } from 'zod';
+import { MEDIA_SRC } from '../../content/media-refs.js';
 import { SLUG_MAX, SLUG_PATTERN } from '../../shared/slug.js';
 
 const title = z.string().trim().min(1, 'validation.required').max(150, 'validation.tooLong');
@@ -48,6 +49,11 @@ export const draftBody = z.object({
   description: z.string().trim().max(300, 'validation.tooLong').default(''),
   // Required: a save without content must never blank the page.
   doc: z.record(z.string(), z.unknown()),
+  /**
+   * The feature image, as its address (/media/<file>); null removes it.
+   * Left out, the current one is kept.
+   */
+  image: z.string().regex(MEDIA_SRC).nullable().optional(),
   baseVersion: z.number().int().nonnegative().optional(),
 });
 

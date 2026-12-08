@@ -26,6 +26,9 @@ export interface PageSummary {
 export interface Page extends PageSummary {
   description: string;
   draftJson: string;
+  /** The draft's feature image: an uploaded file's name, or null. */
+  featureImage: string | null;
+  publishedFeatureImage: string | null;
   publishedTitle: string | null;
   publishedDescription: string | null;
   publishedHtml: string | null;
@@ -47,11 +50,19 @@ export interface VisiblePage {
   title: string;
   description: string;
   publishedAt: number;
+  /** The published feature image's file name, or null. */
+  image: string | null;
+  readingMinutes: number | null;
+  /** Who wrote the page (null once their account is gone). */
+  author: string | null;
+  /** The page's first tag, by name, for its card. */
+  tag: string | null;
 }
 
 export interface PublishedFields {
   title: string;
   description: string;
+  featureImage: string | null;
   json: string;
   html: string;
   tocJson: string;
@@ -64,7 +75,12 @@ const SUMMARY_COLUMNS = `p.id, p.space_id AS spaceId, p.parent_id AS parentId, p
 
 const VISIBLE_COLUMNS = `p.id, p.space_id AS spaceId, p.parent_id AS parentId, p.slug, p.position,
   p.published_title AS title, IFNULL(p.published_description, '') AS description,
-  MAX(p.published_at, IFNULL(p.publish_at, 0)) AS publishedAt`;
+  MAX(p.published_at, IFNULL(p.publish_at, 0)) AS publishedAt,
+  (SELECT m.filename FROM media m WHERE m.filename = p.published_feature_image) AS image,
+  p.reading_minutes AS readingMinutes,
+  (SELECT u.name FROM users u WHERE u.id = p.created_by) AS author,
+  (SELECT t.name FROM page_tags pt JOIN tags t ON t.id = pt.tag_id
+     WHERE pt.page_id = p.id ORDER BY t.name COLLATE NOCASE LIMIT 1) AS tag`;
 
 export interface PagesRepository {
   create(
@@ -83,7 +99,7 @@ export interface PagesRepository {
   ): void;
   saveDraft(
     id: number,
-    draft: { title: string; description: string; json: string },
+    draft: { title: string; description: string; json: string; featureImage: string | null },
     userId: number,
     now: number,
   ): void;
@@ -114,6 +130,7 @@ export function createPagesRepository(db: Db): PagesRepository {
     ),
     byId: db.prepare<[number], Page>(
       `SELECT ${SUMMARY_COLUMNS}, p.description, p.draft_json AS draftJson,
+         p.feature_image AS featureImage, p.published_feature_image AS publishedFeatureImage,
          p.published_title AS publishedTitle, p.published_description AS publishedDescription,
          p.published_html AS publishedHtml, p.published_json AS publishedJson, p.toc_json AS tocJson, p.reading_minutes AS readingMinutes,
          p.created_at AS createdAt, p.updated_at AS updatedAt
@@ -138,7 +155,7 @@ export function createPagesRepository(db: Db): PagesRepository {
     ),
     draft: db.prepare(
       `UPDATE pages SET title = @title, description = @description, draft_json = @json,
-         draft_updated_at = @now, updated_by = @userId, updated_at = @now
+         feature_image = @featureImage, draft_updated_at = @now, updated_by = @userId, updated_at = @now
        WHERE id = @id`,
     ),
     place: db.prepare(
@@ -147,7 +164,8 @@ export function createPagesRepository(db: Db): PagesRepository {
     position: db.prepare<[number, number]>('UPDATE pages SET position = ? WHERE id = ?'),
     publish: db.prepare(
       `UPDATE pages SET status = 'published', publish_at = @publishAt, published_title = @title,
-         published_description = @description, published_json = @json, published_html = @html,
+         published_description = @description, published_feature_image = @featureImage,
+         published_json = @json, published_html = @html,
          toc_json = @tocJson, plain_text = @plainText, reading_minutes = @readingMinutes,
          published_at = @now, updated_by = @userId, updated_at = @now
        WHERE id = @id`,

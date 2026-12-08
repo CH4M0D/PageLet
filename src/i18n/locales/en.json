@@ -299,7 +299,8 @@
       "moveIntoItself": "A page can't go inside itself or one of its own pages.",
       "alreadyLive": "This page is already live, so it can't be scheduled. Publish your changes now instead, or unpublish it first.",
       "scheduleInPast": "Choose a time in the future.",
-      "scheduleTooFar": "Choose a time within the next two years."
+      "scheduleTooFar": "Choose a time within the next two years.",
+      "imageMissing": "That image is no longer in the media library. Choose another one."
     },
     "publishNow": "Publish now",
     "cancelSchedule": "Cancel schedule",
@@ -489,6 +490,12 @@
       "open": "Open on {provider}",
       "unsupported": "That isn't a YouTube or Vimeo video link.",
       "failed": "Couldn't get the video's details. Check your connection and try again."
+    },
+    "featureImage": {
+      "add": "Add feature image",
+      "change": "Change image",
+      "remove": "Remove image",
+      "hint": "Shown on this page's card on the home page and in its space. PNGs keep their transparency."
     }
   },
   "content": {
@@ -554,7 +561,11 @@
       "search": "Try searching for it:",
       "home": "Or start from the home page."
     },
-    "footerLinks": "Footer links"
+    "footerLinks": "Footer links",
+    "pageCount": {
+      "one": "{count} page",
+      "other": "{count} pages"
+    }
   },
   "account": {
     "title": "Your account",

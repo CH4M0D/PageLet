@@ -43,6 +43,12 @@ export interface VisibleEntry extends VisiblePage {
   href: string;
 }
 
+export interface HomeView {
+  spaces: Space[];
+  spaceCards: { space: Space; pages: number }[];
+  latest: VisibleEntry[];
+}
+
 export interface PublicService {
   spaces(reader: Reader): Space[];
   /**
@@ -53,11 +59,19 @@ export interface PublicService {
   space(reader: Reader, slug: string): SpaceView | undefined;
   page(reader: Reader, spaceSlug: string, slugs: readonly string[]): PageView | undefined;
   latest(reader: Reader, limit: number): VisibleEntry[];
+  /** What the home page shows: the sections with their page counts, and the latest pages. */
+  home(reader: Reader, latestCount: number): HomeView;
   /** Whether the reader may see this page (published, readable space, no hidden parent). */
   canSee(reader: Reader, pageId: number): boolean;
   /** Where an old URL now lives, if it still points at a page the reader may see. */
   redirect(reader: Reader, path: string): string | undefined;
 }
+
+/** Page cards on the home page: three or four full rows on a wide screen. */
+export const HOME_LATEST = 12;
+
+const newestFirst = (entries: VisibleEntry[]): VisibleEntry[] =>
+  entries.sort((a, b) => b.publishedAt - a.publishedAt || b.id - a.id);
 
 export const pageHref = (space: Space, node: { path: readonly string[] }): string =>
   `/${[space.slug, ...node.path].join('/')}`;
@@ -132,9 +146,21 @@ export function createPublicService(deps: {
     },
 
     latest(reader, limit) {
-      return [...service.visible(reader).values()]
-        .sort((a, b) => b.publishedAt - a.publishedAt || b.id - a.id)
-        .slice(0, limit);
+      return newestFirst([...service.visible(reader).values()]).slice(0, limit);
+    },
+
+    home(reader, latestCount) {
+      const spaces = service.spaces(reader);
+      const entries = [...service.visible(reader).values()];
+      const counts = new Map<number, number>();
+      for (const entry of entries) {
+        counts.set(entry.space.id, (counts.get(entry.space.id) ?? 0) + 1);
+      }
+      return {
+        spaces,
+        spaceCards: spaces.map((space) => ({ space, pages: counts.get(space.id) ?? 0 })),
+        latest: newestFirst(entries).slice(0, latestCount),
+      };
     },
 
     canSee(reader, pageId) {

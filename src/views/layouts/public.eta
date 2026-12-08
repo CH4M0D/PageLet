@@ -1,10 +1,11 @@
 <%
-  /* The reader-facing layout: header with section tabs, search and theme
-     buttons; an optional page tree on the left (a drawer on phones); the
-     content; and an optional right rail with the table of contents.
+  /* The reader-facing layout: header with search and theme buttons; the
+     sections on the left, with the current one open to show its pages (a
+     drawer on phones); the content; and an optional right rail with the
+     table of contents.
      Args: title, description, spaces, currentSpace, tree, currentId, href,
      toc, ogType, noCanonical, noindex (this page only), preview (draft preview banner) */
-  const hasSidebar = it.currentSpace && it.tree;
+  const hasSidebar = it.spaces && it.spaces.length > 0;
   /* Only h2 and h3 are listed, and only when there are two or more.
      (No apostrophes in template comments: the Eta parser reads them as strings.) */
   const toc = (it.toc || []).filter(function (entry) { return entry.level <= 3; });
@@ -62,15 +63,6 @@
         <%~ include('/partials/logo', it) %>
         <% if (it.brand.showName || !it.brand.logo) { %><span><%= it.siteName %></span><% } %>
       </a>
-      <% if (it.spaces && it.spaces.length) { %>
-      <nav class="site-header__spaces" aria-label="<%= it.t('public.spacesLabel') %>">
-        <ul>
-          <% it.spaces.forEach(function (space) { %>
-          <li><a href="/<%= space.slug %>"<% if (it.currentSpace && it.currentSpace.id === space.id) { %> aria-current="true"<% } %>><% if (space.icon) { %><span aria-hidden="true"><%= space.icon %></span> <% } %><%= space.title %></a></li>
-          <% }) %>
-        </ul>
-      </nav>
-      <% } %>
       <div class="site-header__end">
         <a class="search-trigger" href="/search" data-search-open>
           <%~ include('/partials/icon', { name: 'search' }) %>
@@ -89,14 +81,24 @@
 
     <div class="site-body">
       <% if (hasSidebar) { %>
-      <nav class="sidebar" id="sidebar" aria-label="<%= it.t('public.sidebarLabel') %>" data-drawer>
+      <nav class="sidebar" id="sidebar" aria-label="<%= it.t('public.spacesLabel') %>" data-drawer>
         <div class="sidebar__top">
-          <p class="sidebar__space"><a href="/<%= it.currentSpace.slug %>"><%= it.currentSpace.title %></a></p>
+          <p class="sidebar__heading"><%= it.t('public.spacesLabel') %></p>
           <button class="icon-button sidebar__close" type="button" data-drawer-close hidden>
             <%~ include('/partials/icon', { name: 'close' }) %><span class="visually-hidden"><%= it.t('public.closeMenu') %></span>
           </button>
         </div>
-        <%~ include('/partials/public-tree', { nodes: it.tree, href: it.href, currentId: it.currentId }) %>
+        <ul class="sidebar__spaces">
+          <% it.spaces.forEach(function (space) {
+               const current = it.currentSpace && it.currentSpace.id === space.id; %>
+          <li class="sidebar__space<%= current ? ' sidebar__space--current' : '' %>">
+            <a class="sidebar__link" href="/<%= space.slug %>"<% if (current) { %> aria-current="<%= it.currentId ? 'true' : 'page' %>"<% } %>><span class="sidebar__icon" aria-hidden="true"><%= space.icon || space.title.slice(0, 1).toUpperCase() %></span><span><%= space.title %></span></a>
+            <% if (current && it.tree && it.tree.length) { %>
+            <%~ include('/partials/public-tree', { nodes: it.tree, href: it.href, currentId: it.currentId }) %>
+            <% } %>
+          </li>
+          <% }) %>
+        </ul>
       </nav>
       <div class="drawer-backdrop" data-drawer-backdrop hidden></div>
       <% } %>
