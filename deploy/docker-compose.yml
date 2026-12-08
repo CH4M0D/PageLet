@@ -20,6 +20,14 @@ services:
     image: ${PAGELET_IMAGE:-ghcr.io/ch4m0d/pagelet}:${PAGELET_VERSION:-latest}
     restart: unless-stopped
     init: true
+    # Hardening: the app only writes to /data and /backups, so everything
+    # else is read-only, it holds no Linux capabilities, and nothing in it
+    # can gain privileges.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     environment:
       APP_SECRET: ${APP_SECRET:?APP_SECRET is missing from .env}
       SETUP_TOKEN: ${SETUP_TOKEN:-}
@@ -41,6 +49,7 @@ services:
     profiles: [caddy]
     restart: unless-stopped
     depends_on: [app]
+    security_opt: [no-new-privileges:true]
     ports:
       - 80:80
       - 443:443

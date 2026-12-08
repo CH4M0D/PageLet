@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { API_RATE_LIMIT } from '../../src/app.js';
 import { AppError } from '../../src/shared/errors.js';
 import { createTestApp } from '../helpers/app.js';
 
@@ -16,6 +17,7 @@ beforeEach(async () => {
     throw new AppError('FORBIDDEN', 'errors.forbidden.message');
   });
   app.get('/api/validate', (request) => z.object({ q: z.string().min(3) }).parse(request.query));
+  app.get('/api/ping', () => ({ ok: true }));
 });
 afterEach(async () => {
   await app.close();
@@ -75,5 +77,16 @@ describe('error handling', () => {
     expect(css.headers['content-type']).toContain('text/css');
     expect(css.headers['cache-control']).toContain('immutable');
     expect(css.body).toContain('--c-accent: light-dark(#0f6e74, #5cc8cf)');
+  });
+});
+
+describe('API rate limit', () => {
+  it('limits JSON API routes without a limit of their own, per IP', async () => {
+    const ping = (ip = '203.0.113.9') => app.inject({ url: '/api/ping', remoteAddress: ip });
+    for (let i = 0; i < API_RATE_LIMIT.max; i++) expect((await ping()).statusCode).toBe(200);
+    const limited = await ping();
+    expect(limited.statusCode).toBe(429);
+    expect(limited.json()).toMatchObject({ error: { code: 'RATE_LIMITED' } });
+    expect((await ping('203.0.113.10')).statusCode).toBe(200);
   });
 });
