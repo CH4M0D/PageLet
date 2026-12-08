@@ -10,12 +10,30 @@
 <section class="panel" id="updates" aria-labelledby="updates-title">
   <h2 id="updates-title"><%= it.t('system.updates.title') %></h2>
   <p><%= it.t('system.updates.running', { version: s.version }) %></p>
+  <% const busy = it.progress && it.progress.busy; %>
+  <% if (it.progress) { %>
+  <div class="alert <%= busy ? 'alert--info' : (it.progress.ok ? 'alert--success' : 'alert--danger') %>" role="status"<% if (busy) { %> data-update-progress="/admin/api/system/update-status"<% } %>>
+    <p><strong data-update-text><%= it.progress.text %></strong></p>
+    <% if (busy) { %><p class="field__hint"><%= it.t('system.update.keepOpen') %></p><% } %>
+  </div>
+  <% } %>
+  <% if (it.updateError) { %><p class="alert alert--danger" role="alert"><%= it.updateError %></p><% } %>
   <% if (it.available) { %>
   <div class="alert alert--info" data-update-available>
     <p><strong><%= it.t('system.updates.available', { version: it.available.version }) %></strong></p>
+    <% if (it.canUpdate && !busy) { %>
+    <form class="form" method="post" action="/admin/system/update">
+      <%~ include('/partials/csrf', it) %>
+      <%~ include('/partials/field', { id: 'update-password', name: 'password', type: 'password', label: it.t('system.update.password'), hint: it.t('system.update.passwordHint'), required: true, autocomplete: 'current-password' }) %>
+      <div class="form__actions"><button class="button button--primary" type="submit"><%= it.t('system.update.submit', { version: it.available.version }) %></button></div>
+    </form>
+    <p class="field__hint"><%= it.t('system.updates.safe') %> <%= it.t('system.update.orServer') %> <code>sudo docsite update</code></p>
+    <% } else if (!busy) { %>
     <p><%= it.t('system.updates.how') %></p>
     <pre class="command"><code>sudo docsite update</code></pre>
     <p class="field__hint"><%= it.t('system.updates.safe') %></p>
+    <% if (!it.canUpdate) { %><p class="field__hint"><%= it.t('system.update.notReady') %></p><% } %>
+    <% } %>
     <% if (it.available.notes) { %>
     <details class="release-notes">
       <summary><%= it.t('system.updates.notes') %></summary>

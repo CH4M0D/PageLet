@@ -38,6 +38,7 @@ import type { SiteImporter } from '../modules/portability/site-import.js';
 import { systemAdminRoutes } from '../modules/system/system.admin.routes.js';
 import type { SystemService } from '../modules/system/system.service.js';
 import type { UpdatesService } from '../modules/system/updates.js';
+import type { UpdaterService } from '../modules/system/updater.js';
 import type { Clock } from '../shared/time.js';
 import type { PublicService } from '../web/public.service.js';
 import { can } from '../modules/auth/permissions.js';
@@ -63,6 +64,7 @@ export interface AdminDeps {
   appearance: AppearanceService;
   backups: BackupsService;
   updates: UpdatesService;
+  updater: UpdaterService;
   system: SystemService;
   siteExporter: SiteExporter;
   siteImporter: SiteImporter;

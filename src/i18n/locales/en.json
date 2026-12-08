@@ -1079,6 +1079,34 @@
       "disk": "Disk",
       "diskValue": "{free} free of {total}",
       "node": "Node.js"
+    },
+    "update": {
+      "password": "Your password",
+      "passwordHint": "Updating replaces the running version, so it asks for your password first.",
+      "submit": "Update to {version} now",
+      "orServer": "You can also update on the server with",
+      "notReady": "To update from here next time, run the command above once. After that, an \"Update now\" button appears here.",
+      "keepOpen": "This takes a few minutes. The site restarts near the end, and this page reloads when it's done.",
+      "wrongPassword": "That password isn't right.",
+      "unavailable": "There's no update to install from here right now. Check again, or run sudo docsite update on the server.",
+      "busy": "An update is already running.",
+      "step": {
+        "waiting": "Asking the server to update…",
+        "checking": "Finding the newest version…",
+        "downloading": "Downloading the new version…",
+        "backup": "Making a backup…",
+        "restarting": "Starting the new version…",
+        "rollingBack": "The new version didn't start. Going back to the previous one…"
+      },
+      "result": {
+        "updated": "Updated to docsite {version}.",
+        "current": "You already had the newest version.",
+        "rolledBack": "docsite {version} didn't start, so the site went back to {from} with its data as it was. Nothing was lost.",
+        "notStarted": "The server didn't start the update. On the server, run: sudo docsite update",
+        "timedOut": "The update took too long to finish. On the server, run: sudo docsite status",
+        "failed": "The update didn't work: {reason}",
+        "unknown": "On the server, run: sudo docsite update"
+      }
     }
   },
   "portability": {

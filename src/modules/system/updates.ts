@@ -55,14 +55,37 @@ export function parseVersion(raw: string): [number, number, number] | undefined 
   return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : undefined;
 }
 
+/** "1.2.3-rc.2" → ["rc", "2"]; a release → []. Build metadata (+…) is ignored. */
+function preRelease(raw: string): string[] {
+  const match = /^v?\d+\.\d+\.\d+-([0-9A-Za-z.-]+)/.exec(raw.trim());
+  return match?.[1] ? match[1].split('.') : [];
+}
+
+/** Compares pre-release parts the way semver does: numbers as numbers, below words. */
+function comparePreRelease(a: string[], b: string[]): number {
+  if (a.length === 0 || b.length === 0) return b.length - a.length; // a release is newest
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i];
+    const y = b[i];
+    if (x === undefined || y === undefined) return x === undefined ? -1 : 1;
+    if (x === y) continue;
+    const xNumber = /^\d+$/.test(x);
+    const yNumber = /^\d+$/.test(y);
+    if (xNumber && yNumber) return Number(x) - Number(y);
+    if (xNumber !== yNumber) return xNumber ? -1 : 1;
+    return x < y ? -1 : 1;
+  }
+  return 0;
+}
+
 export function isNewer(candidate: string, current: string): boolean {
   const a = parseVersion(candidate);
   const b = parseVersion(current);
   if (!a || !b) return false;
-  for (let i = 0; i < 3; i++) {
-    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+  for (const i of [0, 1, 2] as const) {
+    if (a[i] !== b[i]) return a[i] > b[i];
   }
-  return false;
+  return comparePreRelease(preRelease(candidate), preRelease(current)) > 0;
 }
 
 export interface UpdatesService {

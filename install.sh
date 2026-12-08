@@ -613,6 +613,8 @@ set_up() {
   fi
   install_files "$ref"
   ok "Downloaded docsite $version"
+  # "Update now" in the admin; without it, updates still work from the command line.
+  /usr/local/bin/docsite install-updater || true
 
   compose up -d --remove-orphans >/dev/null 2>&1 ||
     die "docsite couldn't be started." "The details:   cd $DOCSITE_DIR && sudo docker compose up -d"
