@@ -597,7 +597,7 @@ cmd_apply_update_request() {
   if (ASSUME_YES=1 cmd_update) >"$log" 2>&1; then
     after=$(current_version)
     UPDATE_TO=$after
-    if [[ $after == "$before" ]]; then update_status done current; else update_status done updated; fi
+    if [[ $after == "$before" ]]; then update_status 'done' current; else update_status 'done' updated; fi
   elif ! grep -q 'Back on docsite' "$log"; then
     # Rolled-back updates have said so already; anything else failed before
     # changing anything (or couldn't even go back).
