@@ -14,7 +14,7 @@ Copy these two lines into the server's terminal, one at a time, and press
 Enter after each:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/CH4M0D/pagelet/main/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/CH4M0D/PageLet/main/install.sh -o install.sh
 sudo bash install.sh
 ```
 

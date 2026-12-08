@@ -12,7 +12,7 @@ everyone time.
 You need Node.js 24 and git. Docker is only needed to build the image.
 
 ```bash
-git clone https://github.com/CH4M0D/pagelet.git
+git clone https://github.com/CH4M0D/PageLet.git
 cd pagelet
 npm ci
 npm run dev        # http://localhost:3000, with a setup link in the terminal

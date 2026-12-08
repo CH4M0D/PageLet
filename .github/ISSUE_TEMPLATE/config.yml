@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security problem
-    url: https://github.com/CH4M0D/pagelet/security/advisories/new
+    url: https://github.com/CH4M0D/PageLet/security/advisories/new
     about: Privately, so it can be fixed before anyone else knows about it.
   - name: Guides and troubleshooting
-    url: https://github.com/CH4M0D/pagelet/tree/main/docs
+    url: https://github.com/CH4M0D/PageLet/tree/main/docs
     about: Installing, DNS, backups, updating and common problems.

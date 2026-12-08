@@ -1,7 +1,7 @@
 # PageLet guides
 
 Written for people who want a docs site without being server experts.
-If something here is unclear, [open an issue](https://github.com/CH4M0D/pagelet/issues):
+If something here is unclear, [open an issue](https://github.com/CH4M0D/PageLet/issues):
 that's a bug in the guide.
 
 ## Setting up

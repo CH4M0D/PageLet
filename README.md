@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/CH4M0D/pagelet/releases"><img src="https://img.shields.io/github/v/release/CH4M0D/pagelet?include_prereleases&label=release&color=0f6e74" alt="Latest release"></a>
-  <a href="https://github.com/CH4M0D/pagelet/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/CH4M0D/pagelet/ci.yml?branch=main&label=tests" alt="Tests"></a>
+  <a href="https://github.com/CH4M0D/PageLet/releases"><img src="https://img.shields.io/github/v/release/CH4M0D/PageLet?include_prereleases&label=release&color=0f6e74" alt="Latest release"></a>
+  <a href="https://github.com/CH4M0D/PageLet/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/CH4M0D/PageLet/ci.yml?branch=main&label=tests" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f6e74" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white" alt="Docker image for amd64 and arm64">
   <img src="https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white" alt="Node.js 24">
@@ -34,7 +34,7 @@
 On a fresh Ubuntu or Debian server, with your domain [pointed at it](docs/dns.md):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/CH4M0D/pagelet/main/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/CH4M0D/PageLet/main/install.sh -o install.sh
 sudo bash install.sh
 ```
 

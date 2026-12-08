@@ -34,7 +34,7 @@ To install a specific version: `sudo pagelet update --version 0.2.0`.
 ## Release notes
 
 Each release's changes, and anything to do when upgrading, are on the
-[releases page](https://github.com/CH4M0D/pagelet/releases) and in
+[releases page](https://github.com/CH4M0D/PageLet/releases) and in
 [CHANGELOG.md](../CHANGELOG.md).
 
 ## If "Update now" isn't there

@@ -8,7 +8,7 @@ so security reports are very welcome. Thank you for taking the time.
 **Please don't open a public issue for a security problem.** Report it
 privately instead:
 
-1. Go to the [Security tab](https://github.com/CH4M0D/pagelet/security) of
+1. Go to the [Security tab](https://github.com/CH4M0D/PageLet/security) of
    this repository.
 2. Choose **Report a vulnerability**. This opens a private advisory that only
    you and the maintainers can see.

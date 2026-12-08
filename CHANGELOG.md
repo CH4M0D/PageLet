@@ -42,5 +42,5 @@ need a fresh install, because the project was renamed. Make a backup on the
 old server, install PageLet, then restore the backup:
 see [Moving to a new server](docs/moving.md).
 
-[Unreleased]: https://github.com/CH4M0D/pagelet/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/CH4M0D/pagelet/releases/tag/v0.1.0
+[Unreleased]: https://github.com/CH4M0D/PageLet/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/CH4M0D/PageLet/releases/tag/v0.1.0
