@@ -16,11 +16,12 @@ import { testEmail } from '../email/email.messages.js';
 import type { EmailService } from '../email/email.service.js';
 import { SMTP_SECURITY } from '../email/email.settings.js';
 import { UPLOAD_LIMIT_CEILING_MB } from '../media/media.settings.js';
-import { emailForm, generalForm, searchForm, uploadsForm } from './settings.schemas.js';
+import type { StatsService } from '../stats/stats.service.js';
+import { emailForm, generalForm, searchForm, statsForm, uploadsForm } from './settings.schemas.js';
 import type { SiteSettingsService } from './site-settings.service.js';
 import { timeZones } from './site.settings.js';
 
-type Section = 'general' | 'search' | 'uploads' | 'email';
+type Section = 'general' | 'search' | 'stats' | 'uploads' | 'email';
 
 interface PageState {
   section?: Section;
@@ -33,8 +34,9 @@ interface PageState {
 export function settingsRoutes(deps: {
   siteSettings: SiteSettingsService;
   email: EmailService;
+  stats: StatsService;
 }): FastifyPluginAsync {
-  const { siteSettings, email } = deps;
+  const { siteSettings, email, stats } = deps;
 
   const manager = (request: FastifyRequest): Actor & { email: string; name: string } => {
     const user = currentUser(request);
@@ -49,6 +51,7 @@ export function settingsRoutes(deps: {
     const saved: Record<Section, Record<string, string>> = {
       general: { ...general },
       search: siteSettings.hiddenFromSearch() ? { hide: 'on' } : {},
+      stats: stats.enabled() ? { enabled: 'on' } : {},
       uploads: { maxUploadMb: String(siteSettings.uploadLimitMb()) },
       email: {
         host: smtp?.host ?? '',
@@ -114,6 +117,16 @@ export function settingsRoutes(deps: {
       if (!input) return reply;
       siteSettings.saveSearch(actor, input.hide);
       return saved(reply, 'search');
+    });
+
+    app.post('/settings/stats', async (request, reply) => {
+      const actor = manager(request);
+      const input = await parse(request, reply, 'stats', statsForm);
+      if (!input) return reply;
+      const wasOn = stats.enabled();
+      stats.setEnabled(actor, input.enabled);
+      setFlash(reply, wasOn && !input.enabled ? 'settings.stats.turnedOff' : 'settings.saved');
+      return reply.redirect('/admin/settings#stats', 303);
     });
 
     app.post('/settings/uploads', async (request, reply) => {

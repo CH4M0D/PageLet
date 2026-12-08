@@ -27,6 +27,8 @@ export const generalForm = z.object({
 
 export const searchForm = z.object({ hide: checkbox });
 
+export const statsForm = z.object({ enabled: checkbox });
+
 export const uploadsForm = z.object({
   maxUploadMb: z.coerce
     .number('validation.wholeNumber')

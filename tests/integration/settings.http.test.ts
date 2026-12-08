@@ -119,8 +119,10 @@ describe('settings', () => {
     expect((await browser.get('/admin/settings')).body).toContain('value="2"');
   });
 
-  it('shows the privacy note', async () => {
-    expect((await browser.get('/admin/settings')).body).toContain('no tracking and no analytics');
+  it('shows the privacy note (statistics are on by default)', async () => {
+    expect((await browser.get('/admin/settings')).body).toContain(
+      'counts visitors on its own server',
+    );
   });
 });
 

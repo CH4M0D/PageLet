@@ -62,6 +62,10 @@ import { createSetupService } from './modules/setup/setup.service.js';
 import { createStarterContentInstaller } from './modules/setup/starter/install.js';
 import type { StarterContentInstaller } from './modules/setup/starter-content.js';
 import { createSpacesRepository } from './modules/spaces/spaces.repository.js';
+import { createCountryLookup, type CountryLookup } from './modules/stats/geoip.js';
+import { registerStatsCollector } from './modules/stats/stats.hooks.js';
+import { createStatsRepository } from './modules/stats/stats.repository.js';
+import { createStatsService } from './modules/stats/stats.service.js';
 import { createSpacesService } from './modules/spaces/spaces.service.js';
 import { createSystemRepository } from './modules/system/system.repository.js';
 import { systemRoutes } from './modules/system/system.routes.js';
@@ -104,6 +108,8 @@ export interface AppDeps {
    * a restore. Without it, a restore waits for the next manual restart.
    */
   requestRestart?: (() => void) | undefined;
+  /** Visitor countries; tests pass a fake instead of the database file. */
+  countryLookup?: CountryLookup;
 }
 
 declare module 'fastify' {
@@ -260,6 +266,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       app.log.warn({ err: error }, message);
     },
   });
+  const stats = createStatsService({
+    repository: createStatsRepository(db),
+    settings,
+    country:
+      deps.countryLookup ??
+      createCountryLookup(config.geoipFile, (message) => {
+        app.log.warn(message);
+      }),
+    clock,
+  });
   const dashboard = createDashboardService({
     repository: createDashboardRepository(db),
     hasLogo: () => appearance.hasLogo(),
@@ -276,6 +292,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       name: 'cleanup',
       run: () => {
         auth.deleteExpiredSessions();
+      },
+    },
+    {
+      name: 'stats',
+      run: () => {
+        stats.runScheduled();
       },
     },
   ] satisfies Job[]);
@@ -345,6 +367,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerErrorHandling(app, locals);
   registerSetupGate(app, setup);
   registerSession(app, { auth, publicUrl: config.publicUrl });
+  registerStatsCollector(app, stats);
 
   // --- Routes -------------------------------------------------------------
   await app.register(systemRoutes(system));
@@ -373,6 +396,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       system,
       siteExporter,
       siteImporter,
+      stats,
       dataDir: config.dataDir,
       requestRestart: deps.requestRestart,
       publicUrl: config.publicUrl,
@@ -386,7 +410,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(mediaFileRoutes({ media, publicSite, dir: config.mediaDir }));
   await app.register(feedsRoutes({ publicSite, settings, publicUrl: config.publicUrl }));
   // Last: its /:space routes catch whatever the routes above don't.
-  await app.register(publicRoutes({ publicSite, search, tags, settings }));
+  await app.register(publicRoutes({ publicSite, search, tags, settings, stats }));
 
   if (!setup.isComplete() && !config.setupToken && config.env !== 'test') {
     // Printed as plain text too: people read this in `docker compose logs`,

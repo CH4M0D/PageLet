@@ -7,6 +7,7 @@
  * Invalid values stop the app with a plain-English list of what to fix.
  */
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 /** "true"/"false"-style env flags. `z.coerce.boolean()` would read "false" as true. */
@@ -38,6 +39,8 @@ const EnvSchema = z.object({
    */
   DOCSITE_SUPERVISED: envFlag.default(false),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /** The country database for visitor statistics; the image carries one. */
+  GEOIP_FILE: z.string().min(1).optional(),
 });
 
 export interface Config {
@@ -57,6 +60,8 @@ export interface Config {
   autoBackups: boolean;
   supervised: boolean;
   logLevel: z.infer<typeof EnvSchema>['LOG_LEVEL'];
+  /** Country database (.mmdb). Without it, visitor countries show as unknown. */
+  geoipFile: string;
 }
 
 export class ConfigError extends Error {
@@ -100,5 +105,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     autoBackups: e.AUTO_BACKUPS,
     supervised: e.DOCSITE_SUPERVISED,
     logLevel: e.LOG_LEVEL,
+    geoipFile: e.GEOIP_FILE
+      ? path.resolve(e.GEOIP_FILE)
+      : fileURLToPath(new URL('../geoip/dbip-country-lite.mmdb', import.meta.url)),
   };
 }

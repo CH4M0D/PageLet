@@ -34,6 +34,7 @@ const FLASH_KEYS = [
   'invite.welcome',
   'settings.saved',
   'settings.email.removed',
+  'settings.stats.turnedOff',
   'appearance.saved',
   'appearance.logoSaved',
   'appearance.logoRemoved',

@@ -77,6 +77,14 @@ jobs:
       - name: Build the image
         run: docker build --build-arg DOCSITE_VERSION=0.0.1-ci -t "$IMAGE:0.0.1-ci" .
 
+      - name: The image can tell visitor countries
+        run: |
+          docker run --rm --entrypoint node "$IMAGE:0.0.1-ci" --input-type=module -e "
+            import { createCountryLookup } from './dist/modules/stats/geoip.js';
+            const lookup = createCountryLookup('geoip/dbip-country-lite.mmdb', (m) => { throw new Error(m); });
+            if (lookup('8.8.8.8') !== 'US') throw new Error('8.8.8.8 is ' + lookup('8.8.8.8'));
+            console.log('country database OK');"
+
       - name: Run the installer (no domain, no questions)
         run: sudo ./install.sh --yes --no-firewall --version 0.0.1-ci
 
