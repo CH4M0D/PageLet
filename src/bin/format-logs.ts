@@ -1,5 +1,5 @@
 /**
- * Turns the app's JSON log lines into short readable ones, for `docsite logs`:
+ * Turns the app's JSON log lines into short readable ones, for `pagelet logs`:
  *
  *   docker compose logs app | node dist/bin/format-logs.js
  *

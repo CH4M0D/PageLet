@@ -18,7 +18,7 @@ export interface SecretBox {
 }
 
 export function createSecretBox(appSecret: string, purpose: string): SecretBox {
-  const key = Buffer.from(hkdfSync('sha256', appSecret, '', `docsite:${purpose}`, 32));
+  const key = Buffer.from(hkdfSync('sha256', appSecret, '', `pagelet:${purpose}`, 32));
   return {
     seal(plain) {
       const iv = randomBytes(12);

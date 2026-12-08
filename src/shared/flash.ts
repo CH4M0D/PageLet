@@ -6,7 +6,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { MessageKey } from '../i18n/index.js';
 
-const FLASH_COOKIE = 'docsite_flash';
+const FLASH_COOKIE = 'pagelet_flash';
 
 const FLASH_KEYS = [
   'auth.login.signedOut',

@@ -192,7 +192,7 @@ describe('page metadata and footer', () => {
 
   it('shows the powered-by line unless turned off', async () => {
     const shown = await smallSite();
-    expect((await shown.anonymous.get('/')).body).toContain('Powered by docsite');
+    expect((await shown.anonymous.get('/')).body).toContain('Powered by PageLet');
     await t.app.close();
     const hidden = await smallSite({ 'site.poweredBy': false });
     expect((await hidden.anonymous.get('/')).body).not.toContain('Powered by');

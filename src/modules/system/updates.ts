@@ -119,7 +119,7 @@ export function createUpdatesService(deps: {
           signal: AbortSignal.timeout(10_000),
           headers: {
             accept: 'application/vnd.github+json',
-            'user-agent': 'docsite-update-check',
+            'user-agent': 'pagelet-update-check',
           },
         },
       );

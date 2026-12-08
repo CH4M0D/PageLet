@@ -11,7 +11,7 @@
   const root = document.documentElement;
   root.classList.add('js');
   try {
-    const saved = localStorage.getItem('docsite-theme');
+    const saved = localStorage.getItem('pagelet-theme');
     if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
     else if (saved === 'system') delete root.dataset.theme;
   } catch {

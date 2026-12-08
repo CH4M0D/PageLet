@@ -37,9 +37,12 @@ export const BACKUP_KINDS = [
 ] as const;
 export type BackupKind = (typeof BACKUP_KINDS)[number];
 
-/** docsite-20261207-063001-auto.tar.gz (and -2, -3… if two land in the same second). */
+/**
+ * pagelet-20261207-063001-auto.tar.gz (and -2, -3… if two land in the same
+ * second). docsite-… is the same backup from before the project was renamed.
+ */
 export const BACKUP_FILENAME =
-  /^docsite-(\d{8})-(\d{6})-(auto|manual|pre-migration|pre-update|pre-restore)(?:-\d{1,3})?\.tar\.gz$/;
+  /^(?:pagelet|docsite)-(\d{8})-(\d{6})-(auto|manual|pre-migration|pre-update|pre-restore)(?:-\d{1,3})?\.tar\.gz$/;
 
 export const MANIFEST_NAME = 'backup.json';
 export const DATABASE_NAME = 'database.sqlite';
@@ -47,7 +50,8 @@ const THUMB_FILENAME = /^[a-f0-9]{24}\.webp$/;
 
 export const manifestSchema = z.object({
   format: z.literal(1),
-  app: z.literal('docsite'),
+  // docsite: made before the project was renamed to PageLet.
+  app: z.enum(['pagelet', 'docsite']),
   version: z.string().max(50),
   schema: z.number().int().min(0),
   kind: z.enum(BACKUP_KINDS),
@@ -123,7 +127,7 @@ export async function createBackupArchive(options: {
     await options.db.backup(snapshot);
     const manifest: BackupManifest = {
       format: 1,
-      app: 'docsite',
+      app: 'pagelet',
       version: options.version,
       schema: appliedVersion(options.db),
       kind: options.kind,
@@ -149,7 +153,7 @@ function readManifest(data: Buffer): BackupManifest {
     return manifestSchema.parse(JSON.parse(data.toString('utf8')));
   } catch (error) {
     throw new BackupError(
-      "This file isn't a docsite backup (its description is missing or damaged).",
+      "This file isn't a PageLet backup (its description is missing or damaged).",
       {
         cause: error,
       },
@@ -164,7 +168,7 @@ export async function readBackupManifest(file: string): Promise<BackupManifest> 
     await readTarGz(file, (name) => {
       // The description comes first; once it's read, the rest isn't needed.
       if (found.manifest) return 'stop';
-      if (name !== MANIFEST_NAME) throw new BackupError("This file isn't a docsite backup.");
+      if (name !== MANIFEST_NAME) throw new BackupError("This file isn't a PageLet backup.");
       return memorySink(64 * 1024, (data) => {
         found.manifest = readManifest(data);
       });
@@ -175,7 +179,7 @@ export async function readBackupManifest(file: string): Promise<BackupManifest> 
       throw new BackupError(`The backup can't be read: ${error.message}.`);
     throw error;
   }
-  if (!found.manifest) throw new BackupError("This file isn't a docsite backup.");
+  if (!found.manifest) throw new BackupError("This file isn't a PageLet backup.");
   return found.manifest;
 }
 
@@ -211,12 +215,12 @@ export async function extractBackup(
   try {
     await readTarGz(file, async (name): Promise<TarSink> => {
       if (!found.manifest) {
-        if (name !== MANIFEST_NAME) throw new BackupError("This file isn't a docsite backup.");
+        if (name !== MANIFEST_NAME) throw new BackupError("This file isn't a PageLet backup.");
         return memorySink(64 * 1024, (data) => {
           const manifest = readManifest(data);
           if (manifest.schema > maxSchema) {
             throw new BackupError(
-              `This backup was made by a newer version of docsite (${manifest.version}). Update docsite first, then restore it.`,
+              `This backup was made by a newer version of PageLet (${manifest.version}). Update PageLet first, then restore it.`,
             );
           }
           found.manifest = manifest;

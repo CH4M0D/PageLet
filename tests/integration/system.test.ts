@@ -47,7 +47,7 @@ describe('system screen', () => {
   it('shows the version, health and sizes to the owner only', async () => {
     const page = await owner.get('/admin/system');
     expect(page.statusCode).toBe(200);
-    expect(page.body).toContain(`This site runs docsite ${APP_VERSION}.`);
+    expect(page.body).toContain(`This site runs PageLet ${APP_VERSION}.`);
     expect(page.body).toContain('Everything is working.');
     expect(page.body).toContain('Memory in use');
     expect(page.body).toContain('href="/admin/system"');
@@ -65,10 +65,10 @@ describe('system screen', () => {
     expect(t.webRequests).toEqual([LATEST]);
     expect(page).toContain('Checked for updates');
     expect(page).toContain('Version 9.9.9 is available.');
-    expect(page).toContain('sudo docsite update');
+    expect(page).toContain('sudo pagelet update');
     expect(page).toContain('Faster search');
     expect(page).not.toContain('<script>alert(1)');
-    expect((await owner.get('/admin')).body).toContain('docsite 9.9.9 is available.');
+    expect((await owner.get('/admin')).body).toContain('PageLet 9.9.9 is available.');
   });
 
   it('says so when up to date, when nothing is released and when GitHub fails', async () => {
@@ -132,7 +132,7 @@ describe('"Update now"', () => {
 
   it('shows the command, not the button, until the server has the helper', async () => {
     const page = await checkNow();
-    expect(page).toContain('sudo docsite update');
+    expect(page).toContain('sudo pagelet update');
     expect(page).toContain('Update now&quot; button appears here');
     expect(page).not.toContain('action="/admin/system/update"');
 
@@ -179,18 +179,18 @@ describe('"Update now"', () => {
     expect(await progress()).toEqual({ busy: true, ok: true, text: 'Starting the new version…' });
 
     serverReports({ state: 'done', step: 'updated', to: '9.9.9' });
-    expect(await progress()).toEqual({ busy: false, ok: true, text: 'Updated to docsite 9.9.9.' });
+    expect(await progress()).toEqual({ busy: false, ok: true, text: 'Updated to PageLet 9.9.9.' });
     const updated = (await owner.get('/admin/system')).body;
-    expect(updated).toContain('Updated to docsite 9.9.9.');
+    expect(updated).toContain('Updated to PageLet 9.9.9.');
     expect(updated).not.toContain('You have the newest version.');
 
     serverReports({ state: 'failed', step: 'rolled-back', to: '9.9.9' });
     expect((await progress()).text).toBe(
-      `docsite 9.9.9 didn't start, so the site went back to ${APP_VERSION} with its data as it was. Nothing was lost.`,
+      `PageLet 9.9.9 didn't start, so the site went back to ${APP_VERSION} with its data as it was. Nothing was lost.`,
     );
-    serverReports({ state: 'failed', step: 'failed', message: "Couldn't download <docsite>." });
+    serverReports({ state: 'failed', step: 'failed', message: "Couldn't download <pagelet>." });
     expect((await owner.get('/admin/system')).body).toContain(
-      'The update didn&#39;t work: Couldn&#39;t download &lt;docsite&gt;.',
+      'The update didn&#39;t work: Couldn&#39;t download &lt;pagelet&gt;.',
     );
 
     // A day later the result is no longer shown.

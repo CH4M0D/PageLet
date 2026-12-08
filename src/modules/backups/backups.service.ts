@@ -114,7 +114,7 @@ export function createBackupsService(deps: {
   };
 
   const freeName = (kind: BackupKind, now: number): string => {
-    const base = `docsite-${timestampForFilename(now)}-${kind}`;
+    const base = `pagelet-${timestampForFilename(now)}-${kind}`;
     for (let n = 1; n < 1000; n++) {
       const name = n === 1 ? `${base}.tar.gz` : `${base}-${String(n)}.tar.gz`;
       if (!existsSync(path.join(deps.backupDir, name))) return name;

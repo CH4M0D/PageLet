@@ -34,7 +34,7 @@ export interface ViewLocals {
   origin: string;
   /** Search engines are asked not to index the site. */
   noindex: boolean;
-  /** Show "Powered by docsite" in the public footer. */
+  /** Show "Powered by PageLet" in the public footer. */
   poweredBy: boolean;
   /** Admin sections this user may open; empty when signed out. */
   nav: NavItem[];

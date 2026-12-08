@@ -59,7 +59,7 @@ export interface CodeToken {
   className: string;
 }
 
-const THEME = createCssVariablesTheme({ name: 'docsite', variablePrefix: '--shiki-' });
+const THEME = createCssVariablesTheme({ name: 'pagelet', variablePrefix: '--shiki-' });
 const VARIABLE = /^var\(--shiki-token-([a-z-]+)\)$/;
 const FONT_STYLES: [number, string][] = [
   [1, 'tok-i'],

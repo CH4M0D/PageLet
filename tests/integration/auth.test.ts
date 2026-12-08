@@ -69,7 +69,7 @@ describe('signing in', () => {
     const response = await browser.login('ada@example.com', PASSWORD);
     expect(response.statusCode).toBe(303);
     const cookie = String(response.headers['set-cookie']);
-    expect(cookie).toMatch(/docsite_session=[\w-]{40,}/);
+    expect(cookie).toMatch(/pagelet_session=[\w-]{40,}/);
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('SameSite=Lax');
     expect(cookie).toContain('Max-Age=1209600');
@@ -84,10 +84,10 @@ describe('signing in', () => {
 
   it('starts a fresh session on every sign-in and ends the old one', async () => {
     await browser.login('ada@example.com', PASSWORD);
-    const first = browser.cookies.get('docsite_session');
+    const first = browser.cookies.get('pagelet_session');
     await browser.get('/admin'); // picks up this session's CSRF token
     await browser.post('/admin/login', { email: 'ada@example.com', password: PASSWORD });
-    expect(browser.cookies.get('docsite_session')).not.toBe(first);
+    expect(browser.cookies.get('pagelet_session')).not.toBe(first);
     expect(t.db.prepare('SELECT COUNT(*) AS n FROM sessions').get()).toEqual({ n: 1 });
   });
 
@@ -136,7 +136,7 @@ describe('CSRF protection', () => {
 
   it('rejects the pre-sign-in token once signed in (tokens are per session)', async () => {
     await browser.get('/admin/login');
-    const anonymousToken = browser.cookies.get('docsite_csrf') ?? '';
+    const anonymousToken = browser.cookies.get('pagelet_csrf') ?? '';
     await browser.post('/admin/login', { email: 'ada@example.com', password: PASSWORD });
     const response = await browser.post('/admin/logout', {}, { csrf: anonymousToken });
     expect(response.statusCode).toBe(403);
@@ -146,14 +146,14 @@ describe('CSRF protection', () => {
 describe('signing out', () => {
   it('ends the session on the server, so a copied cookie stops working', async () => {
     await browser.login('ada@example.com', PASSWORD);
-    const stolen = browser.cookies.get('docsite_session') ?? '';
+    const stolen = browser.cookies.get('pagelet_session') ?? '';
     await browser.get('/admin');
     const logout = await browser.post('/admin/logout');
     expect(logout.headers.location).toBe('/admin/login');
 
     const replay = await t.app.inject({
       url: '/admin',
-      headers: { accept: 'text/html', cookie: `docsite_session=${stolen}` },
+      headers: { accept: 'text/html', cookie: `pagelet_session=${stolen}` },
     });
     expect(replay.statusCode).toBe(303);
     expect((await browser.get('/admin/login')).body).toContain('You&#39;re signed out.');
@@ -256,6 +256,6 @@ describe('password reset links', () => {
   it('explains how to recover when email is not set up', async () => {
     const page = await browser.get('/admin/forgot');
     expect(page.statusCode).toBe(200);
-    expect(page.body).toContain('docsite reset-password');
+    expect(page.body).toContain('pagelet reset-password');
   });
 });

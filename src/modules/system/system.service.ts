@@ -2,7 +2,7 @@
  * Health and vital signs of the running app.
  *
  * `health()` is used by Docker's HEALTHCHECK, by the installer (to know when
- * the site is up) and by `docsite update` (to decide whether to roll back).
+ * the site is up) and by `pagelet update` (to decide whether to roll back).
  * `stats()` fills the owner's System screen, and `lowDisk()` the dashboard
  * notice.
  */

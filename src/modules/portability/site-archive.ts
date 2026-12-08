@@ -1,6 +1,6 @@
 /**
  * The export format: a .zip anyone can open and read, and that another
- * docsite can import.
+ * PageLet can import.
  *
  *   site.json                    settings, spaces, the page tree, images, redirects
  *   README.txt                   what the files are
@@ -127,7 +127,8 @@ const pageEntry: z.ZodType<PageEntry, PageEntryJson> = z.lazy(() =>
 
 export const siteFileSchema = z.object({
   format: z.literal(FORMAT),
-  app: z.literal('docsite'),
+  // docsite: exported before the project was renamed to PageLet.
+  app: z.enum(['pagelet', 'docsite']),
   version: z.string().max(50),
   exportedAt: z.string().max(50),
   settings: z.record(z.string().max(100), z.unknown()).default({}),
@@ -203,7 +204,7 @@ export function walkPages(
   }
 }
 
-export const README = `This is an export of a docsite site.
+export const README = `This is an export of a PageLet site.
 
 site.json   The site's settings, its spaces, the order of the pages, tags,
             image descriptions and redirects.
@@ -213,7 +214,7 @@ pages/      Every page as a Markdown file, in a folder per space. Child pages
 media/      The images, under the names the pages use (/media/<name>).
 brand/      The logo and favicon.
 
-To move this site to another docsite, set up the new site with "Start
+To move this site to another PageLet site, set up the new site with "Start
 empty", then go to Import and export in the admin and import this file.
 
 Not included: accounts and passwords, email settings and page history.

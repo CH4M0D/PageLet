@@ -4,7 +4,7 @@
  * and shut down cleanly when Docker stops the container.
  *
  * Startup problems are printed in plain English (not a stack trace), because
- * they're usually seen by someone running `docsite logs` on their server.
+ * they're usually seen by someone running `pagelet logs` on their server.
  */
 import { statSync } from 'node:fs';
 import path from 'node:path';
@@ -21,7 +21,7 @@ import { APP_VERSION, MIGRATIONS_DIR } from './shared/paths.js';
 async function main(): Promise<void> {
   const config = loadConfig(process.env);
 
-  // A restore chosen in the admin (or with `docsite restore`) happens here,
+  // A restore chosen in the admin (or with `pagelet restore`) happens here,
   // before anything has the database open.
   const restored = await applyPendingRestore({
     dataDir: config.dataDir,
@@ -42,7 +42,7 @@ async function main(): Promise<void> {
   await migrate(db, loadMigrations(MIGRATIONS_DIR), {
     beforeMigrate: async () => {
       const at = Date.now();
-      const filename = `docsite-${timestampForFilename(at)}-pre-migration.tar.gz`;
+      const filename = `pagelet-${timestampForFilename(at)}-pre-migration.tar.gz`;
       await createBackupArchive({
         db,
         dataDir: config.dataDir,
@@ -114,10 +114,10 @@ async function main(): Promise<void> {
 
 main().catch((error: unknown) => {
   if (error instanceof ConfigError || error instanceof MigrationError) {
-    console.error(`\ndocsite could not start.\n\n${error.message}\n`);
+    console.error(`\nPageLet could not start.\n\n${error.message}\n`);
     if (error.cause) console.error(error.cause);
   } else {
-    console.error('docsite could not start because of an unexpected error:', error);
+    console.error('PageLet could not start because of an unexpected error:', error);
   }
   process.exit(1);
 });

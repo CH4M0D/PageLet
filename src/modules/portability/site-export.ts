@@ -162,7 +162,7 @@ export function createSiteExporter(deps: {
 
       const site: SiteFileJson = {
         format: FORMAT,
-        app: 'docsite',
+        app: 'pagelet',
         version: deps.version,
         exportedAt: iso(now),
         settings: Object.fromEntries(

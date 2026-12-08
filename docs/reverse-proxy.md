@@ -1,13 +1,13 @@
 # Running behind your own reverse proxy
 
-docsite comes with Caddy, which gets HTTPS certificates by itself. If your
+pagelet comes with Caddy, which gets HTTPS certificates by itself. If your
 server already runs a web server (Nginx, Traefik, Apache) or you use a
 Cloudflare Tunnel, turn the bundled Caddy off and point your proxy at
-docsite instead.
+pagelet instead.
 
 ## 1. Turn off the bundled Caddy
 
-Install docsite as usual, then edit `/opt/docsite/.env` (as root) and set:
+Install pagelet as usual, then edit `/opt/pagelet/.env` (as root) and set:
 
 ```bash
 COMPOSE_PROFILES=
@@ -17,10 +17,10 @@ PUBLIC_URL=https://docs.example.com
 Apply it:
 
 ```bash
-cd /opt/docsite && sudo docker compose up -d --remove-orphans
+cd /opt/pagelet && sudo docker compose up -d --remove-orphans
 ```
 
-docsite now listens on `127.0.0.1:3000` only: reachable from this server,
+pagelet now listens on `127.0.0.1:3000` only: reachable from this server,
 not from the internet. To use another port, add `APP_PORT=3100` to `.env`.
 
 The installer stops if ports 80 and 443 are taken. To install next to a
@@ -69,7 +69,7 @@ service to Traefik's network and use port 3000.
 
 ## Visitor addresses
 
-docsite trusts `X-Forwarded-For` because it only accepts connections from
+pagelet trusts `X-Forwarded-For` because it only accepts connections from
 this machine. Rate limits (for example on sign-in) use that address, so make
 sure your proxy sets it to the real visitor address, not passes on whatever
 the visitor sent.

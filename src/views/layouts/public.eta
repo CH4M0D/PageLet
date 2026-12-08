@@ -132,7 +132,7 @@
       <% } %>
       <a class="site-footer__feed" href="/feed.xml"><%~ include('/partials/icon', { name: 'rss' }) %> <%= it.t('public.feed') %></a>
       <% if (it.poweredBy) { %>
-      <p class="site-footer__powered"><%= it.t('public.poweredBy', { name: 'docsite' }) %></p>
+      <p class="site-footer__powered"><%= it.t('public.poweredBy', { name: 'PageLet' }) %></p>
       <% } %>
     </footer>
 

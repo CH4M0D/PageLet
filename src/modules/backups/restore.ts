@@ -24,7 +24,7 @@ import { BACKUP_FILENAME, BackupError, DATABASE_NAME, extractBackup } from './ba
 const PENDING = 'restore-pending.json';
 const RESULT = 'restore-result.json';
 const STAGING = '.restore-staging';
-const DATABASE_FILE = 'docsite.db';
+const DATABASE_FILE = 'pagelet.db';
 
 const pendingSchema = z.object({ filename: z.string().regex(BACKUP_FILENAME) });
 const resultSchema = z.object({

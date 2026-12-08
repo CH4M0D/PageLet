@@ -1,5 +1,5 @@
 {
-  "name": "docsite",
+  "name": "pagelet",
   "version": "0.0.0",
   "private": true,
   "description": "A self-hosted documentation and knowledge-base CMS that anyone can install with one command.",

@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
 #
-# The docsite image: Node 24 on Debian slim, running as the unprivileged
+# The PageLet image: Node 24 on Debian slim, running as the unprivileged
 # "node" user. Built for amd64 and arm64 by the release workflow.
 #
-#   docker build -t docsite .
-#   docker run -p 3000:3000 -e APP_SECRET=$(openssl rand -hex 32) -v ./data:/data docsite
+#   docker build -t pagelet .
+#   docker run -p 3000:3000 -e APP_SECRET=$(openssl rand -hex 32) -v ./data:/data pagelet
 #
-# The installer and `docsite update` copy deploy/ and cli/docsite out of the
+# The installer and `pagelet update` copy deploy/ and cli/pagelet out of the
 # image, so each version brings its own compose file and command.
 
 ARG NODE_IMAGE=node:24-slim
@@ -17,8 +17,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-ARG DOCSITE_VERSION=""
-RUN if [ -n "$DOCSITE_VERSION" ]; then npm pkg set version="$DOCSITE_VERSION"; fi \
+ARG PAGELET_VERSION=""
+RUN if [ -n "$PAGELET_VERSION" ]; then npm pkg set version="$PAGELET_VERSION"; fi \
   && npm run build \
   && npm prune --omit=dev --no-audit --no-fund
 # Visitor countries for the Statistics screen (DB-IP Lite, CC BY 4.0).
@@ -31,7 +31,7 @@ ENV NODE_ENV=production \
     PORT=3000 \
     DATA_DIR=/data \
     BACKUP_DIR=/backups \
-    DOCSITE_SUPERVISED=true \
+    PAGELET_SUPERVISED=true \
     NODE_OPTIONS=--max-old-space-size=256
 
 WORKDIR /app

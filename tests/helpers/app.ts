@@ -139,7 +139,7 @@ export async function createTestApp(
   }
   const clock = fixedClock(START_TIME);
   // Uploaded images go to a fresh temporary folder, removed when the app closes.
-  const dataDir = mkdtempSync(path.join(tmpdir(), 'docsite-test-'));
+  const dataDir = mkdtempSync(path.join(tmpdir(), 'pagelet-test-'));
   const config = testConfig({
     DATA_DIR: dataDir,
     BACKUP_DIR: path.join(dataDir, 'backups'),

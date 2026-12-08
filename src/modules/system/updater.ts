@@ -4,14 +4,14 @@
  * The app can't update itself: that needs control of Docker, which is control
  * of the whole server. So the app only leaves an empty file in the data
  * folder, `update-request`. The installer sets up a systemd unit on the server
- * that notices it and runs `docsite update` as root: the same backup, health
+ * that notices it and runs `pagelet update` as root: the same backup, health
  * check and automatic rollback as on the command line, always to the newest
  * release. The file's contents are never read, so the app can't choose what
  * runs or which version.
  *
  * The server reports progress in `update-status.json`, and `updater.json`
  * says the helper is installed (sites installed before it existed get it with
- * their next `sudo docsite update`).
+ * their next `sudo pagelet update`).
  */
 import { randomBytes } from 'node:crypto';
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';

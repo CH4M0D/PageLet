@@ -13,7 +13,7 @@ import { fileSink, memorySink, readTarGz, TarError, writeTarGz } from '../../src
 
 const dirs: string[] = [];
 const tempDir = (): string => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'docsite-tar-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'pagelet-tar-'));
   dirs.push(dir);
   return dir;
 };

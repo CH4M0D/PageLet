@@ -8,7 +8,7 @@ describe('loadConfig', () => {
     expect(config.env).toBe('development');
     expect(config.port).toBe(3000);
     expect(config.trustProxy).toBe(false);
-    expect(config.databaseFile).toBe(path.resolve('./data/docsite.db'));
+    expect(config.databaseFile).toBe(path.resolve('./data/pagelet.db'));
   });
 
   it('reads "false" as false, unlike Boolean coercion', () => {

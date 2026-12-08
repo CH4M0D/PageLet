@@ -64,7 +64,7 @@ describe('mediaFilenames', () => {
     expect(
       mediaFilenames([
         doc('https://example.com/media/aaaaaaaaaaaaaaaaaaaaaaaa.png'),
-        doc('/media/../docsite.db'),
+        doc('/media/../pagelet.db'),
         doc('/media/thumbs/aaaaaaaaaaaaaaaaaaaaaaaa.webp'),
         'not json',
       ]),

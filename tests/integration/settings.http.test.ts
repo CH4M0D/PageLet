@@ -81,7 +81,7 @@ describe('settings', () => {
     expect((await new TestClient(t.app).get('/guides/intro')).body).toContain('Jan 15, 2026');
     await browser.get('/admin/settings');
     await browser.post('/admin/settings/general', {
-      name: 'docsite',
+      name: 'PageLet',
       description: '',
       language: 'en',
       timeZone: 'Pacific/Kiritimati',
@@ -147,8 +147,8 @@ describe('email settings', () => {
     expect(test.body).toContain('Test email sent to admin@example.com');
     expect(t.outbox[0]).toMatchObject({
       to: 'admin@example.com',
-      subject: 'Test email from docsite',
-      from: { name: 'docsite', address: 'docs@example.com' },
+      subject: 'Test email from PageLet',
+      from: { name: 'PageLet', address: 'docs@example.com' },
     });
   });
 

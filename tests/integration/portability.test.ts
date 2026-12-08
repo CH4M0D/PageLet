@@ -321,12 +321,12 @@ describe('import', () => {
     expect(second.body).toContain('Import works only on an empty site');
   });
 
-  it('refuses files that are not docsite exports, and changes nothing', async () => {
+  it('refuses files that are not pagelet exports, and changes nothing', async () => {
     const t = await newApp();
     const site = (extra: Record<string, unknown>) =>
       JSON.stringify({
         format: 1,
-        app: 'docsite',
+        app: 'pagelet',
         version: '1.0.0',
         exportedAt: '2026-01-01T00:00:00Z',
         spaces: [],
@@ -341,7 +341,7 @@ describe('import', () => {
     const cases: [string, Buffer, string][] = [
       ['garbage', Buffer.from('not a zip at all'), 'isn&#39;t a .zip'],
       ['no site.json', await zipOf({ 'hello.txt': 'hi' }), 'has no site.json'],
-      ['newer', await zipOf({ 'site.json': site({ format: 2 }) }), 'newer version of docsite'],
+      ['newer', await zipOf({ 'site.json': site({ format: 2 }) }), 'newer version of PageLet'],
       ['bad json', await zipOf({ 'site.json': '{oops' }), 'site.json in this .zip can'],
       [
         'missing page',
@@ -370,7 +370,7 @@ describe('import', () => {
         await zipOf({
           'site.json': site({ spaces: [{ slug: 'admin', title: 'A', visibility: 'public' }] }),
         }),
-        'one docsite keeps for itself',
+        'one PageLet keeps for itself',
       ],
       [
         'not an image',
@@ -378,7 +378,7 @@ describe('import', () => {
           'site.json': site({ media: [{ file: 'media/0123456789abcdef01234567.png' }] }),
           'media/0123456789abcdef01234567.png': '<svg onload="alert(1)"></svg>',
         }),
-        'isn&#39;t an image docsite can use',
+        'isn&#39;t an image PageLet can use',
       ],
     ];
     for (const [label, zip, message] of cases) {
@@ -410,7 +410,7 @@ describe('import', () => {
     const zip = await zipOf({
       'site.json': JSON.stringify({
         format: 1,
-        app: 'docsite',
+        app: 'pagelet',
         version: '1.0.0',
         exportedAt: '2026-01-01T00:00:00Z',
         settings: { 'site.name': 'Should not stick' },

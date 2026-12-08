@@ -1,13 +1,13 @@
-# docsite: the app and Caddy (automatic HTTPS) in front of it.
+# PageLet: the app and Caddy (automatic HTTPS) in front of it.
 #
-# The installer puts this file in /opt/docsite with a .env next to it (see
+# The installer puts this file in /opt/pagelet with a .env next to it (see
 # .env.example) and a Caddyfile. Every setting comes from .env, so this file
 # can be replaced as is by a newer version.
 #
 # Behind your own reverse proxy instead of Caddy? Set COMPOSE_PROFILES= (empty)
 # in .env; the app is then reachable on 127.0.0.1:3000 only.
 
-name: docsite
+name: pagelet
 
 x-logging: &logging
   driver: json-file
@@ -17,7 +17,7 @@ x-logging: &logging
 
 services:
   app:
-    image: ${DOCSITE_IMAGE:-ghcr.io/ch4m0d/docsite}:${DOCSITE_VERSION:-latest}
+    image: ${PAGELET_IMAGE:-ghcr.io/ch4m0d/pagelet}:${PAGELET_VERSION:-latest}
     restart: unless-stopped
     init: true
     environment:
@@ -32,7 +32,7 @@ services:
       - ./data:/data
       - ./backups:/backups
     ports:
-      # Local only: for `docsite status` and for a reverse proxy of your own.
+      # Local only: for `pagelet status` and for a reverse proxy of your own.
       - 127.0.0.1:${APP_PORT:-3000}:3000
     logging: *logging
 

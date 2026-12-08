@@ -1,8 +1,8 @@
-# Caddy in front of docsite: automatic HTTPS from Let's Encrypt, and
+# Caddy in front of PageLet: automatic HTTPS from Let's Encrypt, and
 # compression. The app sets its own cache headers (built assets have hashed
 # names and are cached for a year), so nothing about caching is needed here.
 #
-# The installer writes this file for you, and `sudo docsite domain` rewrites
+# The installer writes this file for you, and `sudo pagelet domain` rewrites
 # it. Running by hand? Replace docs.example.com and the email below.
 
 {
