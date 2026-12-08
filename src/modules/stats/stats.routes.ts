@@ -14,7 +14,8 @@ import { currentUser } from '../auth/session.js';
 import { RANGES, type StatsService } from './stats.service.js';
 import { buildStatsView, liveView, type TitleOf } from './stats.view.js';
 
-const query = z.object({ range: z.enum(RANGES).catch('7d') });
+/** ?range=…, for the Statistics screen and the dashboard. */
+export const rangeQuery = z.object({ range: z.enum(RANGES).catch('7d') });
 
 /** Page titles as an anonymous reader sees them: those are the pages that were counted. */
 export function titlesFrom(publicSite: PublicService): TitleOf {
@@ -40,7 +41,7 @@ export function statsRoutes(deps: {
   return async (app) => {
     app.get('/stats', async (request, reply) => {
       viewer(request);
-      const { range } = query.parse(request.query);
+      const { range } = rangeQuery.parse(request.query);
       const locals = reply.locals;
       const enabled = deps.stats.enabled();
       // Always set for an HTML page; the check satisfies the type.

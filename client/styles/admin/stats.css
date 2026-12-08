@@ -1,5 +1,5 @@
 /*
- * The Statistics screen and the dashboard's visitor card.
+ * The dashboard's tiles and the Statistics screen (the same tiles, in full).
  *
  * One hue throughout: the site's accent. Magnitude steps are the accent mixed
  * into the page background (light → dark in light mode, dark → bright in dark
@@ -50,32 +50,168 @@
   font-weight: 600;
 }
 
-/* ---------- Right now ---------- */
-.stats-live {
-  margin-block-end: var(--sp-5);
-  padding: var(--sp-4) var(--sp-5);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius);
-}
-
-.stats-live--card {
-  padding-block: var(--sp-4);
-}
-
-.stats-live__head {
+/* ---------- The board: tiles on a 12-column grid ---------- */
+.board-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--sp-2) var(--sp-4);
+  gap: var(--sp-3);
+  margin-block-end: var(--sp-4);
 }
 
-.stats-live__title {
+.board-header h1 {
+  margin: 0;
+}
+
+.board-header + .range-nav,
+.board__note {
+  margin-block-end: var(--sp-4);
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--sp-4);
+  margin-block-end: var(--sp-5);
+}
+
+.board-tile {
+  grid-column: span 12;
+  min-inline-size: 0;
+  padding: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-bg);
+}
+
+.board-tile p {
+  margin: 0;
+}
+
+/* Phones: the four figures two by two, everything else full width. */
+.board-tile--kpi {
+  grid-column: span 6;
+  padding: var(--sp-3);
+}
+
+@media (min-width: 40rem) {
+  .board-tile--kpi {
+    padding: var(--sp-4);
+  }
+}
+
+/* Tablets: two per row; the chart and map full width. */
+@media (min-width: 40rem) {
+  .board-tile--kpi,
+  .board-tile--list {
+    grid-column: span 6;
+  }
+
+  .board-tile--last2 {
+    grid-column: span 12;
+  }
+}
+
+/* Wide screens: four figures, chart beside map, lists three per row. */
+@media (min-width: 64rem) {
+  .board-tile--kpi {
+    grid-column: span 3;
+  }
+
+  .board-tile--chart {
+    grid-column: span 7;
+  }
+
+  .board-tile--map {
+    grid-column: span 5;
+  }
+
+  .board-tile--list,
+  .board-tile--last2 {
+    grid-column: span 4;
+  }
+
+  .board-tile--last3 {
+    grid-column: span 12;
+  }
+}
+
+.board-tile__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.board-tile__title {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-body);
+}
+
+.board-tile__head .board-tile__title {
+  margin: 0;
+}
+
+.board-tile__more {
+  flex-shrink: 0;
+  font-size: var(--fs-sm);
+}
+
+.board-tile__hint {
+  margin-block: var(--sp-1) var(--sp-3);
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+}
+
+.board-tile__head + .meter-list,
+.board-tile__head + .muted {
+  margin-block-start: var(--sp-3);
+}
+
+.board-tile__label {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   margin: 0;
-  font-size: var(--fs-h4);
+  color: var(--c-muted);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+.board-tile__value {
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-tile__sub {
+  margin-block-start: var(--sp-1);
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+}
+
+.board-tile .meter-list {
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+.board-live-pages {
+  display: grid;
+  gap: var(--sp-1);
+  list-style: none;
+  padding: 0;
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-sm);
+}
+
+.board-live-pages:empty {
+  display: none;
+}
+
+.board__footnote {
+  margin-block-start: calc(-1 * var(--sp-2));
 }
 
 .stats-live__dot {
@@ -97,67 +233,6 @@
     animation: none;
   }
 }
-
-.stats-live__count {
-  margin: 0;
-  font-size: var(--fs-h4);
-  font-weight: 600;
-}
-
-.stats-live__hint {
-  margin-block: var(--sp-1) var(--sp-3);
-  font-size: var(--fs-sm);
-}
-
-.stats-live__pages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2) var(--sp-5);
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  font-size: var(--fs-sm);
-}
-
-.stats-live__pages:empty {
-  display: none;
-}
-
-/* ---------- Stat tiles ---------- */
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: var(--sp-4);
-  margin-block-end: var(--sp-2);
-}
-
-.tile {
-  padding: var(--sp-4);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius);
-}
-
-.tile p {
-  margin: 0;
-}
-
-.tile__label {
-  color: var(--c-muted);
-  font-size: var(--fs-sm);
-}
-
-.tile__value {
-  font-size: var(--fs-h2);
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.tile__delta {
-  margin-block-start: var(--sp-1);
-  color: var(--c-muted);
-  font-size: var(--fs-xs);
-}
-
 /* ---------- Charts ---------- */
 .chart-figure,
 .map-figure {
@@ -301,13 +376,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-1);
-  margin-block: var(--sp-3) var(--sp-5);
+  margin-block: var(--sp-3) 0;
   color: var(--c-muted);
   font-size: var(--fs-xs);
-}
-
-.map-legend__label--gap {
-  margin-inline-start: var(--sp-4);
 }
 
 .map-legend__swatch {
@@ -337,27 +408,12 @@
   background: var(--stats-5);
 }
 
-.stats-subtitle {
-  margin-block: 0 var(--sp-3);
-  font-size: var(--fs-body);
-}
-
 .stats-credit {
-  margin-block: var(--sp-4) 0;
+  margin-block: var(--sp-2) 0;
   font-size: var(--fs-xs);
 }
 
 /* ---------- Ranked lists: name and figure, the bar underneath ---------- */
-.stats-lists {
-  display: grid;
-  gap: 0 var(--sp-6);
-}
-
-@media (min-width: 52rem) {
-  .stats-lists {
-    grid-template-columns: 1fr 1fr;
-  }
-}
 
 .meter-list {
   list-style: none;

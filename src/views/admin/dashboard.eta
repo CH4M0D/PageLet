@@ -1,5 +1,8 @@
-<% layout('/layouts/admin', { title: it.t('admin.dashboard.title') }) %>
-<h1><%= it.t('admin.dashboard.greeting', { name: it.user.name }) %></h1>
+<% layout('/layouts/admin', { title: it.t('admin.dashboard.title'), wide: !!it.stats }) %>
+<div class="board-header">
+  <h1><%= it.t('admin.dashboard.greeting', { name: it.user.name }) %></h1>
+  <% if (it.stats) { %><a class="button" href="/admin/stats?range=<%= it.stats.range %>"><%= it.t('admin.dashboard.stats.open') %></a><% } %>
+</div>
 
 <% it.notices.forEach(function (notice) { %>
 <p class="alert alert--<%= notice.tone %>" data-notice="<%= notice.id %>"<% if (notice.tone === 'danger') { %> role="alert"<% } %>>
@@ -8,17 +11,11 @@
 </p>
 <% }) %>
 
-<% if (it.live) { %>
-<section class="panel stats-live stats-live--card" aria-labelledby="visitors-title" data-stats-live="/admin/api/stats/live">
-  <div class="stats-live__head">
-    <h2 class="stats-live__title" id="visitors-title"><span class="stats-live__dot" aria-hidden="true"></span><%= it.t('admin.dashboard.stats.title') %></h2>
-    <p class="stats-live__count"><span data-live-count><%= it.live.visitorsText %></span> <span class="muted"><%= it.t('stats.live.title').toLowerCase() %></span></p>
-  </div>
-  <p data-live-today><%= it.live.todayText %></p>
-  <p><a href="/admin/stats"><%= it.t('admin.dashboard.stats.open') %></a></p>
-</section>
-<% } %>
-
+<%
+  // A new site starts with the checklist; once people visit, the numbers come first.
+  const checklistFirst = !it.stats || !it.stats.hasData;
+  const checklist = function () {
+%>
 <% if (it.doneCount < it.checklist.length) { %>
 <section class="panel" aria-labelledby="checklist-title">
   <div class="panel__header">
@@ -28,3 +25,9 @@
   <%~ include('/partials/checklist', it) %>
 </section>
 <% } %>
+<% }; %>
+<% if (checklistFirst) checklist(); %>
+<% if (it.stats) { %>
+<%~ include('/partials/stats-board', { t: it.t, s: it.stats, live: it.live, compact: true, base: '/admin' }) %>
+<% } %>
+<% if (!checklistFirst) checklist(); %>

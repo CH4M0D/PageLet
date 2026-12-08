@@ -1,0 +1,94 @@
+<%/*
+  Visitor statistics as a grid of tiles, to take in at a glance.
+  it: { t, s (StatsView), live, compact, base }
+  compact (the dashboard): top 5 of each list, with a link to the full list,
+  and no entry pages. Otherwise (the Statistics screen): every row, the
+  chart's table and the pages being read right now.
+*/%>
+<%
+  const s = it.s;
+  const t = it.t;
+  const lists = it.compact ? s.lists.filter(function (list) { return list.id !== 'entries'; }) : s.lists;
+  const rowsShown = it.compact ? 5 : 10;
+  const last = lists.length - 1;
+%>
+<nav class="range-nav" aria-label="<%= t('stats.rangeLabel') %>">
+  <% s.ranges.forEach(function (range) { %>
+  <a class="range-nav__item" href="<%= it.base %>?range=<%= range.id %>"<% if (range.current) { %> aria-current="page"<% } %>><%= range.label %></a>
+  <% }) %>
+</nav>
+
+<% if (!s.hasData) { %>
+<p class="alert alert--info board__note"><%= t('stats.noData') %></p>
+<% } %>
+
+<div class="board">
+  <% if (it.live) { %>
+  <section class="board-tile board-tile--kpi" aria-labelledby="live-title" data-stats-live="/admin/api/stats/live">
+    <h2 class="board-tile__label" id="live-title"><span class="stats-live__dot" aria-hidden="true"></span><%= t('stats.live.title') %></h2>
+    <p class="board-tile__value" data-live-number><%= it.live.visitorsNumber %></p>
+    <p class="board-tile__sub"><%= t('stats.live.window') %></p>
+    <p class="board-tile__sub" data-live-today><%= it.live.todayText %></p>
+    <% if (!it.compact) { %>
+    <ul class="board-live-pages" data-live-pages aria-label="<%= t('stats.live.pages') %>">
+      <% it.live.pages.forEach(function (page) { %>
+      <li><a href="<%= page.path %>"><%= page.title %></a> <span class="muted"><%= page.count %></span></li>
+      <% }) %>
+    </ul>
+    <% } %>
+  </section>
+  <% } %>
+
+  <% s.tiles.forEach(function (tile) { %>
+  <section class="board-tile board-tile--kpi">
+    <h2 class="board-tile__label"><%= tile.label %></h2>
+    <p class="board-tile__value"><%= tile.value %></p>
+    <% if (tile.delta) { %><p class="board-tile__sub tile__delta--<%= tile.trend %>"><span aria-hidden="true"><%= tile.trend === 'up' ? '↑' : tile.trend === 'down' ? '↓' : '→' %></span> <%= tile.delta %></p><% } %>
+  </section>
+  <% }) %>
+
+  <section class="board-tile board-tile--chart" aria-labelledby="chart-title">
+    <h2 class="board-tile__title" id="chart-title"><%= s.chartTitle %></h2>
+    <figure class="chart-figure" data-chart><%~ s.chartSvg %></figure>
+    <% if (!it.compact) { %>
+    <details class="chart-table">
+      <summary><%= t('stats.chart.table') %></summary>
+      <table class="data-table">
+        <thead><tr><th scope="col"><%= t('stats.chart.when') %></th><th scope="col"><%= t('stats.chart.visitors') %></th><th scope="col"><%= t('stats.chart.views') %></th></tr></thead>
+        <tbody>
+          <% s.table.forEach(function (row) { %>
+          <tr><th scope="row"><%= row.label %></th><td><%= row.visitors %></td><td><%= row.views %></td></tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </details>
+    <% } %>
+  </section>
+
+  <section class="board-tile board-tile--map" aria-labelledby="map-title">
+    <h2 class="board-tile__title" id="map-title"><%= t('stats.map.title') %></h2>
+    <figure class="map-figure" data-chart><%~ s.mapSvg %></figure>
+    <div class="map-legend" aria-hidden="true">
+      <span class="map-legend__label"><%= t('stats.map.fewer') %></span>
+      <% for (let level = 1; level <= s.levels; level++) { %><span class="map-legend__swatch map__land--<%= level %>"></span><% } %>
+      <span class="map-legend__label"><%= t('stats.map.more') %> (<%= s.mapMax %>)</span>
+    </div>
+    <p class="stats-credit muted"><%= t('stats.map.credit') %> <a href="https://db-ip.com" rel="noopener noreferrer"><%= t('stats.map.creditName') %></a></p>
+  </section>
+
+  <% lists.forEach(function (list, index) {
+       const fill = [];
+       if (index === last && lists.length % 3 === 1) fill.push('board-tile--last3');
+       if (index === last && lists.length % 2 === 1) fill.push('board-tile--last2');
+  %>
+  <section class="board-tile board-tile--list <%= fill.join(' ') %>" id="<%= list.id %>" aria-labelledby="<%= list.id %>-title">
+    <div class="board-tile__head">
+      <h2 class="board-tile__title" id="<%= list.id %>-title"><%= list.title %></h2>
+      <% if (it.compact && list.rows.length > rowsShown) { %><a class="board-tile__more" href="/admin/stats?range=<%= s.range %>#<%= list.id %>"><%= t('stats.seeAll') %><span class="visually-hidden">: <%= list.title %></span></a><% } %>
+    </div>
+    <% if (list.hint) { %><p class="board-tile__hint"><%= list.hint %></p><% } %>
+    <% const shown = list.rows.slice(0, rowsShown).map(function (row) { return it.compact && list.id === 'pages' ? Object.assign({}, row, { detail: '' }) : row; }); %>
+    <%~ include('/partials/meter-list', { rows: shown, empty: list.empty }) %>
+  </section>
+  <% }) %>
+</div>

@@ -42,8 +42,8 @@ import type { UpdaterService } from '../modules/system/updater.js';
 import type { Clock } from '../shared/time.js';
 import type { PublicService } from '../web/public.service.js';
 import { can } from '../modules/auth/permissions.js';
-import { statsRoutes, titlesFrom } from '../modules/stats/stats.routes.js';
-import { liveView } from '../modules/stats/stats.view.js';
+import { rangeQuery, statsRoutes, titlesFrom } from '../modules/stats/stats.routes.js';
+import { buildStatsView, liveView } from '../modules/stats/stats.view.js';
 import type { StatsService } from '../modules/stats/stats.service.js';
 import type { DashboardService } from './dashboard.service.js';
 
@@ -85,17 +85,19 @@ export function adminRoutes(deps: AdminDeps): FastifyPluginAsync {
     });
 
     const titleOf = titlesFrom(deps.publicSite);
+    // The landing page: notices, then the visitor statistics as tiles.
     app.get('/', async (request, reply) => {
       const { role } = currentUser(request);
       const checklist = deps.dashboard.checklist(role);
-      const showStats = can(role, 'stats.view') && deps.stats.enabled() && reply.locals;
+      const locals = can(role, 'stats.view') && deps.stats.enabled() ? reply.locals : undefined;
+      const { range } = rangeQuery.parse(request.query);
+      const view = locals && { t: locals.t, locale: locals.lang, titleOf };
       return reply.view('admin/dashboard.eta', {
         notices: deps.dashboard.notices(role),
         checklist,
         doneCount: checklist.filter((item) => item.done).length,
-        live: showStats
-          ? liveView(deps.stats.live(), { t: showStats.t, locale: showStats.lang, titleOf })
-          : null,
+        stats: view ? buildStatsView(deps.stats.report(range), view) : null,
+        live: view ? liveView(deps.stats.live(), view) : null,
       });
     });
 

@@ -1,10 +1,11 @@
 /**
- * The Statistics screen and the dashboard's visitor card:
+ * The Statistics screen and the dashboard's tiles:
  *  - "Right now" numbers refresh every 15 seconds while the tab is visible.
  *  - Chart columns and map countries show a tooltip on hover and on keyboard
  *    focus. The same numbers are in the tables, so nothing depends on this.
  */
 interface LiveData {
+  visitorsNumber: string;
   visitorsText: string;
   todayText: string;
   pages: { path: string; title: string; count: string }[];
@@ -17,12 +18,14 @@ function initLive(): void {
   const url = box?.dataset.statsLive;
   if (!box || !url) return;
   const count = box.querySelector('[data-live-count]');
+  const number = box.querySelector('[data-live-number]');
   const today = box.querySelector('[data-live-today]');
   const pages = box.querySelector('[data-live-pages]');
   const none = box.querySelector<HTMLElement>('[data-live-none]');
 
   const render = (data: LiveData): void => {
     if (count) count.textContent = data.visitorsText;
+    if (number) number.textContent = data.visitorsNumber;
     if (today) today.textContent = data.todayText;
     if (pages) {
       pages.replaceChildren(
