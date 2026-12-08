@@ -1183,7 +1183,8 @@
       },
       "hint": "In the last 5 minutes. Updates every 15 seconds.",
       "pages": "On these pages",
-      "none": "Nobody is reading right now."
+      "none": "Nobody is reading right now.",
+      "window": "visitors in the last 5 minutes"
     },
     "chart": {
       "label": "Visitors over time",
@@ -1246,6 +1247,7 @@
     "emptySearches": "No searches yet.",
     "emptySearchesNone": "Every search found something.",
     "emptyMissing": "No broken links.",
-    "noData": "No visitors in this period yet. Your own visits don't count while you're signed in: open the site in a private window to see it work."
+    "noData": "No visitors in this period yet. Your own visits don't count while you're signed in: open the site in a private window to see it work.",
+    "seeAll": "See all"
   }
 }

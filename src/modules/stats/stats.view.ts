@@ -42,7 +42,6 @@ export interface StatsView {
   mapSvg: string;
   levels: number;
   mapMax: string;
-  countries: Row[];
   lists: { id: string; title: string; hint: string; rows: Row[]; empty: string }[];
 }
 
@@ -249,20 +248,6 @@ export function buildStatsView(
     }),
     levels: LEVELS,
     mapMax: f.number(mapMax),
-    countries: rows(
-      report.countries.slice(0, 10),
-      (item) => ({
-        label:
-          item.key === OTHER_KEY
-            ? t('stats.otherRows')
-            : item.key
-              ? f.country(item.key)
-              : t('stats.unknownCountry'),
-        detail: '',
-        href: undefined,
-      }),
-      f,
-    ),
     lists: [
       {
         id: 'pages',
@@ -283,6 +268,26 @@ export function buildStatsView(
         title: t('stats.lists.sources'),
         hint: t('stats.lists.sourcesHint'),
         rows: rows(report.sources, plainRow('stats.direct'), f),
+        empty: t('stats.empty'),
+      },
+      {
+        id: 'countries',
+        title: t('stats.map.countries'),
+        hint: '',
+        rows: rows(
+          report.countries.slice(0, 10),
+          (item) => ({
+            label:
+              item.key === OTHER_KEY
+                ? t('stats.otherRows')
+                : item.key
+                  ? f.country(item.key)
+                  : t('stats.unknownCountry'),
+            detail: '',
+            href: undefined,
+          }),
+          f,
+        ),
         empty: t('stats.empty'),
       },
       {
@@ -347,6 +352,7 @@ export function liveView(live: Live, options: { t: Translate; locale: string; ti
   const f = createFormatters(options.locale);
   return {
     visitors: live.visitors,
+    visitorsNumber: f.number(live.visitors),
     visitorsText: options.t('stats.live.count', {
       count: live.visitors,
       value: f.number(live.visitors),

@@ -182,8 +182,11 @@ describe('Statistics screen', () => {
     expect(page.statusCode).toBe(200);
     const html = page.body;
     expect(html).toContain('aria-current="page">Last 7 days');
-    expect(html).toMatch(/class="tile__label">Visitors<\/p>\s*<p class="tile__value">2</);
-    expect(html).toMatch(/class="tile__label">Page views<\/p>\s*<p class="tile__value">2</);
+    const tile = (label: string, value: string) =>
+      new RegExp(`>${label}</h2>\\s*<p class="board-tile__value">${value}<`);
+    expect(html).toMatch(tile('Visitors', '2'));
+    expect(html).toMatch(tile('Page views', '2'));
+    expect(html).toContain('Entry pages');
     expect(html).toContain('<svg class="chart"');
     expect(html).toContain('<svg class="map"');
     // Countries shaded, named in the tooltip and the list.
@@ -244,8 +247,39 @@ describe('Statistics screen', () => {
       visitorsText: '0 visitors',
       pages: [],
     });
-    // The dashboard has the same card.
+    // The dashboard has the same tile.
     expect((await owner.get('/admin')).body).toContain('data-stats-live="/admin/api/stats/live"');
+  });
+
+  it('puts everything on the dashboard as tiles, top five of each', async () => {
+    for (let n = 1; n <= 7; n++) await read(`/missing-${String(n)}`);
+    await read('/guides/intro', { ip: '198.51.100.1' });
+
+    const html = (await owner.get('/admin')).body;
+    expect(html).toContain('<svg class="chart"');
+    expect(html).toContain('<svg class="map"');
+    for (const title of [
+      'Top pages',
+      'Sources',
+      'Top countries',
+      'Devices',
+      'Browsers',
+      'Operating systems',
+      'Site searches',
+      'Searches with no results',
+      'Broken links',
+    ]) {
+      expect(html).toContain(`>${title}</h2>`);
+    }
+    expect(html).not.toContain('Entry pages');
+    // Seven broken links: five shown, and a link to all of them.
+    const missing = html.slice(html.indexOf('id="missing"'));
+    expect(missing.match(/meter-list__row/g)).toHaveLength(5);
+    expect(missing).toContain('href="/admin/stats?range=7d#missing"');
+    // The period can be changed right there.
+    const today = (await owner.get('/admin?range=today')).body;
+    expect(today).toContain('aria-current="page">Today');
+    expect(today).toContain('Visitors by hour');
   });
 
   it('is for signed-in team members only', async () => {
