@@ -31,7 +31,7 @@ OPT_DOMAIN='' OPT_DOMAIN_SET=0 OPT_IP='' OPT_EMAIL='' OPT_YES=0 OPT_FIREWALL='' 
 
 usage() {
   cat <<EOF
-pagelet installer $INSTALLER_VERSION
+PageLet installer $INSTALLER_VERSION
 
 Usage: sudo bash install.sh [options]
 
@@ -739,7 +739,7 @@ existing_install() {
 # --- Main ---------------------------------------------------------------------------
 
 main() {
-  printf '\n  %spagelet installer%s  v%s\n' "$BOLD" "$RESET" "$INSTALLER_VERSION"
+  printf '\n  %sPageLet installer%s  v%s\n' "$BOLD" "$RESET" "$INSTALLER_VERSION"
   printf '  This will install PageLet on this server. It takes about 5 minutes.\n'
 
   title "Checking your server"

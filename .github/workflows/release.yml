@@ -58,6 +58,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          flags=(--generate-notes --title "PageLet ${{ steps.version.outputs.version }}")
+          version=${{ steps.version.outputs.version }}
+          # The notes are this version's section of CHANGELOG.md; without one
+          # (release candidates), GitHub lists the merged changes instead.
+          awk -v v="$version" '/^## \[/ { found = index($0, "[" v "]") > 0; next } /^\[[^]]*\]: / { found = 0 } found' CHANGELOG.md >notes.md
+          if [[ -s notes.md ]]; then flags=(--notes-file notes.md); else flags=(--generate-notes); fi
+          flags+=(--title "PageLet $version")
           if [[ ${{ steps.version.outputs.prerelease }} == true ]]; then flags+=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" "${flags[@]}" install.sh
