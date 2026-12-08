@@ -95,6 +95,9 @@ import { mediaFileRoutes } from './web/media-files.routes.js';
 import { createPublicService } from './web/public.service.js';
 import { publicRoutes } from './web/public.routes.js';
 
+/** The default limit for JSON API routes, per IP. */
+export const API_RATE_LIMIT = { max: 300, timeWindow: '1 minute' } as const;
+
 export interface AppDeps {
   config: Config;
   db: Db;
@@ -319,6 +322,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   // Upload routes read files with request.parts() and set their own, lower limit.
   await app.register(fastifyMultipart, {
     limits: { fileSize: UPLOAD_LIMIT_CEILING_MB * 1024 * 1024, files: 20, fields: 10 },
+  });
+  // Every JSON API route gets a per-IP limit unless it sets a stricter one.
+  // Autosave and live statistics stay far below it; a script hammering the
+  // API doesn't. Registered before the rate-limit plugin, whose own onRoute
+  // hook reads this config.
+  app.addHook('onRoute', (route) => {
+    if (!/^\/(admin\/)?api\//.test(route.url)) return;
+    const config = (route.config ?? {}) as { rateLimit?: unknown };
+    if (config.rateLimit === undefined) route.config = { ...config, rateLimit: API_RATE_LIMIT };
   });
   await app.register(fastifyRateLimit, {
     global: false,
