@@ -66,7 +66,7 @@
     "@tiptap/suggestion": "^3.35.1",
     "@types/better-sqlite3": "^9.6.0",
     "@types/d3-geo": "^3.1.1",
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.2",
     "@types/topojson-client": "^3.1.5",
     "@types/yauzl": "^3.4.0",
