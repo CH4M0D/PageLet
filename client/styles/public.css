@@ -140,13 +140,13 @@ kbd {
 
 @media (min-width: 900px) {
   .site--with-sidebar .site-body {
-    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-columns: 13rem minmax(0, 1fr);
   }
 }
 
 @media (min-width: 1200px) {
   .site--with-sidebar .site-body:has(.rail) {
-    grid-template-columns: 15rem minmax(0, 1fr) 13rem;
+    grid-template-columns: 13rem minmax(0, 1fr) 13rem;
   }
 }
 
@@ -172,7 +172,10 @@ kbd {
     position: sticky;
     inset-block-start: var(--sp-5);
     align-self: start;
-    max-block-size: calc(100vh - 2 * var(--sp-5));
+    /* Full height, so the faint line beside it runs down the screen. */
+    block-size: calc(100vh - 2 * var(--sp-5));
+    padding-inline-end: var(--sp-3);
+    border-inline-end: 1px solid color-mix(in oklab, var(--c-border) 70%, transparent);
     overflow-y: auto;
   }
 }
@@ -229,8 +232,8 @@ kbd {
   flex: none;
   align-items: center;
   justify-content: center;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
   border-radius: var(--radius);
   background: var(--c-surface);
   color: var(--c-accent);
