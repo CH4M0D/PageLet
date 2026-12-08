@@ -1,6 +1,6 @@
 # Pointing your domain to your server (DNS)
 
-Before pagelet can get an HTTPS certificate, your domain has to lead to your
+Before PageLet can get an HTTPS certificate, your domain has to lead to your
 server. You do this once, at the company where you bought the domain (your
 "registrar", or a DNS service such as Cloudflare if you moved it there).
 
@@ -44,7 +44,7 @@ When it shows your server's IP address, it works.
   delete it. Some companies also add a "parking" record when you buy a
   domain; remove it.
 - **Cloudflare:** set the record to "DNS only" (grey cloud) while installing.
-  pagelet gets its own certificate. You can turn the proxy on afterwards with
+  PageLet gets its own certificate. You can turn the proxy on afterwards with
   the SSL mode set to "Full (strict)".
 - **IPv6:** if you add an AAAA record, it must be your server's IPv6 address
   too, or some visitors won't reach the site. Without one, everything still
