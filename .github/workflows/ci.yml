@@ -96,6 +96,8 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1/setup?token=wrong-token-123456")" != 303
           curl -s -o /dev/null -w '%{redirect_url}\n' http://127.0.0.1/ | grep -q '/setup'
           test "$(sudo stat -c '%a' /opt/docsite/.env)" = 600
+          systemctl is-active docsite-updater.path
+          grep -q '"ready":true' /opt/docsite/data/updater.json
 
       - name: docsite status, setup-link, backup and logs
         run: |
@@ -112,12 +114,27 @@ jobs:
           test "$(sudo grep '^APP_SECRET=' /opt/docsite/.env)" = "$before"
           curl -fsS http://127.0.0.1/healthz
 
-      - name: Update to a new version
+      - name: Update to a new version with "Update now" in the admin
         run: |
           docker build --build-arg DOCSITE_VERSION=0.0.2-ci -t "$IMAGE:0.0.2-ci" .
-          sudo docsite update --version 0.0.2-ci
+          # Pretend 0.0.2-ci is the newest release (only root can set this).
+          sudo mkdir -p /etc/systemd/system/docsite-updater.service.d
+          printf '[Service]\nEnvironment=DOCSITE_LATEST_VERSION=0.0.2-ci\n' |
+            sudo tee /etc/systemd/system/docsite-updater.service.d/ci.conf
+          sudo systemctl daemon-reload
+          # What the app does after the owner's password: an empty file, as the app's user.
+          sudo setpriv --reuid=1000 --regid=1000 --clear-groups touch /opt/docsite/data/update-request
+          for _ in $(seq 1 120); do
+            grep -qE '"state":"(done|failed)"' /opt/docsite/data/update-status.json 2>/dev/null && break
+            sleep 5
+          done
+          cat /opt/docsite/data/update-status.json
+          grep -q '"state":"done","step":"updated"' /opt/docsite/data/update-status.json
           curl -fsS http://127.0.0.1:3000/healthz | grep -q '"version":"0.0.2-ci"'
           ls /opt/docsite/backups | grep -q 'pre-update'
+          test ! -e /opt/docsite/data/update-request
+          sudo rm /etc/systemd/system/docsite-updater.service.d/ci.conf
+          sudo systemctl daemon-reload
 
       - name: A broken update rolls back by itself
         run: |
@@ -141,9 +158,11 @@ jobs:
           test -z "$(docker ps -q --filter name=docsite)"
           test -f /opt/docsite/data/docsite.db
           ! command -v docsite
+          ! systemctl is-enabled docsite-updater.path
 
       - name: Show what happened
         if: failure()
         run: |
           sudo docker compose --project-directory /opt/docsite logs --tail 100 || true
+          sudo journalctl -u docsite-updater --no-pager -n 100 || true
           sudo cat /opt/docsite/.env | sed 's/SECRET=.*/SECRET=…/; s/TOKEN=.*/TOKEN=…/' || true

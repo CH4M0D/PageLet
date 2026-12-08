@@ -151,8 +151,52 @@ newest_backups() {
 }
 
 latest_version() {
+  # Set by tests (in a systemd drop-in, which only root can write).
+  if [[ -n ${DOCSITE_LATEST_VERSION:-} ]]; then
+    printf '%s' "$DOCSITE_LATEST_VERSION"
+    return 0
+  fi
   curl -fsS --max-time 15 "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null |
     sed -nE 's/.*"tag_name": *"v?([^"]+)".*/\1/p' | head -n 1
+}
+
+valid_version() {
+  [[ $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]
+}
+
+# Writes a file into data/. The app can write there too, so never write
+# through whatever is at that name (a planted link would send root's write
+# elsewhere): make the file where only root writes, then rename it over.
+write_data_file() {
+  local name=$1 content=$2 tmp
+  tmp=$(mktemp "$DOCSITE_DIR/.data-file.XXXXXX")
+  printf '%s\n' "$content" >"$tmp"
+  chmod 644 "$tmp"
+  chown "$APP_UID:$APP_UID" "$tmp"
+  mv -Tf "$tmp" "$DOCSITE_DIR/data/$name" || {
+    rm -f "$tmp"
+    return 1
+  }
+}
+
+json_string() {
+  local s=$1
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  s=$(tr -d '\000-\037' <<<"$s")
+  printf '"%s"' "$s"
+}
+
+# Progress of an update started from the admin, which the System page shows.
+# update_status <running|done|failed> <step> [message]
+UPDATE_STATUS=0
+update_status() {
+  ((UPDATE_STATUS)) || return 0
+  local now
+  now=$(($(date +%s) * 1000))
+  write_data_file update-status.json \
+    "{\"state\":$(json_string "$1"),\"step\":$(json_string "$2"),\"from\":$(json_string "${UPDATE_FROM:-}"),\"to\":$(json_string "${UPDATE_TO:-}"),\"message\":$(json_string "${3:-}"),\"at\":$now}" ||
+    true
 }
 
 setup_pending() {
@@ -418,6 +462,8 @@ cmd_update() {
       "Check the server's internet connection and try again, or name a version:   sudo docsite update --version 0.2.0"
   fi
   target=${target#v}
+  valid_version "$target" || die "\"$target\" isn't a version number." "It looks like 1.2.3. Nothing was changed."
+  UPDATE_TO=$target
   if [[ $target == "$current" && $force == 0 ]]; then
     ok "You already have the newest version ($current)."
     return 0
@@ -425,12 +471,14 @@ cmd_update() {
   say "From $current to $target"
   image_ref="$(image_name):$target"
 
+  update_status running downloading
   if ! docker image inspect "$image_ref" >/dev/null 2>&1; then
     docker pull -q "$image_ref" >/dev/null ||
       die "Couldn't download docsite $target." "Check the version number and the internet connection. Nothing was changed."
   fi
   ok "Downloaded docsite $target"
 
+  update_status running backup
   errors=$(mktemp)
   if ! backup_out=$(app_exec node dist/bin/backups.js create pre-update 2>"$errors"); then
     die "The backup before updating didn't work, so nothing was changed." "$(tail -n 5 "$errors")"
@@ -443,15 +491,19 @@ cmd_update() {
   cp /usr/local/bin/docsite "$DOCSITE_DIR/docsite.previous"
   install_files_from "$image_ref"
   env_set DOCSITE_VERSION "$target"
+  update_status running restarting
   compose up -d --remove-orphans
   if wait_healthy "$target"; then
     ok "docsite $target is running"
     rm -f "$DOCSITE_DIR/docker-compose.yml.previous" "$DOCSITE_DIR/docsite.previous"
+    # The new version's command sets up its own "Update now" helper.
+    /usr/local/bin/docsite install-updater >/dev/null 2>&1 || true
     return 0
   fi
 
   # --- Roll back: the old version, and the data as it was before updating ---
   fail "docsite $target didn't start properly, so going back to $current."
+  update_status running rolling-back
   show_recent_logs
   compose stop app || true
   install -m 644 "$DOCSITE_DIR/docker-compose.yml.previous" "$DOCSITE_DIR/docker-compose.yml"
@@ -460,17 +512,102 @@ cmd_update() {
   env_set DOCSITE_VERSION "$current"
   # The new version may have changed the database; the old one restores the
   # backup when it starts (see restore.ts).
-  printf '{"filename":"%s"}\n' "$backup" >"$DOCSITE_DIR/data/restore-pending.json"
-  chown "$APP_UID:$APP_UID" "$DOCSITE_DIR/data/restore-pending.json"
+  write_data_file restore-pending.json "{\"filename\":$(json_string "$backup")}"
   compose up -d --remove-orphans --force-recreate app
   if wait_healthy "$current"; then
     ok "Back on docsite $current, with your data as it was before the update."
+    update_status failed rolled-back "docsite $target didn't start, so the site went back to $current with its data as it was. Nothing was lost."
     say "Nothing was lost. Please report the problem: https://github.com/$REPO/issues"
     exit 1
   fi
   die "docsite $current didn't start either." "Your data is safe in $DOCSITE_DIR/backups/$backup." \
     "Please open an issue with the output of:   sudo docsite status   and   sudo docsite logs" \
     "https://github.com/$REPO/issues"
+}
+
+# --- "Update now" in the admin ------------------------------------------------------
+#
+# The app can't update itself: that would need control of Docker, which is
+# control of the whole server. Instead, "Update now" (owners only, after their
+# password) leaves an empty file, data/update-request. A systemd path unit on
+# the server notices it and runs `docsite apply-update-request` as root, which
+# is the same `docsite update` as on the command line: backup, health check,
+# automatic rollback. The file's contents are never read, and the version is
+# always the newest release, found here, not chosen by the app.
+
+UPDATER_UNITS=(/etc/systemd/system/docsite-updater.path /etc/systemd/system/docsite-updater.service)
+
+cmd_install_updater() {
+  require_root
+  require_installed
+  if [[ ! -d /run/systemd/system ]]; then
+    warn "This server doesn't use systemd, so \"Update now\" in the admin can't be set up."
+    say "Update with:   sudo docsite update"
+    return 0
+  fi
+  cat >/etc/systemd/system/docsite-updater.path <<EOF
+# Watches for "Update now" in docsite's admin. See: sudo docsite help
+[Unit]
+Description=docsite: watch for "Update now" in the admin
+
+[Path]
+PathExists=$DOCSITE_DIR/data/update-request
+Unit=docsite-updater.service
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  cat >/etc/systemd/system/docsite-updater.service <<EOF
+# Runs the update asked for in docsite's admin, the same as "sudo docsite update".
+[Unit]
+Description=docsite: update asked for in the admin
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecStart=/usr/local/bin/docsite apply-update-request
+TimeoutStartSec=30min
+EOF
+  chmod 644 "${UPDATER_UNITS[@]}"
+  systemctl daemon-reload
+  systemctl enable --now docsite-updater.path >/dev/null 2>&1 ||
+    die "\"Update now\" couldn't be set up." "Updates still work with:   sudo docsite update"
+  # Tells the app that the button can be shown.
+  write_data_file updater.json '{"ready":true}'
+  ok "\"Update now\" in the admin is ready"
+}
+
+remove_updater() {
+  [[ -f ${UPDATER_UNITS[0]} ]] || return 0
+  systemctl disable --now docsite-updater.path >/dev/null 2>&1 || true
+  rm -f "${UPDATER_UNITS[@]}" "$DOCSITE_DIR/data/updater.json"
+  systemctl daemon-reload >/dev/null 2>&1 || true
+}
+
+cmd_apply_update_request() {
+  require_root
+  require_installed
+  local log before after message
+  # First, so a failing update can't start itself again and again.
+  rm -f "$DOCSITE_DIR/data/update-request"
+  log=$(mktemp "$DOCSITE_DIR/.update-log.XXXXXX")
+  before=$(current_version)
+  UPDATE_STATUS=1 UPDATE_FROM=$before UPDATE_TO=''
+  update_status running checking
+  if (ASSUME_YES=1 cmd_update) >"$log" 2>&1; then
+    after=$(current_version)
+    UPDATE_TO=$after
+    if [[ $after == "$before" ]]; then update_status done current; else update_status done updated; fi
+  elif ! grep -q 'Back on docsite' "$log"; then
+    # Rolled-back updates have said so already; anything else failed before
+    # changing anything (or couldn't even go back).
+    message=$(sed -nE 's/^ *✗ //p' "$log" | head -n 1)
+    [[ -n $message ]] || message="The update didn't work. On the server, run:   sudo docsite update"
+    update_status failed failed "$message"
+  fi
+  # For the journal (journalctl -u docsite-updater) and for a look later.
+  cat "$log"
+  mv -f "$log" "$DOCSITE_DIR/last-update.log"
 }
 
 cmd_uninstall() {
@@ -508,6 +645,7 @@ cmd_uninstall() {
     ok "docsite is removed. Your data is still in $DOCSITE_DIR."
     say "To install it again later, run the installer: it finds your data and keeps it."
   fi
+  remove_updater
   rm -f /usr/local/bin/docsite
 }
 
@@ -538,6 +676,9 @@ ${BOLD}docsite${RESET}: look after your docsite server. Run each command with su
   ${BOLD}sudo docsite help${RESET}                This list.
 
 ${DIM}Add --yes to any command to answer yes to its questions.${RESET}
+${DIM}"Update now" on the admin's System page runs "docsite update" through the
+docsite-updater service (set up again with: sudo docsite install-updater).
+Its log: $DOCSITE_DIR/last-update.log${RESET}
 ${DIM}Guides: https://github.com/$REPO/tree/main/docs${RESET}
 
 EOF
@@ -557,6 +698,9 @@ main() {
   case $COMMAND in
     status) cmd_status "$@" ;;
     update) cmd_update "$@" ;;
+    # Used by the installer and by the systemd helper, not by people.
+    install-updater) cmd_install_updater "$@" ;;
+    apply-update-request) cmd_apply_update_request "$@" ;;
     backup) cmd_backup "$@" ;;
     restore) cmd_restore "$@" ;;
     logs) cmd_logs "$@" ;;

@@ -3,6 +3,7 @@
  * Every page works without this script; it only adds conveniences.
  */
 import { initStats } from './stats.js';
+import { followUpdate } from './update.js';
 
 /** Adds a Show/Hide button to password fields, so people can check what they typed. */
 function enhancePasswordFields(): void {
@@ -134,3 +135,4 @@ localTimes();
 copyButtons();
 waitForRestart();
 initStats();
+followUpdate();

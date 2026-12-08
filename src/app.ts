@@ -43,6 +43,7 @@ import type { WebFetch } from './shared/web.js';
 import { createBackupsRepository } from './modules/backups/backups.repository.js';
 import { createBackupsService } from './modules/backups/backups.service.js';
 import { createUpdatesService } from './modules/system/updates.js';
+import { createUpdaterService } from './modules/system/updater.js';
 import { latestSchemaVersion } from './db/migrate.js';
 import type { Job } from './jobs/scheduler.js';
 import { VIDEO_EMBED_ORIGINS } from './content/video.js';
@@ -173,6 +174,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
   const updates = createUpdatesService({ settings, fetch: webFetch, version: APP_VERSION, clock });
+  const updater = createUpdaterService({ dataDir: config.dataDir, version: APP_VERSION, clock });
   const videos = createVideoLookup({
     media,
     fetch: webFetch,
@@ -393,6 +395,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       appearance,
       backups,
       updates,
+      updater,
       system,
       siteExporter,
       siteImporter,
