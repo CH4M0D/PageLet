@@ -6,7 +6,7 @@
  * transaction, and are recorded in `schema_migrations`.
  *
  * There are no "down" migrations. Rolling back means restoring the backup that
- * `beforeMigrate` takes, which is what `docsite update` does if the new
+ * `beforeMigrate` takes, which is what `pagelet update` does if the new
  * version fails its health check.
  */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -100,7 +100,7 @@ export async function migrate(
 
   if (current > latest) {
     throw new MigrationError(
-      `The database was created by a newer version of docsite (schema ${current}, this version knows ${latest}). ` +
+      `The database was created by a newer version of PageLet (schema ${current}, this version knows ${latest}). ` +
         'Install the newer version again, or restore a backup made with this version.',
     );
   }

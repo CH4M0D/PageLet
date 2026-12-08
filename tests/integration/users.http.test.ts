@@ -105,9 +105,9 @@ describe('the Users screen', () => {
     expect(t.outbox).toHaveLength(1);
     const mail = t.outbox[0];
     expect(mail?.to).toBe('kim@example.com');
-    expect(mail?.from).toEqual({ name: 'docsite', address: 'docs@example.com' });
-    expect(mail?.subject).toBe("You're invited to docsite");
-    expect(mail?.text).toContain('Olive invited you to help with docsite as Admin.');
+    expect(mail?.from).toEqual({ name: 'PageLet', address: 'docs@example.com' });
+    expect(mail?.subject).toBe("You're invited to PageLet");
+    expect(mail?.text).toContain('Olive invited you to help with PageLet as Admin.');
     expect(mail?.text).toContain(linkIn(made.body));
 
     // The invite is tied to the address: no email field to fill in.
@@ -213,7 +213,7 @@ describe('forgot password', () => {
   it('explains the command when email is not set up', async () => {
     await setup();
     const page = await new TestClient(t.app).get('/admin/forgot');
-    expect(page.body).toContain('docsite reset-password');
+    expect(page.body).toContain('pagelet reset-password');
     expect(page.body).not.toContain('name="email"');
   });
 
@@ -235,7 +235,7 @@ describe('forgot password', () => {
     expect(t.outbox).toHaveLength(1);
     const mail = t.outbox[0];
     expect(mail?.to).toBe('owner@example.com');
-    expect(mail?.subject).toBe('Choose a new password for docsite');
+    expect(mail?.subject).toBe('Choose a new password for PageLet');
     const link = /(\/admin\/reset\?token=\S+)/.exec(mail?.text ?? '')?.[1] ?? '';
     expect((await guest.get(link)).statusCode).toBe(200);
   });

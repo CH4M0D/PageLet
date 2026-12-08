@@ -37,7 +37,7 @@ jobs:
       - uses: docker/metadata-action@v5
         id: meta
         with:
-          images: ghcr.io/ch4m0d/docsite
+          images: ghcr.io/ch4m0d/pagelet
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}},enable=${{ steps.version.outputs.prerelease == 'false' }}
@@ -47,7 +47,7 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          build-args: DOCSITE_VERSION=${{ steps.version.outputs.version }}
+          build-args: PAGELET_VERSION=${{ steps.version.outputs.version }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -58,6 +58,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          flags=(--generate-notes --title "docsite ${{ steps.version.outputs.version }}")
+          flags=(--generate-notes --title "PageLet ${{ steps.version.outputs.version }}")
           if [[ ${{ steps.version.outputs.prerelease }} == true ]]; then flags+=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" "${flags[@]}" install.sh

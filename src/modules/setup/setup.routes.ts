@@ -27,7 +27,7 @@ import {
 } from './setup.schemas.js';
 import type { SetupService } from './setup.service.js';
 
-const SETUP_COOKIE = 'docsite_setup';
+const SETUP_COOKIE = 'pagelet_setup';
 const ALWAYS_OPEN = ['/setup', '/healthz', '/theme.css', '/assets/'];
 /** Slows down guessing the setup token, while leaving room for typos. */
 const rateLimit = { max: 20, timeWindow: '1 minute' };

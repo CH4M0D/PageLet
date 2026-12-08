@@ -16,7 +16,7 @@
   <p><%= it.t('auth.forgot.intro') %></p>
   <p><%= it.t('auth.forgot.askAdmin') %></p>
   <p><%= it.t('auth.forgot.owner') %></p>
-  <pre class="command"><code>sudo docsite reset-password you@example.com</code></pre>
+  <pre class="command"><code>sudo pagelet reset-password you@example.com</code></pre>
   <p><%= it.t('auth.forgot.ownerAfter') %></p>
   <% } %>
   <p class="auth-card__footer"><a href="/admin/login"><%= it.t('auth.forgot.backToLogin') %></a></p>

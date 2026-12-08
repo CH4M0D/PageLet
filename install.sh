@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# docsite installer.
+# PageLet installer.
 #
-#   curl -fsSL https://raw.githubusercontent.com/CH4M0D/docsite/main/install.sh -o install.sh
+#   curl -fsSL https://raw.githubusercontent.com/CH4M0D/pagelet/main/install.sh -o install.sh
 #   sudo bash install.sh
 #
 # (Not "curl … | sudo bash": on current Ubuntu, sudo then runs the script in
@@ -9,18 +9,18 @@
 # --yes and every answer given as options.)
 #
 # Checks the server, installs Docker if needed, asks four questions, and
-# starts docsite in /opt/docsite with automatic HTTPS. Safe to run again:
-# on a server that already has docsite it offers repair, new settings or an
+# starts PageLet in /opt/pagelet with automatic HTTPS. Safe to run again:
+# on a server that already has PageLet it offers repair, new settings or an
 # update. Run with --help for the options.
 
 set -Eeuo pipefail
 
 INSTALLER_VERSION="0.1.0"
-REPO="CH4M0D/docsite"
-IMAGE="${DOCSITE_IMAGE:-ghcr.io/ch4m0d/docsite}"
-DOCSITE_DIR="${DOCSITE_DIR:-/opt/docsite}"
-ENV_FILE="$DOCSITE_DIR/.env"
-HEALTH_TIMEOUT="${DOCSITE_HEALTH_TIMEOUT:-120}"
+REPO="CH4M0D/pagelet"
+IMAGE="${PAGELET_IMAGE:-ghcr.io/ch4m0d/pagelet}"
+PAGELET_DIR="${PAGELET_DIR:-/opt/pagelet}"
+ENV_FILE="$PAGELET_DIR/.env"
+HEALTH_TIMEOUT="${PAGELET_HEALTH_TIMEOUT:-120}"
 MIN_DISK_GB=5
 APP_UID=1000
 DOCS="https://github.com/$REPO/blob/main/docs"
@@ -31,7 +31,7 @@ OPT_DOMAIN='' OPT_DOMAIN_SET=0 OPT_IP='' OPT_EMAIL='' OPT_YES=0 OPT_FIREWALL='' 
 
 usage() {
   cat <<EOF
-docsite installer $INSTALLER_VERSION
+pagelet installer $INSTALLER_VERSION
 
 Usage: sudo bash install.sh [options]
 
@@ -182,7 +182,7 @@ env_get() {
 }
 
 compose() {
-  docker compose --project-directory "$DOCSITE_DIR" -f "$DOCSITE_DIR/docker-compose.yml" --env-file "$ENV_FILE" "$@"
+  docker compose --project-directory "$PAGELET_DIR" -f "$PAGELET_DIR/docker-compose.yml" --env-file "$ENV_FILE" "$@"
 }
 
 # random_hex BYTES: that many random bytes, as hex.
@@ -212,14 +212,14 @@ check_os() {
     ubuntu:22.04 | ubuntu:24.04 | ubuntu:26.04 | debian:12 | debian:13) ;;
     *)
       die "This system (${pretty:-unknown}) isn't supported." \
-        "docsite supports Ubuntu 22.04, 24.04 and 26.04, and Debian 12 and 13." \
+        "PageLet supports Ubuntu 22.04, 24.04 and 26.04, and Debian 12 and 13." \
         "Most hosting providers let you reinstall the server with Ubuntu 24.04 in a few clicks."
       ;;
   esac
   case $(uname -m) in
     x86_64 | amd64) ARCH=amd64 ;;
     aarch64 | arm64) ARCH=arm64 ;;
-    *) die "This processor ($(uname -m)) isn't supported." "docsite runs on 64-bit Intel/AMD (amd64) and ARM (arm64) servers." ;;
+    *) die "This processor ($(uname -m)) isn't supported." "PageLet runs on 64-bit Intel/AMD (amd64) and ARM (arm64) servers." ;;
   esac
   OS_NAME="${pretty%% LTS*}"
   ok "$OS_NAME ($ARCH)"
@@ -231,7 +231,7 @@ check_memory() {
   swap_kb=$(awk '/^SwapTotal:/ { print $2 }' /proc/meminfo)
   mem_gb=$(awk -v kb="$mem_kb" 'BEGIN { printf "%.1f", kb / 1048576 }')
   if ((mem_kb < 900000)); then
-    die "This server has only $mem_gb GB of memory. docsite needs at least 1 GB." \
+    die "This server has only $mem_gb GB of memory. PageLet needs at least 1 GB." \
       "To fix it: choose a larger server size in your hosting provider's control panel."
   fi
   ok "Memory: $mem_gb GB"
@@ -257,21 +257,21 @@ create_swap() {
 
 check_disk() {
   local free_gb
-  mkdir -p "$(dirname "$DOCSITE_DIR")"
-  free_gb=$(df -BG --output=avail "$(dirname "$DOCSITE_DIR")" | tail -n 1 | tr -dc '0-9')
+  mkdir -p "$(dirname "$PAGELET_DIR")"
+  free_gb=$(df -BG --output=avail "$(dirname "$PAGELET_DIR")" | tail -n 1 | tr -dc '0-9')
   if ((free_gb < MIN_DISK_GB)); then
-    die "Only $free_gb GB of disk space is free. docsite needs at least $MIN_DISK_GB GB." \
+    die "Only $free_gb GB of disk space is free. PageLet needs at least $MIN_DISK_GB GB." \
       "To fix it: delete unused files, or resize the disk in your hosting provider's control panel."
   fi
   ok "Disk space: $free_gb GB free"
 }
 
-# Who listens on a port, unless it's docsite's own web server.
+# Who listens on a port, unless it's PageLet's own web server.
 port_user() {
   local port=$1 line
   line=$(ss -Hltnp "sport = :$port" 2>/dev/null | head -n 1) || true
   [[ -z $line ]] && return 0
-  if [[ $line == *docker-proxy* ]] && [[ -n $(docker ps -q --filter name=docsite-caddy 2>/dev/null) ]]; then
+  if [[ $line == *docker-proxy* ]] && [[ -n $(docker ps -q --filter name=pagelet-caddy 2>/dev/null) ]]; then
     return 0
   fi
   local name
@@ -285,7 +285,7 @@ check_ports() {
     user=$(port_user "$port")
     if [[ -n $user ]]; then
       die "Port $port is already in use by \"$user\"." \
-        "docsite needs ports 80 and 443 to get a free HTTPS certificate." \
+        "PageLet needs ports 80 and 443 to get a free HTTPS certificate." \
         "To fix it: stop the other web server with   sudo systemctl disable --now $user" \
         "Already using $user on purpose? See: $DOCS/reverse-proxy.md"
     fi
@@ -296,7 +296,7 @@ check_ports() {
 check_internet() {
   curl -fsS --max-time 15 -o /dev/null https://api.github.com 2>/dev/null ||
     die "This server can't reach the internet (api.github.com didn't answer)." \
-      "docsite needs to download itself and Docker." \
+      "PageLet needs to download itself and Docker." \
       "To fix it: check the server's network settings or firewall at your hosting provider, then run the installer again."
   ok "Internet connection works"
 }
@@ -313,8 +313,8 @@ install_docker() {
     script=$(mktemp)
     curl -fsSL --max-time 60 https://get.docker.com -o "$script" ||
       die "Couldn't download the Docker installer from get.docker.com." "Check the internet connection and run the installer again."
-    sh "$script" >/tmp/docsite-docker-install.log 2>&1 ||
-      die "Installing Docker didn't work." "The details are in /tmp/docsite-docker-install.log." \
+    sh "$script" >/tmp/pagelet-docker-install.log 2>&1 ||
+      die "Installing Docker didn't work." "The details are in /tmp/pagelet-docker-install.log." \
         "Docker's own guide: https://docs.docker.com/engine/install/"
     rm -f "$script"
     ok "Docker $(docker version --format '{{.Server.Version}}' 2>/dev/null) installed"
@@ -375,9 +375,9 @@ ask_questions() {
   else
     choose_ip
     warn "No domain given. Your site will be at http://${SERVER_IP:-this-server} without HTTPS."
-    say "This is fine for trying docsite out, but don't use it for a real site:" \
+    say "This is fine for trying PageLet out, but don't use it for a real site:" \
       "passwords would travel unencrypted. You can add a domain later with" \
-      "  sudo docsite domain docs.example.com"
+      "  sudo pagelet domain docs.example.com"
     # --yes without --domain means "use the IP" on purpose.
     if [[ $OPT_YES != 1 ]] && ! ask_yes_no "Continue without a domain?" n; then
       say "Run the installer again when your domain is ready."
@@ -481,7 +481,7 @@ resolve_version() {
   if [[ -z $VERSION ]]; then
     VERSION=$(curl -fsS --max-time 15 "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null |
       sed -nE 's/.*"tag_name": *"v?([^"]+)".*/\1/p' | head -n 1) || true
-    [[ -n $VERSION ]] || die "Couldn't find the newest docsite version on GitHub." \
+    [[ -n $VERSION ]] || die "Couldn't find the newest PageLet version on GitHub." \
       "Check the internet connection and run the installer again, or name a version with --version."
   fi
 }
@@ -494,11 +494,11 @@ write_env() {
   # 128 bits: plenty for a one-time link, and short enough to fit the final box.
   [[ ${#setup_token} -ge 16 ]] || setup_token=$(random_hex 16)
   if [[ -n $DOMAIN ]]; then public_url="https://$DOMAIN"; else public_url="http://${SERVER_IP:-$(server_ip)}"; fi
-  tmp=$(mktemp "$DOCSITE_DIR/.env.XXXXXX")
+  tmp=$(mktemp "$PAGELET_DIR/.env.XXXXXX")
   cat >"$tmp" <<EOF
-# docsite settings, written by the installer. Keep this file private: it holds
-# the keys that protect your site. "sudo docsite domain" changes the domain.
-DOCSITE_VERSION=$version
+# PageLet settings, written by the installer. Keep this file private: it holds
+# the keys that protect your site. "sudo pagelet domain" changes the domain.
+PAGELET_VERSION=$version
 DOMAIN=$DOMAIN
 ACME_EMAIL=$EMAIL
 PUBLIC_URL=$public_url
@@ -507,22 +507,22 @@ SETUP_TOKEN=$setup_token
 AUTO_BACKUPS=$([[ $BACKUPS == y ]] && echo true || echo false)
 COMPOSE_PROFILES=caddy
 EOF
-  # Keep anything else someone added by hand (e.g. DOCSITE_IMAGE, APP_PORT).
+  # Keep anything else someone added by hand (e.g. PAGELET_IMAGE, APP_PORT).
   if [[ -f $ENV_FILE ]]; then
-    grep -vE '^(#|DOCSITE_VERSION|DOMAIN|ACME_EMAIL|PUBLIC_URL|APP_SECRET|SETUP_TOKEN|AUTO_BACKUPS|COMPOSE_PROFILES)=?' "$ENV_FILE" |
+    grep -vE '^(#|PAGELET_VERSION|DOMAIN|ACME_EMAIL|PUBLIC_URL|APP_SECRET|SETUP_TOKEN|AUTO_BACKUPS|COMPOSE_PROFILES)=?' "$ENV_FILE" |
       grep -E '^[A-Z_]+=' >>"$tmp" || true
   fi
-  if [[ $IMAGE != ghcr.io/ch4m0d/docsite ]] && ! grep -q '^DOCSITE_IMAGE=' "$tmp"; then
-    printf 'DOCSITE_IMAGE=%s\n' "$IMAGE" >>"$tmp"
+  if [[ $IMAGE != ghcr.io/ch4m0d/pagelet ]] && ! grep -q '^PAGELET_IMAGE=' "$tmp"; then
+    printf 'PAGELET_IMAGE=%s\n' "$IMAGE" >>"$tmp"
   fi
   chmod 600 "$tmp"
   mv "$tmp" "$ENV_FILE"
 }
 
 write_caddyfile() {
-  local file="$DOCSITE_DIR/Caddyfile"
+  local file="$PAGELET_DIR/Caddyfile"
   {
-    printf '# Written by docsite. "sudo docsite domain" rewrites it.\n\n'
+    printf '# Written by pagelet. "sudo pagelet domain" rewrites it.\n\n'
     if [[ -n $DOMAIN ]]; then
       printf '{\n\temail %s\n}\n\n' "$EMAIL"
       printf '%s {\n\tencode zstd gzip\n\treverse_proxy app:3000\n}\n' "$DOMAIN"
@@ -551,15 +551,15 @@ setup_firewall() {
   ok "Firewall on (SSH, HTTP and HTTPS allowed)"
 }
 
-# The compose file and the docsite command come from the image itself.
+# The compose file and the pagelet command come from the image itself.
 install_files() {
   local ref=$1 tmp
   tmp=$(mktemp -d)
   docker run --rm --entrypoint cat "$ref" /app/deploy/docker-compose.yml >"$tmp/docker-compose.yml"
-  docker run --rm --entrypoint cat "$ref" /app/cli/docsite >"$tmp/docsite"
-  install -m 644 "$tmp/docker-compose.yml" "$DOCSITE_DIR/docker-compose.yml"
-  install -m 755 "$tmp/docsite" /usr/local/bin/.docsite.new
-  mv /usr/local/bin/.docsite.new /usr/local/bin/docsite
+  docker run --rm --entrypoint cat "$ref" /app/cli/pagelet >"$tmp/pagelet"
+  install -m 644 "$tmp/docker-compose.yml" "$PAGELET_DIR/docker-compose.yml"
+  install -m 755 "$tmp/pagelet" /usr/local/bin/.pagelet.new
+  mv /usr/local/bin/.pagelet.new /usr/local/bin/pagelet
   rm -rf "$tmp"
 }
 
@@ -592,11 +592,11 @@ wait_https() {
 set_up() {
   local version existing=0
   [[ -f $ENV_FILE ]] && existing=1
-  title "Setting up docsite"
-  mkdir -p "$DOCSITE_DIR/data" "$DOCSITE_DIR/backups"
-  chmod 755 "$DOCSITE_DIR"
-  chown "$APP_UID:$APP_UID" "$DOCSITE_DIR/data" "$DOCSITE_DIR/backups"
-  if ((existing)); then ok "Checked $DOCSITE_DIR"; else ok "Created $DOCSITE_DIR"; fi
+  title "Setting up PageLet"
+  mkdir -p "$PAGELET_DIR/data" "$PAGELET_DIR/backups"
+  chmod 755 "$PAGELET_DIR"
+  chown "$APP_UID:$APP_UID" "$PAGELET_DIR/data" "$PAGELET_DIR/backups"
+  if ((existing)); then ok "Checked $PAGELET_DIR"; else ok "Created $PAGELET_DIR"; fi
 
   resolve_version
   version=$VERSION
@@ -608,24 +608,24 @@ set_up() {
   local ref="$IMAGE:$version"
   if ! docker image inspect "$ref" >/dev/null 2>&1; then
     docker pull -q "$ref" >/dev/null 2>&1 ||
-      die "Couldn't download docsite $version ($ref)." \
+      die "Couldn't download PageLet $version ($ref)." \
         "Check the version number and the internet connection, then run the installer again."
   fi
   install_files "$ref"
-  ok "Downloaded docsite $version"
+  ok "Downloaded PageLet $version"
   # "Update now" in the admin; without it, updates still work from the command line.
-  /usr/local/bin/docsite install-updater || true
+  /usr/local/bin/pagelet install-updater || true
 
   compose up -d --remove-orphans >/dev/null 2>&1 ||
-    die "docsite couldn't be started." "The details:   cd $DOCSITE_DIR && sudo docker compose up -d"
-  ok "Started docsite"
+    die "PageLet couldn't be started." "The details:   cd $PAGELET_DIR && sudo docker compose up -d"
+  ok "Started PageLet"
 
   if ! wait_healthy; then
-    fail "docsite didn't start within $((HEALTH_TIMEOUT / 60)) minutes."
+    fail "PageLet didn't start within $((HEALTH_TIMEOUT / 60)) minutes."
     say "Here are the last lines of its log:"
     compose logs --no-log-prefix --tail 15 app 2>&1 | sed 's/^/      /' >&2 || true
-    say "To try again:          sudo docsite restart" \
-      "To get help, open an issue and paste the output of:   sudo docsite status"
+    say "To try again:          sudo pagelet restart" \
+      "To get help, open an issue and paste the output of:   sudo pagelet status"
     exit 1
   fi
   ok "Your site is running"
@@ -644,7 +644,7 @@ final_box() {
   port=$(env_get APP_PORT)
   setup_link="$url/setup?token=$(env_get SETUP_TOKEN)"
   local lines=(
-    "${GREEN}✓${RESET} docsite is installed"
+    "${GREEN}✓${RESET} PageLet is installed"
     ""
     "Your site:   $url"
     ""
@@ -658,13 +658,13 @@ final_box() {
     )
   fi
   lines+=(
-    "Your data:      $DOCSITE_DIR/data"
-    "Your backups:   $DOCSITE_DIR/backups"
+    "Your data:      $PAGELET_DIR/data"
+    "Your backups:   $PAGELET_DIR/backups"
     ""
     "Useful commands:"
-    "  sudo docsite status    is everything OK?"
-    "  sudo docsite update    install the newest version safely"
-    "  sudo docsite help      all commands, explained"
+    "  sudo pagelet status    is everything OK?"
+    "  sudo pagelet update    install the newest version safely"
+    "  sudo pagelet help      all commands, explained"
   )
   # The setup link may be wider than the box; then the box grows.
   for line in "${lines[@]}"; do
@@ -685,9 +685,9 @@ final_box() {
 
 existing_install() {
   local version url choice
-  version=$(env_get DOCSITE_VERSION)
+  version=$(env_get PAGELET_VERSION)
   url=$(env_get PUBLIC_URL)
-  printf '\n  docsite is already installed on this server (version %s, %s).\n' "${version:-unknown}" "${url:-no address}"
+  printf '\n  PageLet is already installed on this server (version %s, %s).\n' "${version:-unknown}" "${url:-no address}"
   if [[ $OPT_YES == 1 ]]; then
     choice=1
   else
@@ -725,12 +725,12 @@ existing_install() {
       ;;
     3)
       install_docker
-      if [[ -x /usr/local/bin/docsite ]]; then
+      if [[ -x /usr/local/bin/pagelet ]]; then
         local update=(update)
         [[ -n $OPT_VERSION ]] && update+=(--version "$OPT_VERSION")
-        exec /usr/local/bin/docsite "${update[@]}"
+        exec /usr/local/bin/pagelet "${update[@]}"
       fi
-      die "The docsite command is missing." "Choose Repair first, then update."
+      die "The pagelet command is missing." "Choose Repair first, then update."
       ;;
     *) exit 0 ;;
   esac
@@ -739,8 +739,8 @@ existing_install() {
 # --- Main ---------------------------------------------------------------------------
 
 main() {
-  printf '\n  %sdocsite installer%s  v%s\n' "$BOLD" "$RESET" "$INSTALLER_VERSION"
-  printf '  This will install docsite on this server. It takes about 5 minutes.\n'
+  printf '\n  %spagelet installer%s  v%s\n' "$BOLD" "$RESET" "$INSTALLER_VERSION"
+  printf '  This will install PageLet on this server. It takes about 5 minutes.\n'
 
   title "Checking your server"
   check_root

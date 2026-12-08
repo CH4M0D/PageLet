@@ -343,7 +343,7 @@ describe('serving', () => {
   it('serves nothing outside the media folder', async () => {
     await start();
     const anonymous = new TestClient(t.app);
-    for (const url of ['/media/../docsite.db', '/media/%2e%2e/docsite.db', '/media/.hidden']) {
+    for (const url of ['/media/../pagelet.db', '/media/%2e%2e/pagelet.db', '/media/.hidden']) {
       expect((await anonymous.get(url)).statusCode, url).toBe(404);
     }
   });

@@ -12,7 +12,7 @@ import type { Labels } from './labels.js';
 
 type Theme = 'light' | 'dark';
 
-const THEME_KEY = 'docsite-theme';
+const THEME_KEY = 'pagelet-theme';
 const darkDevice = matchMedia('(prefers-color-scheme: dark)');
 
 const deviceTheme = (): Theme => (darkDevice.matches ? 'dark' : 'light');

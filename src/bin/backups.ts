@@ -1,6 +1,6 @@
 /**
- * Backups from the command line, run inside the container by the `docsite`
- * command (cli/docsite):
+ * Backups from the command line, run inside the container by the `pagelet`
+ * command (cli/pagelet):
  *
  *   node dist/bin/backups.js create [manual|pre-update]
  *       Makes a backup. Prints the file name on the last line.
@@ -54,7 +54,7 @@ async function main(): Promise<number> {
 
     if (command === 'restore' && argument) {
       await backups.requestRestore(undefined, argument);
-      process.stdout.write(`Ready to restore ${argument}. It happens when docsite restarts.\n`);
+      process.stdout.write(`Ready to restore ${argument}. It happens when PageLet restarts.\n`);
       return 0;
     }
 

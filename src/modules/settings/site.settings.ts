@@ -8,7 +8,7 @@ import { defineSetting } from './settings.service.js';
 export const SITE_NAME_MAX = 80;
 export const SITE_DESCRIPTION_MAX = 200;
 
-export const siteName = defineSetting('site.name', z.string().min(1).max(SITE_NAME_MAX), 'docsite');
+export const siteName = defineSetting('site.name', z.string().min(1).max(SITE_NAME_MAX), 'PageLet');
 
 export const siteDescription = defineSetting(
   'site.description',

@@ -14,7 +14,7 @@ import { MIGRATIONS_DIR } from '../../src/shared/paths.js';
 
 const tempDirs: string[] = [];
 function tempDir(): string {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'docsite-test-'));
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'pagelet-test-'));
   tempDirs.push(dir);
   return dir;
 }

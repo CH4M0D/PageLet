@@ -178,7 +178,7 @@
         "backups": "Check that backups are working"
       },
       "notices": {
-        "update": "docsite {version} is available.",
+        "update": "PageLet {version} is available.",
         "backups": "Backups aren't working: the last one failed, or none has worked for two days.",
         "disk": "The server is almost out of disk space. The site may stop saving changes.",
         "open": "See details"
@@ -639,7 +639,7 @@
     },
     "internal": {
       "title": "Something went wrong",
-      "message": "Something went wrong on our side. Try again. If it keeps happening, the site owner can look at the logs with “docsite logs”."
+      "message": "Something went wrong on our side. Try again. If it keeps happening, the site owner can look at the logs with “pagelet logs”."
     },
     "unavailable": {
       "title": "Back in a moment",
@@ -1022,13 +1022,13 @@
       "empty": "There are no backups yet.",
       "download": "Download",
       "restore": "Restore…",
-      "where": "On a server installed with the installer, backups are in /opt/docsite/backups."
+      "where": "On a server installed with the installer, backups are in /opt/pagelet/backups."
     },
     "restore": {
       "title": "Restore a backup",
       "made": "Made",
       "kind": "Kind",
-      "version": "docsite version",
+      "version": "PageLet version",
       "size": "Size",
       "warning": "Everything on the site will go back to how it was when this backup was made. Pages, images, settings and accounts changed since then will be replaced.",
       "safety": "A backup of the site as it is now is made first, so you can go back.",
@@ -1043,22 +1043,22 @@
       "title": "Restoring…",
       "waiting": "The site is restarting to restore the backup. This page will continue by itself when it's back, usually within a minute.",
       "signIn": "If you're asked to sign in, use your password as it was when the backup was made.",
-      "manual": "The backup is ready to restore. It will be applied the next time docsite starts. Restart it now (on the server: sudo docsite restart).",
+      "manual": "The backup is ready to restore. It will be applied the next time PageLet starts. Restart it now (on the server: sudo pagelet restart).",
       "continue": "Go to backups"
     },
     "errors": {
       "failed": "The backup couldn't be made: {reason}",
       "unusable": "This backup can't be used. {reason}",
-      "tooNew": "This backup was made by a newer version of docsite ({version}). Update docsite first, then restore it."
+      "tooNew": "This backup was made by a newer version of PageLet ({version}). Update PageLet first, then restore it."
     },
-    "moveSite": "Moving your pages to another docsite or another tool?",
+    "moveSite": "Moving your pages to another PageLet site or another tool?",
     "moveSiteLink": "Export everything as a .zip"
   },
   "system": {
     "title": "System",
     "updates": {
       "title": "Updates",
-      "running": "This site runs docsite {version}.",
+      "running": "This site runs PageLet {version}.",
       "available": "Version {version} is available.",
       "how": "To update, run this on your server:",
       "safe": "It makes a backup first, and if the new version doesn't start, it goes back to this one by itself.",
@@ -1076,10 +1076,10 @@
     "health": {
       "title": "Health",
       "ok": "Everything is working.",
-      "bad": "The database isn't responding. Try sudo docsite restart on the server."
+      "bad": "The database isn't responding. Try sudo pagelet restart on the server."
     },
     "disk": {
-      "low": "The disk is almost full. Delete old backups (on the server, in /opt/docsite/backups) or make the disk larger in your hosting provider's control panel."
+      "low": "The disk is almost full. Delete old backups (on the server, in /opt/pagelet/backups) or make the disk larger in your hosting provider's control panel."
     },
     "facts": {
       "uptime": "Running for",
@@ -1099,10 +1099,10 @@
       "passwordHint": "Updating replaces the running version, so it asks for your password first.",
       "submit": "Update to {version} now",
       "orServer": "You can also update on the server with",
-      "notReady": "To update from here instead, run this once on the server: sudo docsite install-updater. After that, an \"Update now\" button appears here.",
+      "notReady": "To update from here instead, run this once on the server: sudo pagelet install-updater. After that, an \"Update now\" button appears here.",
       "keepOpen": "This takes a few minutes. The site restarts near the end, and this page reloads when it's done.",
       "wrongPassword": "That password isn't right.",
-      "unavailable": "There's no update to install from here right now. Check again, or run sudo docsite update on the server.",
+      "unavailable": "There's no update to install from here right now. Check again, or run sudo pagelet update on the server.",
       "busy": "An update is already running.",
       "step": {
         "waiting": "Asking the server to update…",
@@ -1113,19 +1113,19 @@
         "rollingBack": "The new version didn't start. Going back to the previous one…"
       },
       "result": {
-        "updated": "Updated to docsite {version}.",
+        "updated": "Updated to PageLet {version}.",
         "current": "You already had the newest version.",
-        "rolledBack": "docsite {version} didn't start, so the site went back to {from} with its data as it was. Nothing was lost.",
-        "notStarted": "The server didn't start the update. On the server, run: sudo docsite update",
-        "timedOut": "The update took too long to finish. On the server, run: sudo docsite status",
+        "rolledBack": "PageLet {version} didn't start, so the site went back to {from} with its data as it was. Nothing was lost.",
+        "notStarted": "The server didn't start the update. On the server, run: sudo pagelet update",
+        "timedOut": "The update took too long to finish. On the server, run: sudo pagelet status",
         "failed": "The update didn't work: {reason}",
-        "unknown": "On the server, run: sudo docsite update"
+        "unknown": "On the server, run: sudo pagelet update"
       }
     }
   },
   "portability": {
     "title": "Import and export",
-    "intro": "Take your whole site with you, or bring one in from another docsite.",
+    "intro": "Take your whole site with you, or bring one in from another PageLet site.",
     "export": {
       "title": "Export everything",
       "explain": "Downloads a .zip with every page as a Markdown file, in folders like your page tree, plus all images, your logo and a site.json file with settings, page order and tags. Drafts and private spaces are included.",
@@ -1134,7 +1134,7 @@
     },
     "import": {
       "title": "Import a site",
-      "explain": "Brings in a .zip exported from a docsite: spaces, pages, images, tags and appearance. The site's name and settings are replaced by the ones in the file.",
+      "explain": "Brings in a .zip exported from a PageLet site: spaces, pages, images, tags and appearance. The site's name and settings are replaced by the ones in the file.",
       "file": "Export file (.zip)",
       "hint": "Up to {max} GB. Large sites can take a few minutes.",
       "submit": "Import"
@@ -1149,18 +1149,18 @@
       "notEmpty": "Import works only on an empty site, so nothing gets mixed up. Delete every space and image first, or set up a new site and choose \"Start empty\".",
       "noFile": "Choose the .zip file to import.",
       "notZip": "That file isn't a .zip, or it is damaged. Export it again and try once more.",
-      "noSiteFile": "This .zip has no site.json, so it isn't a docsite export.",
+      "noSiteFile": "This .zip has no site.json, so it isn't a PageLet export.",
       "badSiteFile": "The site.json in this .zip can't be used ({reason}).",
-      "newerFormat": "This file was exported by a newer version of docsite. Update this site first.",
+      "newerFormat": "This file was exported by a newer version of PageLet. Update this site first.",
       "missingFile": "The .zip is missing {name}.",
       "fileTooLarge": "{name} in the .zip is too large.",
       "duplicate": "site.json lists {name} twice.",
-      "spaceSlug": "Two spaces use the address \"{slug}\", or it is one docsite keeps for itself.",
+      "spaceSlug": "Two spaces use the address \"{slug}\", or it is one PageLet keeps for itself.",
       "pageSlug": "Two pages in the same place use the address \"{slug}\".",
       "tooDeep": "The pages in this file are nested too deeply.",
-      "tooMany": "This file has more pages than docsite can import at once.",
+      "tooMany": "This file has more pages than PageLet can import at once.",
       "notText": "{name} isn't UTF-8 text.",
-      "badImage": "{name} isn't an image docsite can use.",
+      "badImage": "{name} isn't an image PageLet can use.",
       "tooLarge": "That file is too large. The limit is {max} GB."
     }
   },

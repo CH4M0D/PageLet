@@ -1,7 +1,7 @@
 /**
  * The System screen (owner only): version and updates, health, and how much
  * memory and disk the site uses. Updating happens on the server, either with
- * `sudo docsite update` or with "Update now" here (see updater.ts). Both make
+ * `sudo pagelet update` or with "Update now" here (see updater.ts). Both make
  * a backup first and roll back if the new version doesn't start.
  */
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';

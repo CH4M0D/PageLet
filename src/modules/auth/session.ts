@@ -28,8 +28,8 @@ declare module 'fastify' {
   }
 }
 
-export const SESSION_COOKIE = 'docsite_session';
-const ANON_CSRF_COOKIE = 'docsite_csrf';
+export const SESSION_COOKIE = 'pagelet_session';
+const ANON_CSRF_COOKIE = 'pagelet_csrf';
 
 const baseCookie = { path: '/', httpOnly: true, sameSite: 'lax', secure: 'auto' } as const;
 

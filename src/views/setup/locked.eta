@@ -5,5 +5,5 @@
   <% if (it.badToken) { %><p class="alert alert--danger" role="alert"><%= it.t('setup.locked.badToken') %></p><% } %>
   <p><%= it.t('setup.locked.message') %></p>
   <p><%= it.t('setup.locked.lostLink') %></p>
-  <pre class="command"><code>sudo docsite setup-link</code></pre>
+  <pre class="command"><code>sudo pagelet setup-link</code></pre>
 </div>

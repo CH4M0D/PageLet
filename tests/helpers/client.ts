@@ -107,7 +107,7 @@ export class TestClient {
     options: { csrf?: 'field' | 'header' | 'last' | 'none'; accept?: string } = {},
   ): Promise<LightMyRequestResponse> {
     const mode = options.csrf ?? 'field';
-    const boundary = '----docsitetest7MA4YWxkTrZu0gW';
+    const boundary = '----pagelettest7MA4YWxkTrZu0gW';
     const chunks: Buffer[] = [];
     const field = (name: string, value: string): void => {
       chunks.push(

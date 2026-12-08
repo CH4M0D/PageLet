@@ -3,7 +3,7 @@
  *
  *   node dist/bin/reset-password.js you@example.com
  *
- * (Self-hosters run `sudo docsite reset-password you@example.com`, which runs
+ * (Self-hosters run `sudo pagelet reset-password you@example.com`, which runs
  * this inside the container.) It prints a one-time link to choose a new
  * password instead of taking a password as an argument, so the new password
  * never ends up in shell history or process lists.

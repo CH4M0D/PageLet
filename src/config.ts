@@ -37,7 +37,7 @@ const EnvSchema = z.object({
    * Something starts the app again when it exits (Docker does; the image sets
    * this). Then a restore can restart the app by itself.
    */
-  DOCSITE_SUPERVISED: envFlag.default(false),
+  PAGELET_SUPERVISED: envFlag.default(false),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** The country database for visitor statistics; the image carries one. */
   GEOIP_FILE: z.string().min(1).optional(),
@@ -84,7 +84,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
 
   if (e.NODE_ENV === 'production' && !e.APP_SECRET) {
     throw new ConfigError([
-      'APP_SECRET: is required in production. The installer creates one; if you run docsite by hand, set it to a long random string.',
+      'APP_SECRET: is required in production. The installer creates one; if you run PageLet by hand, set it to a long random string.',
     ]);
   }
 
@@ -96,14 +96,14 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     port: e.PORT,
     dataDir,
     backupDir: path.resolve(e.BACKUP_DIR),
-    databaseFile: path.join(dataDir, 'docsite.db'),
+    databaseFile: path.join(dataDir, 'pagelet.db'),
     mediaDir: path.join(dataDir, 'media'),
     publicUrl: e.PUBLIC_URL?.replace(/\/+$/, ''),
     appSecret: e.APP_SECRET,
     setupToken: e.SETUP_TOKEN,
     trustProxy: e.TRUST_PROXY,
     autoBackups: e.AUTO_BACKUPS,
-    supervised: e.DOCSITE_SUPERVISED,
+    supervised: e.PAGELET_SUPERVISED,
     logLevel: e.LOG_LEVEL,
     geoipFile: e.GEOIP_FILE
       ? path.resolve(e.GEOIP_FILE)

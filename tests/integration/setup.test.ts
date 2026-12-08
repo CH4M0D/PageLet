@@ -64,7 +64,7 @@ describe('before setup', () => {
   it('shows a locked page without the token, and refuses a wrong token', async () => {
     const locked = await browser.get('/setup');
     expect(locked.statusCode).toBe(200);
-    expect(locked.body).toContain('docsite setup-link');
+    expect(locked.body).toContain('pagelet setup-link');
     expect(locked.body).not.toContain('name="siteName"');
 
     const wrong = await browser.get('/setup?token=wrong-token-guess');

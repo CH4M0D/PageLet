@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# docsite: look after a docsite server without touching Docker.
+# PageLet: look after a PageLet server without touching Docker.
 #
-# Installed to /usr/local/bin/docsite by install.sh. Every command is a few
-# docker compose calls on /opt/docsite, explained in plain English.
-# Run "sudo docsite help" for the list.
+# Installed to /usr/local/bin/pagelet by install.sh. Every command is a few
+# docker compose calls on /opt/pagelet, explained in plain English.
+# Run "sudo pagelet help" for the list.
 
 set -Eeuo pipefail
 
-DOCSITE_DIR="${DOCSITE_DIR:-/opt/docsite}"
-ENV_FILE="$DOCSITE_DIR/.env"
-REPO="CH4M0D/docsite"
-DEFAULT_IMAGE="ghcr.io/ch4m0d/docsite"
-HEALTH_TIMEOUT="${DOCSITE_HEALTH_TIMEOUT:-120}"
+PAGELET_DIR="${PAGELET_DIR:-/opt/pagelet}"
+ENV_FILE="$PAGELET_DIR/.env"
+REPO="CH4M0D/pagelet"
+DEFAULT_IMAGE="ghcr.io/ch4m0d/pagelet"
+HEALTH_TIMEOUT="${PAGELET_HEALTH_TIMEOUT:-120}"
 APP_UID=1000
 
 # --- Output -----------------------------------------------------------------
@@ -56,11 +56,11 @@ ask_yes_no() {
 # --- Settings in .env ---------------------------------------------------------
 
 require_root() {
-  [[ $EUID -eq 0 ]] || die "This command needs to run as root." "Run it again with sudo in front:   sudo docsite ${COMMAND:-help}"
+  [[ $EUID -eq 0 ]] || die "This command needs to run as root." "Run it again with sudo in front:   sudo pagelet ${COMMAND:-help}"
 }
 
 require_installed() {
-  [[ -f $ENV_FILE ]] || die "docsite isn't installed on this server ($ENV_FILE is missing)." \
+  [[ -f $ENV_FILE ]] || die "PageLet isn't installed on this server ($ENV_FILE is missing)." \
     "To install it, follow the guide: https://github.com/$REPO#install"
 }
 
@@ -73,20 +73,20 @@ env_get() {
 # Sets KEY=value in .env, keeping the file private.
 env_set() {
   local key=$1 value=$2 tmp
-  tmp=$(mktemp "$DOCSITE_DIR/.env.XXXXXX")
+  tmp=$(mktemp "$PAGELET_DIR/.env.XXXXXX")
   grep -vE "^${key}=" "$ENV_FILE" >"$tmp" || true
   printf '%s=%s\n' "$key" "$value" >>"$tmp"
   chmod 600 "$tmp"
   mv "$tmp" "$ENV_FILE"
 }
 
-image() { printf '%s' "$(env_get DOCSITE_IMAGE)"; }
+image() { printf '%s' "$(env_get PAGELET_IMAGE)"; }
 image_name() { local i; i=$(image); printf '%s' "${i:-$DEFAULT_IMAGE}"; }
-current_version() { env_get DOCSITE_VERSION; }
+current_version() { env_get PAGELET_VERSION; }
 app_port() { local p; p=$(env_get APP_PORT); printf '%s' "${p:-3000}"; }
 
 compose() {
-  docker compose --project-directory "$DOCSITE_DIR" -f "$DOCSITE_DIR/docker-compose.yml" --env-file "$ENV_FILE" "$@"
+  docker compose --project-directory "$PAGELET_DIR" -f "$PAGELET_DIR/docker-compose.yml" --env-file "$ENV_FILE" "$@"
 }
 
 app_running() {
@@ -136,24 +136,24 @@ install_files_from() {
   local from=$1 tmp
   tmp=$(mktemp -d)
   docker run --rm --entrypoint cat "$from" /app/deploy/docker-compose.yml >"$tmp/docker-compose.yml"
-  docker run --rm --entrypoint cat "$from" /app/cli/docsite >"$tmp/docsite"
-  install -m 644 "$tmp/docker-compose.yml" "$DOCSITE_DIR/docker-compose.yml"
+  docker run --rm --entrypoint cat "$from" /app/cli/pagelet >"$tmp/pagelet"
+  install -m 644 "$tmp/docker-compose.yml" "$PAGELET_DIR/docker-compose.yml"
   # A new file then a rename: this script may be the one running.
-  install -m 755 "$tmp/docsite" /usr/local/bin/.docsite.new
-  mv /usr/local/bin/.docsite.new /usr/local/bin/docsite
+  install -m 755 "$tmp/pagelet" /usr/local/bin/.pagelet.new
+  mv /usr/local/bin/.pagelet.new /usr/local/bin/pagelet
   rm -rf "$tmp"
 }
 
 # File names of the newest backups, newest first.
 newest_backups() {
-  { find "$DOCSITE_DIR/backups" -maxdepth 1 -name 'docsite-*.tar.gz' -printf '%T@ %f\n' 2>/dev/null || true; } |
+  { find "$PAGELET_DIR/backups" -maxdepth 1 -name 'pagelet-*.tar.gz' -printf '%T@ %f\n' 2>/dev/null || true; } |
     sort -rn | head -n "$1" | cut -d' ' -f2 || true
 }
 
 latest_version() {
   # Set by tests (in a systemd drop-in, which only root can write).
-  if [[ -n ${DOCSITE_LATEST_VERSION:-} ]]; then
-    printf '%s' "$DOCSITE_LATEST_VERSION"
+  if [[ -n ${PAGELET_LATEST_VERSION:-} ]]; then
+    printf '%s' "$PAGELET_LATEST_VERSION"
     return 0
   fi
   curl -fsS --max-time 15 "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null |
@@ -169,11 +169,11 @@ valid_version() {
 # elsewhere): make the file where only root writes, then rename it over.
 write_data_file() {
   local name=$1 content=$2 tmp
-  tmp=$(mktemp "$DOCSITE_DIR/.data-file.XXXXXX")
+  tmp=$(mktemp "$PAGELET_DIR/.data-file.XXXXXX")
   printf '%s\n' "$content" >"$tmp"
   chmod 644 "$tmp"
   chown "$APP_UID:$APP_UID" "$tmp"
-  mv -Tf "$tmp" "$DOCSITE_DIR/data/$name" || {
+  mv -Tf "$tmp" "$PAGELET_DIR/data/$name" || {
     rm -f "$tmp"
     return 1
   }
@@ -213,34 +213,34 @@ cmd_status() {
   require_installed
   local answer url last
   url=$(env_get PUBLIC_URL)
-  title "docsite status"
+  title "PageLet status"
   answer=$(healthz)
   if [[ $answer == *'"ok":true'* ]]; then
-    ok "Your site is running (docsite $(health_version "$answer"))"
+    ok "Your site is running (PageLet $(health_version "$answer"))"
   elif app_running; then
-    fail "docsite is running but not healthy. Try:   sudo docsite restart"
+    fail "PageLet is running but not healthy. Try:   sudo pagelet restart"
   else
-    fail "docsite isn't running. Start it with:   sudo docsite start"
+    fail "PageLet isn't running. Start it with:   sudo pagelet start"
   fi
   say "Address:  ${url:-not set}"
   if [[ $(env_get COMPOSE_PROFILES) == *caddy* ]]; then
     if [[ -n $(compose ps --status running -q caddy 2>/dev/null) ]]; then
       ok "Web server (Caddy) is running"
     else
-      fail "The web server (Caddy) isn't running. Try:   sudo docsite restart"
+      fail "The web server (Caddy) isn't running. Try:   sudo pagelet restart"
     fi
   fi
   last=$(newest_backups 1)
   if [[ -n $last ]]; then
     say "Last backup:  $last"
   else
-    warn "No backups yet. Make one with:   sudo docsite backup"
+    warn "No backups yet. Make one with:   sudo pagelet backup"
   fi
-  say "Disk:  $(df -h --output=avail "$DOCSITE_DIR" | tail -n 1 | tr -d ' ') free"
-  say "Data:  $(du -sh "$DOCSITE_DIR/data" 2>/dev/null | cut -f1) in $DOCSITE_DIR/data"
-  say "Backups:  $(du -sh "$DOCSITE_DIR/backups" 2>/dev/null | cut -f1) in $DOCSITE_DIR/backups"
+  say "Disk:  $(df -h --output=avail "$PAGELET_DIR" | tail -n 1 | tr -d ' ') free"
+  say "Data:  $(du -sh "$PAGELET_DIR/data" 2>/dev/null | cut -f1) in $PAGELET_DIR/data"
+  say "Backups:  $(du -sh "$PAGELET_DIR/backups" 2>/dev/null | cut -f1) in $PAGELET_DIR/backups"
   if setup_pending; then
-    warn "Setup isn't finished yet. Show the setup link with:   sudo docsite setup-link"
+    warn "Setup isn't finished yet. Show the setup link with:   sudo pagelet setup-link"
   fi
 }
 
@@ -248,8 +248,8 @@ cmd_start() {
   require_root
   require_installed
   compose up -d --remove-orphans
-  if wait_healthy; then ok "docsite is running"; else
-    fail "docsite didn't start within $((HEALTH_TIMEOUT / 60)) minutes."
+  if wait_healthy; then ok "PageLet is running"; else
+    fail "PageLet didn't start within $((HEALTH_TIMEOUT / 60)) minutes."
     show_recent_logs
     exit 1
   fi
@@ -259,7 +259,7 @@ cmd_stop() {
   require_root
   require_installed
   compose stop
-  ok "docsite is stopped. Start it again with:   sudo docsite start"
+  ok "PageLet is stopped. Start it again with:   sudo pagelet start"
 }
 
 cmd_restart() {
@@ -267,8 +267,8 @@ cmd_restart() {
   require_installed
   compose up -d --remove-orphans
   compose restart
-  if wait_healthy; then ok "docsite restarted and is running"; else
-    fail "docsite didn't come back within $((HEALTH_TIMEOUT / 60)) minutes."
+  if wait_healthy; then ok "PageLet restarted and is running"; else
+    fail "PageLet didn't come back within $((HEALTH_TIMEOUT / 60)) minutes."
     show_recent_logs
     exit 1
   fi
@@ -282,7 +282,7 @@ cmd_logs() {
     case $arg in
       -f | --follow) follow=(--follow) ;;
       --raw) raw=1 ;;
-      *) die "Unknown option: $arg" "Use:   sudo docsite logs [--follow] [--raw]" ;;
+      *) die "Unknown option: $arg" "Use:   sudo pagelet logs [--follow] [--raw]" ;;
     esac
   done
   if ((raw)); then
@@ -304,27 +304,27 @@ cmd_backup() {
   fi
   rm -f "$errors"
   file=$(tail -n 1 <<<"$out")
-  ok "Backup ready: $DOCSITE_DIR/backups/$file"
+  ok "Backup ready: $PAGELET_DIR/backups/$file"
   say "Keep a copy somewhere else too, for example with:"
-  say "  scp root@this-server:$DOCSITE_DIR/backups/$file ."
+  say "  scp root@this-server:$PAGELET_DIR/backups/$file ."
 }
 
 cmd_restore() {
   require_root
   require_installed
   local given=${1:-} name out result
-  [[ -n $given ]] || die "Which backup should be restored?" "Use:   sudo docsite restore <file>" \
-    "The newest backups in $DOCSITE_DIR/backups:" "$(newest_backups 5 | sed 's/^/  /')"
+  [[ -n $given ]] || die "Which backup should be restored?" "Use:   sudo pagelet restore <file>" \
+    "The newest backups in $PAGELET_DIR/backups:" "$(newest_backups 5 | sed 's/^/  /')"
   name=$(basename "$given")
-  [[ $name =~ ^docsite-[0-9]{8}-[0-9]{6}-[a-z-]+\.tar\.gz$ ]] ||
-    die "\"$name\" isn't a docsite backup file name." "Backup files look like docsite-20260115-120000-manual.tar.gz"
-  if [[ $given == */* && $(realpath -m "$given") != "$(realpath -m "$DOCSITE_DIR/backups/$name")" ]]; then
+  [[ $name =~ ^(pagelet|docsite)-[0-9]{8}-[0-9]{6}-[a-z-]+\.tar\.gz$ ]] ||
+    die "\"$name\" isn't a PageLet backup file name." "Backup files look like pagelet-20260115-120000-manual.tar.gz"
+  if [[ $given == */* && $(realpath -m "$given") != "$(realpath -m "$PAGELET_DIR/backups/$name")" ]]; then
     # A backup brought from elsewhere (e.g. moving servers): copy it in first.
     [[ -f $given ]] || die "There is no file at $given."
-    install -m 640 -o "$APP_UID" -g "$APP_UID" "$given" "$DOCSITE_DIR/backups/$name"
-    ok "Copied $name into $DOCSITE_DIR/backups"
+    install -m 640 -o "$APP_UID" -g "$APP_UID" "$given" "$PAGELET_DIR/backups/$name"
+    ok "Copied $name into $PAGELET_DIR/backups"
   fi
-  [[ -f $DOCSITE_DIR/backups/$name ]] || die "There is no backup named $name in $DOCSITE_DIR/backups."
+  [[ -f $PAGELET_DIR/backups/$name ]] || die "There is no backup named $name in $PAGELET_DIR/backups."
 
   title "Restoring $name"
   say "Everything on the site will go back to how it was when this backup was made."
@@ -339,11 +339,11 @@ cmd_restore() {
   ok "Safety backup made"
   compose restart app
   if ! wait_healthy; then
-    fail "docsite didn't come back after the restore."
+    fail "PageLet didn't come back after the restore."
     show_recent_logs
     exit 1
   fi
-  result=$(cat "$DOCSITE_DIR/data/restore-result.json" 2>/dev/null || true)
+  result=$(cat "$PAGELET_DIR/data/restore-result.json" 2>/dev/null || true)
   if [[ $result == *'"ok":true'* ]]; then
     ok "Restored $name. Your site is running."
   else
@@ -357,7 +357,7 @@ cmd_reset_password() {
   require_root
   require_installed
   local email=${1:-}
-  [[ -n $email ]] || die "Whose password should be reset?" "Use:   sudo docsite reset-password you@example.com"
+  [[ -n $email ]] || die "Whose password should be reset?" "Use:   sudo pagelet reset-password you@example.com"
   app_exec node dist/bin/reset-password.js "$email"
 }
 
@@ -365,7 +365,7 @@ cmd_setup_link() {
   require_root
   require_installed
   if setup_pending; then
-    title "Finish setting up docsite"
+    title "Finish setting up PageLet"
     say "Open this link in your browser. It works once, and only for you:"
     say ""
     say "  $(env_get PUBLIC_URL)/setup?token=$(env_get SETUP_TOKEN)"
@@ -376,9 +376,9 @@ cmd_setup_link() {
 
 # Writes the Caddyfile for a domain, or for plain HTTP on the server's IP.
 write_caddyfile() {
-  local domain=$1 email=$2 file="$DOCSITE_DIR/Caddyfile"
+  local domain=$1 email=$2 file="$PAGELET_DIR/Caddyfile"
   {
-    printf '# Written by docsite. "sudo docsite domain" rewrites it.\n\n'
+    printf '# Written by pagelet. "sudo pagelet domain" rewrites it.\n\n'
     if [[ -n $domain ]]; then
       [[ -n $email ]] && printf '{\n\temail %s\n}\n\n' "$email"
       printf '%s {\n\tencode zstd gzip\n\treverse_proxy app:3000\n}\n' "$domain"
@@ -407,11 +407,11 @@ cmd_domain() {
   domain=${domain#http://}
   domain=${domain#https://}
   domain=${domain%%/*}
-  [[ -n $domain ]] || die "Which domain should docsite use?" "Use:   sudo docsite domain docs.example.com"
+  [[ -n $domain ]] || die "Which domain should PageLet use?" "Use:   sudo pagelet domain docs.example.com"
   valid_domain "$domain" || die "\"$domain\" doesn't look like a domain name." "It should look like docs.example.com, without https:// or a path."
   [[ $(env_get COMPOSE_PROFILES) == *caddy* ]] ||
     die "This site runs behind your own reverse proxy, so its domain is set there." \
-      "Change PUBLIC_URL in $ENV_FILE, then run:   sudo docsite restart"
+      "Change PUBLIC_URL in $ENV_FILE, then run:   sudo pagelet restart"
 
   title "Changing the domain to $domain"
   ip=$(server_ip)
@@ -424,7 +424,7 @@ cmd_domain() {
   email=$(env_get ACME_EMAIL)
   if [[ -z $email ]]; then
     if [[ ${ASSUME_YES:-0} == 1 || ! -r /dev/tty ]]; then
-      die "An email address is needed for HTTPS certificates." "Run:   sudo docsite domain $domain --email you@example.com"
+      die "An email address is needed for HTTPS certificates." "Run:   sudo pagelet domain $domain --email you@example.com"
     fi
     printf '  %s?%s Your email address (Let'"'"'s Encrypt writes here if a certificate has a problem)\n    > ' "$BOLD" "$RESET"
     read -r email </dev/tty
@@ -437,8 +437,8 @@ cmd_domain() {
   compose up -d --remove-orphans
   compose restart caddy
   wait_healthy || true
-  ok "docsite now answers at https://$domain"
-  say "The certificate can take a minute. Check with:   sudo docsite status"
+  ok "PageLet now answers at https://$domain"
+  say "The certificate can take a minute. Check with:   sudo pagelet status"
 }
 
 cmd_update() {
@@ -450,16 +450,16 @@ cmd_update() {
       --version) target=${2:-}; shift ;;
       --version=*) target=${1#*=} ;;
       --force) force=1 ;;
-      *) die "Unknown option: $1" "Use:   sudo docsite update [--version X.Y.Z]" ;;
+      *) die "Unknown option: $1" "Use:   sudo pagelet update [--version X.Y.Z]" ;;
     esac
     shift
   done
   current=$(current_version)
-  title "Updating docsite"
+  title "Updating PageLet"
   if [[ -z $target ]]; then
     target=$(latest_version || true)
     [[ -n $target ]] || die "Couldn't find out the newest version (GitHub didn't answer)." \
-      "Check the server's internet connection and try again, or name a version:   sudo docsite update --version 0.2.0"
+      "Check the server's internet connection and try again, or name a version:   sudo pagelet update --version 0.2.0"
   fi
   target=${target#v}
   valid_version "$target" || die "\"$target\" isn't a version number." "It looks like 1.2.3. Nothing was changed."
@@ -474,9 +474,9 @@ cmd_update() {
   update_status running downloading
   if ! docker image inspect "$image_ref" >/dev/null 2>&1; then
     docker pull -q "$image_ref" >/dev/null ||
-      die "Couldn't download docsite $target." "Check the version number and the internet connection. Nothing was changed."
+      die "Couldn't download PageLet $target." "Check the version number and the internet connection. Nothing was changed."
   fi
-  ok "Downloaded docsite $target"
+  ok "Downloaded PageLet $target"
 
   update_status running backup
   errors=$(mktemp)
@@ -487,41 +487,41 @@ cmd_update() {
   backup=$(tail -n 1 <<<"$backup_out")
   ok "Backup made ($backup)"
 
-  cp "$DOCSITE_DIR/docker-compose.yml" "$DOCSITE_DIR/docker-compose.yml.previous"
-  cp /usr/local/bin/docsite "$DOCSITE_DIR/docsite.previous"
+  cp "$PAGELET_DIR/docker-compose.yml" "$PAGELET_DIR/docker-compose.yml.previous"
+  cp /usr/local/bin/pagelet "$PAGELET_DIR/pagelet.previous"
   install_files_from "$image_ref"
-  env_set DOCSITE_VERSION "$target"
+  env_set PAGELET_VERSION "$target"
   update_status running restarting
   compose up -d --remove-orphans
   if wait_healthy "$target"; then
-    ok "docsite $target is running"
-    rm -f "$DOCSITE_DIR/docker-compose.yml.previous" "$DOCSITE_DIR/docsite.previous"
+    ok "PageLet $target is running"
+    rm -f "$PAGELET_DIR/docker-compose.yml.previous" "$PAGELET_DIR/pagelet.previous"
     # The new version's command sets up its own "Update now" helper.
-    /usr/local/bin/docsite install-updater >/dev/null 2>&1 || true
+    /usr/local/bin/pagelet install-updater >/dev/null 2>&1 || true
     return 0
   fi
 
   # --- Roll back: the old version, and the data as it was before updating ---
-  fail "docsite $target didn't start properly, so going back to $current."
+  fail "PageLet $target didn't start properly, so going back to $current."
   update_status running rolling-back
   show_recent_logs
   compose stop app || true
-  install -m 644 "$DOCSITE_DIR/docker-compose.yml.previous" "$DOCSITE_DIR/docker-compose.yml"
-  install -m 755 "$DOCSITE_DIR/docsite.previous" /usr/local/bin/.docsite.new
-  mv /usr/local/bin/.docsite.new /usr/local/bin/docsite
-  env_set DOCSITE_VERSION "$current"
+  install -m 644 "$PAGELET_DIR/docker-compose.yml.previous" "$PAGELET_DIR/docker-compose.yml"
+  install -m 755 "$PAGELET_DIR/pagelet.previous" /usr/local/bin/.pagelet.new
+  mv /usr/local/bin/.pagelet.new /usr/local/bin/pagelet
+  env_set PAGELET_VERSION "$current"
   # The new version may have changed the database; the old one restores the
   # backup when it starts (see restore.ts).
   write_data_file restore-pending.json "{\"filename\":$(json_string "$backup")}"
   compose up -d --remove-orphans --force-recreate app
   if wait_healthy "$current"; then
-    ok "Back on docsite $current, with your data as it was before the update."
-    update_status failed rolled-back "docsite $target didn't start, so the site went back to $current with its data as it was. Nothing was lost."
+    ok "Back on PageLet $current, with your data as it was before the update."
+    update_status failed rolled-back "PageLet $target didn't start, so the site went back to $current with its data as it was. Nothing was lost."
     say "Nothing was lost. Please report the problem: https://github.com/$REPO/issues"
     exit 1
   fi
-  die "docsite $current didn't start either." "Your data is safe in $DOCSITE_DIR/backups/$backup." \
-    "Please open an issue with the output of:   sudo docsite status   and   sudo docsite logs" \
+  die "PageLet $current didn't start either." "Your data is safe in $PAGELET_DIR/backups/$backup." \
+    "Please open an issue with the output of:   sudo pagelet status   and   sudo pagelet logs" \
     "https://github.com/$REPO/issues"
 }
 
@@ -530,48 +530,48 @@ cmd_update() {
 # The app can't update itself: that would need control of Docker, which is
 # control of the whole server. Instead, "Update now" (owners only, after their
 # password) leaves an empty file, data/update-request. A systemd path unit on
-# the server notices it and runs `docsite apply-update-request` as root, which
-# is the same `docsite update` as on the command line: backup, health check,
+# the server notices it and runs `pagelet apply-update-request` as root, which
+# is the same `pagelet update` as on the command line: backup, health check,
 # automatic rollback. The file's contents are never read, and the version is
 # always the newest release, found here, not chosen by the app.
 
-UPDATER_UNITS=(/etc/systemd/system/docsite-updater.path /etc/systemd/system/docsite-updater.service)
+UPDATER_UNITS=(/etc/systemd/system/pagelet-updater.path /etc/systemd/system/pagelet-updater.service)
 
 cmd_install_updater() {
   require_root
   require_installed
   if [[ ! -d /run/systemd/system ]]; then
     warn "This server doesn't use systemd, so \"Update now\" in the admin can't be set up."
-    say "Update with:   sudo docsite update"
+    say "Update with:   sudo pagelet update"
     return 0
   fi
-  cat >/etc/systemd/system/docsite-updater.path <<EOF
-# Watches for "Update now" in docsite's admin. See: sudo docsite help
+  cat >/etc/systemd/system/pagelet-updater.path <<EOF
+# Watches for "Update now" in PageLet's admin. See: sudo pagelet help
 [Unit]
-Description=docsite: watch for "Update now" in the admin
+Description=PageLet: watch for "Update now" in the admin
 
 [Path]
-PathExists=$DOCSITE_DIR/data/update-request
-Unit=docsite-updater.service
+PathExists=$PAGELET_DIR/data/update-request
+Unit=pagelet-updater.service
 
 [Install]
 WantedBy=multi-user.target
 EOF
-  cat >/etc/systemd/system/docsite-updater.service <<EOF
-# Runs the update asked for in docsite's admin, the same as "sudo docsite update".
+  cat >/etc/systemd/system/pagelet-updater.service <<EOF
+# Runs the update asked for in PageLet's admin, the same as "sudo pagelet update".
 [Unit]
-Description=docsite: update asked for in the admin
+Description=PageLet: update asked for in the admin
 
 [Service]
 Type=oneshot
 Environment=HOME=/root
-ExecStart=/usr/local/bin/docsite apply-update-request
+ExecStart=/usr/local/bin/pagelet apply-update-request
 TimeoutStartSec=30min
 EOF
   chmod 644 "${UPDATER_UNITS[@]}"
   systemctl daemon-reload
-  systemctl enable --now docsite-updater.path >/dev/null 2>&1 ||
-    die "\"Update now\" couldn't be set up." "Updates still work with:   sudo docsite update"
+  systemctl enable --now pagelet-updater.path >/dev/null 2>&1 ||
+    die "\"Update now\" couldn't be set up." "Updates still work with:   sudo pagelet update"
   # Tells the app that the button can be shown.
   write_data_file updater.json '{"ready":true}'
   ok "\"Update now\" in the admin is ready"
@@ -579,8 +579,8 @@ EOF
 
 remove_updater() {
   [[ -f ${UPDATER_UNITS[0]} ]] || return 0
-  systemctl disable --now docsite-updater.path >/dev/null 2>&1 || true
-  rm -f "${UPDATER_UNITS[@]}" "$DOCSITE_DIR/data/updater.json"
+  systemctl disable --now pagelet-updater.path >/dev/null 2>&1 || true
+  rm -f "${UPDATER_UNITS[@]}" "$PAGELET_DIR/data/updater.json"
   systemctl daemon-reload >/dev/null 2>&1 || true
 }
 
@@ -589,8 +589,8 @@ cmd_apply_update_request() {
   require_installed
   local log before after message
   # First, so a failing update can't start itself again and again.
-  rm -f "$DOCSITE_DIR/data/update-request"
-  log=$(mktemp "$DOCSITE_DIR/.update-log.XXXXXX")
+  rm -f "$PAGELET_DIR/data/update-request"
+  log=$(mktemp "$PAGELET_DIR/.update-log.XXXXXX")
   before=$(current_version)
   UPDATE_STATUS=1 UPDATE_FROM=$before UPDATE_TO=''
   update_status running checking
@@ -598,16 +598,16 @@ cmd_apply_update_request() {
     after=$(current_version)
     UPDATE_TO=$after
     if [[ $after == "$before" ]]; then update_status 'done' current; else update_status 'done' updated; fi
-  elif ! grep -q 'Back on docsite' "$log"; then
+  elif ! grep -q 'Back on PageLet' "$log"; then
     # Rolled-back updates have said so already; anything else failed before
     # changing anything (or couldn't even go back).
     message=$(sed -nE 's/^ *✗ //p' "$log" | head -n 1)
-    [[ -n $message ]] || message="The update didn't work. On the server, run:   sudo docsite update"
+    [[ -n $message ]] || message="The update didn't work. On the server, run:   sudo pagelet update"
     update_status failed failed "$message"
   fi
-  # For the journal (journalctl -u docsite-updater) and for a look later.
+  # For the journal (journalctl -u pagelet-updater) and for a look later.
   cat "$log"
-  mv -f "$log" "$DOCSITE_DIR/last-update.log"
+  mv -f "$log" "$PAGELET_DIR/last-update.log"
 }
 
 cmd_uninstall() {
@@ -617,12 +617,12 @@ cmd_uninstall() {
   for arg in "$@"; do
     case $arg in
       --delete-data) delete=1 ;;
-      *) die "Unknown option: $arg" "Use:   sudo docsite uninstall [--delete-data]" ;;
+      *) die "Unknown option: $arg" "Use:   sudo pagelet uninstall [--delete-data]" ;;
     esac
   done
-  title "Uninstalling docsite"
+  title "Uninstalling PageLet"
   if ((delete)); then
-    warn "This deletes your site for good: every page, image, account and backup in $DOCSITE_DIR."
+    warn "This deletes your site for good: every page, image, account and backup in $PAGELET_DIR."
     if [[ ${ASSUME_YES:-0} != 1 ]]; then
       [[ -r /dev/tty ]] || die "Can't confirm without a terminal." "Run it again with --yes as well."
       printf '  %s?%s Type delete to confirm: ' "$BOLD" "$RESET"
@@ -633,52 +633,52 @@ cmd_uninstall() {
       }
     fi
   else
-    say "Your pages, images and backups stay in $DOCSITE_DIR."
-    ask_yes_no "Stop docsite and remove it?" n || exit 0
+    say "Your pages, images and backups stay in $PAGELET_DIR."
+    ask_yes_no "Stop PageLet and remove it?" n || exit 0
   fi
   if ((delete)); then compose down --volumes --remove-orphans || true; else compose down --remove-orphans || true; fi
   docker image ls -q "$(image_name)" | xargs -r docker image rm -f >/dev/null 2>&1 || true
   if ((delete)); then
-    rm -rf "$DOCSITE_DIR"
-    ok "docsite and all its data are removed"
+    rm -rf "$PAGELET_DIR"
+    ok "PageLet and all its data are removed"
   else
-    ok "docsite is removed. Your data is still in $DOCSITE_DIR."
+    ok "PageLet is removed. Your data is still in $PAGELET_DIR."
     say "To install it again later, run the installer: it finds your data and keeps it."
   fi
   remove_updater
-  rm -f /usr/local/bin/docsite
+  rm -f /usr/local/bin/pagelet
 }
 
 cmd_version() {
   require_installed
-  printf 'docsite %s\n' "$(current_version)"
+  printf 'pagelet %s\n' "$(current_version)"
 }
 
 cmd_help() {
   cat <<EOF
 
-${BOLD}docsite${RESET}: look after your docsite server. Run each command with sudo.
+${BOLD}pagelet${RESET}: look after your PageLet server. Run each command with sudo.
 
-  ${BOLD}sudo docsite status${RESET}              Is everything OK? Version, address, backups, disk space.
-  ${BOLD}sudo docsite update${RESET}              Install the newest version. Makes a backup first, and goes
+  ${BOLD}sudo pagelet status${RESET}              Is everything OK? Version, address, backups, disk space.
+  ${BOLD}sudo pagelet update${RESET}              Install the newest version. Makes a backup first, and goes
                                    back to the current version by itself if the new one fails.
-  ${BOLD}sudo docsite backup${RESET}              Make a backup now (they are in $DOCSITE_DIR/backups).
-  ${BOLD}sudo docsite restore${RESET} <file>      Put a backup back. Asks first. Also works with a backup
+  ${BOLD}sudo pagelet backup${RESET}              Make a backup now (they are in $PAGELET_DIR/backups).
+  ${BOLD}sudo pagelet restore${RESET} <file>      Put a backup back. Asks first. Also works with a backup
                                    copied from another server.
-  ${BOLD}sudo docsite logs${RESET} [--follow]     What docsite has been doing (newest at the bottom).
-  ${BOLD}sudo docsite reset-password${RESET} <email>
+  ${BOLD}sudo pagelet logs${RESET} [--follow]     What PageLet has been doing (newest at the bottom).
+  ${BOLD}sudo pagelet reset-password${RESET} <email>
                                    Get a link to choose a new password, when email isn't set up.
-  ${BOLD}sudo docsite domain${RESET} <domain>     Move the site to another domain, with HTTPS.
-  ${BOLD}sudo docsite setup-link${RESET}          Show the link that finishes setup in the browser.
-  ${BOLD}sudo docsite restart${RESET} | ${BOLD}stop${RESET} | ${BOLD}start${RESET}
-  ${BOLD}sudo docsite uninstall${RESET}           Remove docsite but keep your data.
+  ${BOLD}sudo pagelet domain${RESET} <domain>     Move the site to another domain, with HTTPS.
+  ${BOLD}sudo pagelet setup-link${RESET}          Show the link that finishes setup in the browser.
+  ${BOLD}sudo pagelet restart${RESET} | ${BOLD}stop${RESET} | ${BOLD}start${RESET}
+  ${BOLD}sudo pagelet uninstall${RESET}           Remove PageLet but keep your data.
                                    Add --delete-data to remove everything.
-  ${BOLD}sudo docsite help${RESET}                This list.
+  ${BOLD}sudo pagelet help${RESET}                This list.
 
 ${DIM}Add --yes to any command to answer yes to its questions.${RESET}
-${DIM}"Update now" on the admin's System page runs "docsite update" through the
-docsite-updater service (set up again with: sudo docsite install-updater).
-Its log: $DOCSITE_DIR/last-update.log${RESET}
+${DIM}"Update now" on the admin's System page runs "pagelet update" through the
+pagelet-updater service (set up again with: sudo pagelet install-updater).
+Its log: $PAGELET_DIR/last-update.log${RESET}
 ${DIM}Guides: https://github.com/$REPO/tree/main/docs${RESET}
 
 EOF

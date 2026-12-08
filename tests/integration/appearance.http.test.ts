@@ -13,7 +13,7 @@ let t: TestApp;
 let browser: TestClient;
 
 const look = (overrides: Record<string, string> = {}): Record<string, string> => ({
-  siteName: 'docsite',
+  siteName: 'PageLet',
   accent: '#0f6e74',
   customAccent: '#0f6e74',
   theme: 'system',
@@ -177,8 +177,8 @@ describe('logo and favicon', () => {
     delete fields.showName;
     await browser.post('/admin/appearance', fields);
     const home = (await new TestClient(t.app).get('/')).body;
-    expect(home).toMatch(/class="logo logo--image"[^>]+alt="docsite"/);
-    expect(home).not.toContain('<span>docsite</span>');
+    expect(home).toMatch(/class="logo logo--image"[^>]+alt="PageLet"/);
+    expect(home).not.toContain('<span>PageLet</span>');
   });
 
   it('refuses files that are not images', async () => {

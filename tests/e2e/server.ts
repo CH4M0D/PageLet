@@ -16,7 +16,7 @@ import sharp from 'sharp';
 import { completeSetup, createUser, fakeFetch, type WebAnswer } from '../helpers/app.js';
 import { E2E_PORT, E2E_USER, E2E_VIDEO } from './fixtures.js';
 
-const dataDir = mkdtempSync(path.join(tmpdir(), 'docsite-e2e-'));
+const dataDir = mkdtempSync(path.join(tmpdir(), 'pagelet-e2e-'));
 const config = loadConfig({
   NODE_ENV: 'test',
   DATA_DIR: dataDir,

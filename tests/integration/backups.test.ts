@@ -64,12 +64,12 @@ describe('making backups', () => {
   it('holds the database, images and a description', async () => {
     const image = await addImage();
     const filename = await makeBackup();
-    expect(filename).toMatch(/^docsite-20260115-120000-manual\.tar\.gz$/);
+    expect(filename).toMatch(/^pagelet-20260115-120000-manual\.tar\.gz$/);
 
     const file = path.join(t.config.backupDir, filename);
     expect(await readBackupManifest(file)).toMatchObject({
       format: 1,
-      app: 'docsite',
+      app: 'pagelet',
       kind: 'manual',
       schema: latestSchemaVersion(),
     });
@@ -95,8 +95,8 @@ describe('making backups', () => {
     expect(download.rawPayload.subarray(0, 2)).toEqual(Buffer.from([0x1f, 0x8b]));
 
     // Names that are not backups are refused before any file is looked at.
-    expect((await owner.get('/admin/backups/docsite.db/download')).statusCode).toBe(400);
-    const missing = 'docsite-20200101-000000-manual.tar.gz';
+    expect((await owner.get('/admin/backups/pagelet.db/download')).statusCode).toBe(400);
+    const missing = 'pagelet-20200101-000000-manual.tar.gz';
     expect((await owner.get(`/admin/backups/${missing}/download`)).statusCode).toBe(404);
 
     await createUser(t.db, { email: 'ed@example.com', password: PASSWORD, role: 'editor' });
@@ -120,8 +120,8 @@ describe('making backups', () => {
     }
     const autos = backupFiles().filter((f) => f.endsWith('-auto.tar.gz'));
     expect(autos).toEqual([
-      'docsite-20260117-120000-auto.tar.gz',
-      'docsite-20260118-120000-auto.tar.gz',
+      'pagelet-20260117-120000-auto.tar.gz',
+      'pagelet-20260118-120000-auto.tar.gz',
     ]);
 
     await owner.post('/admin/backups/schedule', { keep: '2' });
@@ -184,11 +184,11 @@ describe('restoring', () => {
     });
     expect(result).toMatchObject({ ok: true, filename });
     expect(restorePending(t.config.dataDir)).toBe(false);
-    const restored = openDatabase(path.join(t.config.dataDir, 'docsite.db'));
+    const restored = openDatabase(path.join(t.config.dataDir, 'pagelet.db'));
     const name = restored.prepare("SELECT value FROM settings WHERE key = 'site.name'").get() as
       { value: string } | undefined;
     restored.close();
-    expect(name?.value ?? '"docsite"').not.toContain('Changed later');
+    expect(name?.value ?? '"pagelet"').not.toContain('Changed later');
     expect(readFileSync(path.join(t.config.mediaDir, image)).subarray(1, 4).toString()).toBe('PNG');
     expect((await owner.get('/admin/backups')).body).toContain('The site was restored from');
   });
@@ -211,7 +211,7 @@ describe('restoring', () => {
     await owner.get('/admin/backups');
     const { mkdirSync } = await import('node:fs');
     mkdirSync(t.config.backupDir, { recursive: true });
-    const fake = 'docsite-20260101-000000-manual.tar.gz';
+    const fake = 'pagelet-20260101-000000-manual.tar.gz';
     writeFileSync(path.join(t.config.backupDir, fake), 'not a backup');
     const page = await owner.get(`/admin/backups/${fake}/restore`);
     expect(page.statusCode).toBe(400);
@@ -231,7 +231,7 @@ describe('restoring', () => {
         file,
         JSON.stringify({
           format: 1,
-          app: 'docsite',
+          app: 'pagelet',
           version: '9.0.0',
           schema,
           kind: 'manual',
@@ -243,7 +243,7 @@ describe('restoring', () => {
     const dbCopy = path.join(t.config.dataDir, 'db-copy.sqlite');
     await t.db.backup(dbCopy);
 
-    const newer = 'docsite-20260101-000000-manual.tar.gz';
+    const newer = 'pagelet-20260101-000000-manual.tar.gz';
     await writeTarGz(path.join(dir, newer), [
       { name: 'backup.json', file: manifest(999) },
       { name: 'database.sqlite', file: dbCopy },
@@ -251,9 +251,9 @@ describe('restoring', () => {
     await owner.get('/admin/backups');
     const tooNew = await owner.post(`/admin/backups/${newer}/restore`, { password: PASSWORD });
     expect(tooNew.statusCode).toBe(400);
-    expect(tooNew.body).toContain('made by a newer version of docsite (9.0.0)');
+    expect(tooNew.body).toContain('made by a newer version of PageLet (9.0.0)');
 
-    const crafted = 'docsite-20260102-000000-manual.tar.gz';
+    const crafted = 'pagelet-20260102-000000-manual.tar.gz';
     const evil = path.join(t.config.dataDir, 'evil.txt');
     writeFileSync(evil, 'escape');
     await writeTarGz(path.join(dir, crafted), [

@@ -63,19 +63,19 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: shellcheck --version
-      - run: shellcheck install.sh cli/docsite
+      - run: shellcheck install.sh cli/pagelet
 
   installer:
     name: Docker image and installer
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      IMAGE: ghcr.io/ch4m0d/docsite
+      IMAGE: ghcr.io/ch4m0d/pagelet
     steps:
       - uses: actions/checkout@v5
 
       - name: Build the image
-        run: docker build --build-arg DOCSITE_VERSION=0.0.1-ci -t "$IMAGE:0.0.1-ci" .
+        run: docker build --build-arg PAGELET_VERSION=0.0.1-ci -t "$IMAGE:0.0.1-ci" .
 
       - name: The image can tell visitor countries
         run: |
@@ -91,78 +91,78 @@ jobs:
       - name: The site answers through Caddy, and setup needs the token
         run: |
           curl -fsS http://127.0.0.1/healthz | tee /dev/stderr | grep -q '"version":"0.0.1-ci"'
-          token=$(sudo grep '^SETUP_TOKEN=' /opt/docsite/.env | cut -d= -f2)
+          token=$(sudo grep '^SETUP_TOKEN=' /opt/pagelet/.env | cut -d= -f2)
           test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1/setup?token=$token")" = 303
           test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1/setup?token=wrong-token-123456")" != 303
           curl -s -o /dev/null -w '%{redirect_url}\n' http://127.0.0.1/ | grep -q '/setup'
-          test "$(sudo stat -c '%a' /opt/docsite/.env)" = 600
-          systemctl is-active docsite-updater.path
-          grep -q '"ready":true' /opt/docsite/data/updater.json
+          test "$(sudo stat -c '%a' /opt/pagelet/.env)" = 600
+          systemctl is-active pagelet-updater.path
+          grep -q '"ready":true' /opt/pagelet/data/updater.json
 
-      - name: docsite status, setup-link, backup and logs
+      - name: pagelet status, setup-link, backup and logs
         run: |
-          sudo docsite status
-          sudo docsite setup-link | grep -q 'setup?token='
-          sudo docsite backup
-          ls -l /opt/docsite/backups
-          sudo docsite logs | tail -n 5
+          sudo pagelet status
+          sudo pagelet setup-link | grep -q 'setup?token='
+          sudo pagelet backup
+          ls -l /opt/pagelet/backups
+          sudo pagelet logs | tail -n 5
 
       - name: Running the installer again repairs, keeping the data
         run: |
-          before=$(sudo grep '^APP_SECRET=' /opt/docsite/.env)
+          before=$(sudo grep '^APP_SECRET=' /opt/pagelet/.env)
           sudo ./install.sh --yes
-          test "$(sudo grep '^APP_SECRET=' /opt/docsite/.env)" = "$before"
+          test "$(sudo grep '^APP_SECRET=' /opt/pagelet/.env)" = "$before"
           curl -fsS http://127.0.0.1/healthz
 
       - name: Update to a new version with "Update now" in the admin
         run: |
-          docker build --build-arg DOCSITE_VERSION=0.0.2-ci -t "$IMAGE:0.0.2-ci" .
+          docker build --build-arg PAGELET_VERSION=0.0.2-ci -t "$IMAGE:0.0.2-ci" .
           # Pretend 0.0.2-ci is the newest release (only root can set this).
-          sudo mkdir -p /etc/systemd/system/docsite-updater.service.d
-          printf '[Service]\nEnvironment=DOCSITE_LATEST_VERSION=0.0.2-ci\n' |
-            sudo tee /etc/systemd/system/docsite-updater.service.d/ci.conf
+          sudo mkdir -p /etc/systemd/system/pagelet-updater.service.d
+          printf '[Service]\nEnvironment=PAGELET_LATEST_VERSION=0.0.2-ci\n' |
+            sudo tee /etc/systemd/system/pagelet-updater.service.d/ci.conf
           sudo systemctl daemon-reload
           # What the app does after the owner's password: an empty file, as the app's user.
-          sudo setpriv --reuid=1000 --regid=1000 --clear-groups touch /opt/docsite/data/update-request
+          sudo setpriv --reuid=1000 --regid=1000 --clear-groups touch /opt/pagelet/data/update-request
           for _ in $(seq 1 120); do
-            grep -qE '"state":"(done|failed)"' /opt/docsite/data/update-status.json 2>/dev/null && break
+            grep -qE '"state":"(done|failed)"' /opt/pagelet/data/update-status.json 2>/dev/null && break
             sleep 5
           done
-          cat /opt/docsite/data/update-status.json
-          grep -q '"state":"done","step":"updated"' /opt/docsite/data/update-status.json
+          cat /opt/pagelet/data/update-status.json
+          grep -q '"state":"done","step":"updated"' /opt/pagelet/data/update-status.json
           curl -fsS http://127.0.0.1:3000/healthz | grep -q '"version":"0.0.2-ci"'
-          ls /opt/docsite/backups | grep -q 'pre-update'
-          test ! -e /opt/docsite/data/update-request
-          sudo rm /etc/systemd/system/docsite-updater.service.d/ci.conf
+          ls /opt/pagelet/backups | grep -q 'pre-update'
+          test ! -e /opt/pagelet/data/update-request
+          sudo rm /etc/systemd/system/pagelet-updater.service.d/ci.conf
           sudo systemctl daemon-reload
 
       - name: A broken update rolls back by itself
         run: |
           printf 'FROM %s:0.0.2-ci\nCMD ["node", "-e", "process.exit(1)"]\n' "$IMAGE" |
             docker build -t "$IMAGE:0.0.3-ci" -
-          if sudo DOCSITE_HEALTH_TIMEOUT=30 docsite update --version 0.0.3-ci; then
+          if sudo PAGELET_HEALTH_TIMEOUT=30 pagelet update --version 0.0.3-ci; then
             echo "The broken update should have failed" && exit 1
           fi
           curl -fsS http://127.0.0.1:3000/healthz | grep -q '"version":"0.0.2-ci"'
-          sudo grep -q '^DOCSITE_VERSION=0.0.2-ci$' /opt/docsite/.env
+          sudo grep -q '^PAGELET_VERSION=0.0.2-ci$' /opt/pagelet/.env
 
       - name: Restore a backup
         run: |
-          file=$(ls -t /opt/docsite/backups | grep manual | head -n 1)
-          sudo docsite restore "$file" --yes
-          sudo cat /opt/docsite/data/restore-result.json | grep -q '"ok":true'
+          file=$(ls -t /opt/pagelet/backups | grep manual | head -n 1)
+          sudo pagelet restore "$file" --yes
+          sudo cat /opt/pagelet/data/restore-result.json | grep -q '"ok":true'
 
       - name: Uninstall keeps the data
         run: |
-          sudo docsite uninstall --yes
-          test -z "$(docker ps -q --filter name=docsite)"
-          test -f /opt/docsite/data/docsite.db
-          ! command -v docsite
-          ! systemctl is-enabled docsite-updater.path
+          sudo pagelet uninstall --yes
+          test -z "$(docker ps -q --filter name=pagelet)"
+          test -f /opt/pagelet/data/pagelet.db
+          ! command -v pagelet
+          ! systemctl is-enabled pagelet-updater.path
 
       - name: Show what happened
         if: failure()
         run: |
-          sudo docker compose --project-directory /opt/docsite logs --tail 100 || true
-          sudo journalctl -u docsite-updater --no-pager -n 100 || true
-          sudo cat /opt/docsite/.env | sed 's/SECRET=.*/SECRET=…/; s/TOKEN=.*/TOKEN=…/' || true
+          sudo docker compose --project-directory /opt/pagelet logs --tail 100 || true
+          sudo journalctl -u pagelet-updater --no-pager -n 100 || true
+          sudo cat /opt/pagelet/.env | sed 's/SECRET=.*/SECRET=…/; s/TOKEN=.*/TOKEN=…/' || true
